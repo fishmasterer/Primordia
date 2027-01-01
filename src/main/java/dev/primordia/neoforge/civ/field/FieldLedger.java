@@ -181,6 +181,35 @@ public interface FieldLedger {
             parts.forEach(l -> l.fought(server, how, pride));
         }
 
+        /** What lies on the field and what they carried is the lords': a player's army leaves nothing to those who beat it. */
+        private java.util.stream.Stream<FieldLedger> lords() {
+            return parts.stream().filter(l -> l.owns().isEmpty());
+        }
+
+        @Override
+        public String goods(MinecraftServer server) {
+            return lords().map(l -> l.goods(server)).filter(s -> !s.isEmpty()).findFirst().orElse("");
+        }
+
+        @Override
+        public String from(MinecraftServer server) {
+            return lords().map(l -> l.from(server)).filter(s -> !s.isEmpty()).findFirst().orElse("");
+        }
+
+        @Override
+        public Carried carried(MinecraftServer server, boolean goods) {
+            int money = 0;
+            Map<String, Integer> items = new java.util.TreeMap<>();
+            List<Squad> freed = new java.util.ArrayList<>();
+            for (FieldLedger l : lords().toList()) {
+                Carried c = l.carried(server, goods);
+                money += c.money();
+                c.goods().forEach((k, n) -> items.merge(k, n, Integer::sum));
+                freed.addAll(c.freed());
+            }
+            return new Carried(money, items, freed);
+        }
+
         @Override
         public void fought(MinecraftServer server, Armies.Outcome how, double pride, boolean left) {
             for (FieldLedger l : parts) l.fought(server, left && l.owns().isEmpty() ? Armies.Outcome.DRAWN : how, pride);

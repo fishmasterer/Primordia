@@ -174,7 +174,12 @@ public record FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit>
 
     /** Whether this is an enemy army that is more than its battle, whose fallen leave something: between players there is only what was theirs. */
     boolean leaves() {
-        return ledger != null && ledger.owns().isEmpty();
+        return ledger != null && (ledger.owns().isEmpty() || ledger instanceof FieldLedger.Allied a && a.parts().stream().anyMatch(l -> l.owns().isEmpty()));
+    }
+
+    /** The same for one unit of it: a player's troops beside a lord's leave nothing, the lord's do. */
+    boolean leaves(Unit unit) {
+        return leaves() && own(unit).isEmpty();
     }
 
     // ---- what is written down of an army ----------------------------------------------------------------------

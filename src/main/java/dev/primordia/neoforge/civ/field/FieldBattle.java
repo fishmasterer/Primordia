@@ -956,10 +956,28 @@ final class FieldBattle {
         return x == null || y == null ? Optional.empty() : Optional.of(x.army != y.army);
     }
 
+    /** Whether this is a battle between two lords that players took sides in. */
+    private boolean sidesTaken() {
+        return forces.values().stream().anyMatch(f -> f.ledger() instanceof FieldLedger.Allied);
+    }
+
+    /** Whether two players are of towns that are at war with each other, on a server that lets players harm each other. */
+    private boolean atWar(Entity a, Entity b) {
+        if (!(a instanceof ServerPlayer x) || !(b instanceof ServerPlayer y) || !level.getServer().isPvpAllowed()) return false;
+        UUID one = dev.primordia.neoforge.civ.rival.RivalCities.townOf(level.getServer(), x.getUUID()).map(dev.primordia.core.civ.Town::id).orElse(null);
+        UUID other = dev.primordia.neoforge.civ.rival.RivalCities.townOf(level.getServer(), y.getUUID()).map(dev.primordia.core.civ.Town::id).orElse(null);
+        return one != null && other != null && !one.equals(other) && dev.primordia.neoforge.civ.Diplomacy.rivalsEitherWay(level.getServer(), one, other);
+    }
+
     /** Before a blow lands: nothing before the horn or after the end, nothing from one's own side, nothing to or from a leader who has fallen, and a shot counts for what it hits. */
     void struck(LivingIncomingDamageEvent e) {
         Fighter to = fighters.get(e.getEntity().getUUID()), by = by(e.getSource().getEntity());
         if (!fighting || battle.over() || by != null && by.army == to.army && by != to || out(to) || by != null && out(by)) {
+            e.setCanceled(true);
+            return;
+        }
+        // Where towns took sides between two lords, their players harm each other only if the towns themselves are at war (docs/joining-battles.md).
+        if (by != null && by != to && by.played && to.played && sidesTaken() && !atWar(bodies.get(by), bodies.get(to))) {
             e.setCanceled(true);
             return;
         }
@@ -1142,7 +1160,7 @@ final class FieldBattle {
         if (lives) hurt.add(f);
         fell.add(f);
         if (by != null && by.leader() && by.army != f.army && f.group() != null && bodies.get(by) instanceof ServerPlayer p) {
-            if (soldiers.get(f).hero() == null && forces.get(f.army).leaves()) byHand.computeIfAbsent(p.getUUID(), k -> new ArrayList<>()).add(soldiers.get(f).unit().troop().tier());
+            if (soldiers.get(f).hero() == null && forces.get(f.army).leaves(soldiers.get(f).unit())) byHand.computeIfAbsent(p.getUUID(), k -> new ArrayList<>()).add(soldiers.get(f).unit().troop().tier());
             Net.send(p, new FieldNewsPayload(FieldNewsPayload.What.FELLED, f.group().type, felled.merge(by, 1, Integer::sum)));
         }
         for (Army a : battle.armies()) for (Fighter l : a.leaders()) if (l != f && (by == null || by != l || by.army == f.army) && f.group() != null && bodies.get(l) instanceof ServerPlayer p) // their own are told under the bar

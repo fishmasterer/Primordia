@@ -120,7 +120,7 @@ public final class Diplomacy {
         return rivalSince(server, by, target).isPresent();
     }
 
-    static boolean rivalsEitherWay(MinecraftServer server, UUID a, UUID b) {
+    public static boolean rivalsEitherWay(MinecraftServer server, UUID a, UUID b) {
         return denounced(server, a, b) || denounced(server, b, a);
     }
 

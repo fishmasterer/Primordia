@@ -2,12 +2,13 @@
 
 When two rival lords at war are about to fight and a town is at war with one of them, its players near may fight beside the other. It
 is then a battle on a battlefield (`docs/battlefields.md`) with both lords in it in person (`docs/leaders.md`, "On the field"). This
-is the first part of a larger plan (https://claude.ai/artifact/BGCJg7oZnqnbSsHq9ETqTR): sieges, allies and players on opposite
-sides come later. None of the numbers is playtested.
+is part of a larger plan (https://claude.ai/artifact/BGCJg7oZnqnbSsHq9ETqTR): sieges come later. None of the numbers is
+playtested.
 
 Code: `Roamers.clash` and `Roamers.waits` (the wait), `LordMeetings.offer`, `join` and `sides` (who may, and the battle),
-`FieldLedger.Allied` and `FieldForce.with` (one side of two kinds of army), `AfterBattle.won` (the lord's part of the loot). Game
-test: `GarrisonGameTests.aTownFightsBesideALord`. Server setting `joinRivalBattles` (on; needs `townWars`).
+`LordMeetings.rides` (another town coming to it), `FieldLedger.Allied` and `FieldForce.with` (one side of two kinds of army),
+`AfterBattle.won` (the lord's part of the loot, and each town's money), `FieldBattle.struck` (players' blows). Game tests:
+`GarrisonGameTests.aTownFightsBesideALord` and `townsTakeOppositeSidesBetweenLords`. Server setting `joinRivalBattles` (on; needs `townWars`).
 
 ## The wait
 
@@ -38,13 +39,28 @@ lords settle it without them.
 - **Leaving is losing** for the player: their army's loss, no thanks and no loot. For the two lords it was never fought out: they
   are let go, and settle it by the sum at once if they still stand face to face.
 
+## Other towns, and opposite sides
+
+Once one player has taken a side, the battle is open to others near until the horn, like any battle is to friends:
+
+- **Players of the same town** ride in as ever (`/town ride`), on their town's side.
+- **Players of another town** are told of it and come with `/town join`, on the side their own town's wars give them by the table
+  above. So two towns at war with the same lord stand together, and a town at war with the lord the first one helps stands
+  against them, beside the other lord.
+- Each one's troops fight for real, and each player orders only their own. The horn is the first player's.
+- **Players' own blows** at each other land only if their two towns are at war with each other (rivals, either way) and the
+  server lets players harm each other. Otherwise they do nothing, as between friends. Their troops fight all the same.
+- A lord who is at war with a town and finds its army near comes at it as ever. Whoever he has caught can't take a side.
+
 ## What comes of it
 
 - **Loot and captives** are shared by what each one's troops who stood on the field were worth (`docs/loot.md`, "With friends").
-  The lord's part of everything, the money too, is his and gone with him.
+  The lord's part of everything, the money too, is his and gone with him. Money goes to each winning town's own fund by what
+  its players' troops were worth. A lord's fallen troops, and what he carried, are loot for whoever beat his side.
 - **The lord's city and his ruler's** think 5 to 15 better of the town, by how much of the side's strength was the town's as it
   began; half of that when they lost together.
 - **The other lord's city** thinks 5 worse of the town.
+- Both hold for every town that came, each by the side it stood on, and each town is told what came of it.
 - **The wars.** What each party lost counts for the war between the two sides, and what the enemy lost counts for the town's war
   with them too.
 - **A beaten enemy leader** who went down and lives is the town's captive. The lord fought beside, beaten, goes home or into hiding
@@ -52,5 +68,5 @@ lords settle it without them.
 
 ## Not built yet
 
-Joining alone without troops, allied towns riding in, players on opposite sides, a share of the loot that the lord carries home in
-his pack, and sieges.
+Joining alone without troops, a share of the loot that the lord carries home in his pack, and sieges. The rule for players'
+blows is tested only between towns that are not at war.

@@ -78,7 +78,8 @@ public final class LordMeetings {
         /** The lord the player fights beside against this party, with those beside him, and the share of that side's strength that was the player's as it began. */
         @Nullable UUID ally;
         List<UUID> allies = List.of();
-        double share;
+        /** The towns that took that lord's side, each with the share of the side's strength that was theirs as they came, and those that took this party's. */
+        final Map<UUID, Double> with = new HashMap<>(), against = new HashMap<>();
         /** Whom the party was a danger to when the fight began: they thank whoever wins it. */
         List<dev.primordia.core.civ.rival.Thanks.Saved> saves = List.of();
 
@@ -139,10 +140,7 @@ public final class LordMeetings {
             Roamer[] s = sides(p, a, b);
             if (s == null || foes(server, a).isEmpty() || foes(server, b).isEmpty()) continue;
             any = true;
-            Notify.news(p, Notify.Tone.NEWS, "civ.join.offer", Roamers.who(server, s[0]), Roamers.who(server, s[1]), Roamers.number(server, s[0]), Roamers.number(server, s[1]));
-            p.sendSystemMessage(Notify.text("civ.join.click", Roamers.who(server, s[0]), Roamers.WAITS / 20).withStyle(net.minecraft.network.chat.Style.EMPTY.withColor(net.minecraft.ChatFormatting.AQUA)
-                    .withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND, "/town join"))
-                    .withHoverEvent(new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, Notify.text("civ.join.click.hover")))));
+            told(p, s);
         }
         return any;
     }
@@ -156,11 +154,52 @@ public final class LordMeetings {
             Roamer[] s = a == null || b == null ? null : sides(p, a, b);
             if (s != null && (best == null || s[0].from(p.getX(), p.getZ()) < best[0].from(p.getX(), p.getZ()))) best = s;
         }
+        if (best == null && rides(p)) return true;
         if (best == null || !join(p, best[0], best[1])) {
             if (best == null) Notify.bar(p, Notify.Tone.NOTE, "civ.join.none");
             return false;
         }
         return true;
+    }
+
+    /**
+     * A battle between two lords that a player has already taken a side in, and that has not begun: another may come to it until the horn,
+     * on the side their own town's wars put them. So players of two towns can meet on opposite sides.
+     */
+    private static boolean rides(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = RivalCities.townOf(server, p.getUUID()).orElse(null);
+        for (var e : List.copyOf(met.get().entrySet())) {
+            Met m = e.getValue();
+            if (t == null || !m.fighting || m.ally == null || Fields.open(e.getKey()).isEmpty() || Fields.been(e.getKey(), p.getUUID())) continue;
+            Roamer ally = Roamers.get(server, m.ally).orElse(null), enemy = Roamers.get(server, m.party).orElse(null);
+            Roamer[] s = ally == null || enemy == null ? null : sides(p, ally, enemy);
+            if (s == null) continue;
+            boolean beside = s[0].id().equals(ally.id());
+            double mine = Meetings.ready(p).map(a -> Meetings.ours(p, a)).orElse(0.0), theirs = strength(server, s[0]);
+            if (!Fields.ride(p, e.getKey(), beside)) continue;
+            (beside ? m.with : m.against).merge(t.id(), mine + theirs <= 0 ? 0 : mine / (mine + theirs), Math::max);
+            Notify.bar(p, Notify.Tone.HINT, Fields.Answer.COMING.key());
+            Notify.chat(p, Notify.Tone.HINT, "civ.join.joined", Roamers.who(server, s[0]));
+            return true;
+        }
+        return false;
+    }
+
+    /** Tells the players near, other than the one who began it, that a battle between two lords is forming and which side is theirs to take. */
+    private static void call(ServerPlayer host, Roamer ally, Roamer enemy) {
+        for (ServerPlayer p : host.server.getPlayerList().getPlayers()) {
+            Roamer[] s = p == host || RideIn.friends(p, host.getUUID()) ? null : sides(p, ally, enemy); // their own town's are asked to ride in
+            if (s != null) told(p, s);
+        }
+    }
+
+    private static void told(ServerPlayer p, Roamer[] s) {
+        MinecraftServer server = p.server;
+        Notify.news(p, Notify.Tone.NEWS, "civ.join.offer", Roamers.who(server, s[0]), Roamers.who(server, s[1]), Roamers.number(server, s[0]), Roamers.number(server, s[1]));
+        p.sendSystemMessage(Notify.text("civ.join.click", Roamers.who(server, s[0]), Roamers.WAITS / 20).withStyle(net.minecraft.network.chat.Style.EMPTY.withColor(net.minecraft.ChatFormatting.AQUA)
+                .withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND, "/town join"))
+                .withHoverEvent(new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, Notify.text("civ.join.click.hover")))));
     }
 
     /** The player's army and a lord's party fight another lord's on a battlefield, as one side. False, and they are told, if there is no room for it. */
@@ -181,7 +220,7 @@ public final class LordMeetings {
         m.beside = Roamers.beside(server, enemy).stream().map(Roamer::id).toList();
         m.ally = ally.id();
         m.allies = Roamers.beside(server, ally).stream().map(Roamer::id).toList();
-        m.share = own.strength() <= 0 ? 0 : mine.strength() / own.strength();
+        RivalCities.townOf(server, p.getUUID()).ifPresent(t -> m.with.put(t.id(), own.strength() <= 0 ? 0 : mine.strength() / own.strength()));
         met.get().put(p.getUUID(), m);
         long until = WorldClock.now(server) + FIGHTS;
         for (UUID id : java.util.stream.Stream.of(List.of(enemy.id(), ally.id()), m.beside, m.allies).flatMap(List::stream).toList()) Roamers.hold(id, until);
@@ -189,6 +228,7 @@ public final class LordMeetings {
         Notify.bar(p, Notify.Tone.HINT, Fields.Answer.COMING.key());
         Notify.chat(p, Notify.Tone.HINT, "civ.join.joined", Roamers.who(server, ally));
         RideIn.invite(p, Roamers.who(server, enemy));
+        call(p, ally, enemy);
         return true;
     }
 
@@ -1058,23 +1098,22 @@ public final class LordMeetings {
         /**
          * What comes of a battle players joined for whoever took a side in it (docs/joining-battles.md): the city of the lord they fought beside
          * thinks better of their town, and so does its ruler's; the city of the lord they fought thinks worse. Nothing for a battle they left.
-         *
-         * @param foe the town whose player fought this party, or null when this is the party they fought beside
+         * Every town that took a side has its part in this.
          */
-        private void remembered(MinecraftServer server, Armies.Outcome how, @Nullable Town foe) {
-            for (var e : met.get().entrySet()) {
-                Met m = e.getValue();
-                if (!m.fighting || m.ally == null) continue;
-                Town t = RivalCities.townOf(server, e.getKey()).orElse(null);
-                if (t == null) continue;
-                if (m.party.equals(party) && foe != null) RivalCities.addRelation(server, city, t.id(), -GRUDGE, "you fought for its enemy");
-                if (!m.ally.equals(party) || how == Armies.Outcome.DRAWN) continue;
-                int thanks = (int) Math.round((THANKS_LEAST + (THANKS_MOST - THANKS_LEAST) * m.share) * (how == Armies.Outcome.WON ? 1 : 0.5));
-                RivalCities.addRelation(server, city, t.id(), thanks, "you fought beside its lord");
-                UUID seat = Civilizations.seat(server, city);
-                if (seat != null && !seat.equals(city)) RivalCities.addRelation(server, seat, t.id(), thanks, "you fought beside its lord");
-                ServerPlayer who = server.getPlayerList().getPlayer(e.getKey());
-                if (who != null) Notify.news(who, Notify.Tone.NEWS, "civ.join." + (how == Armies.Outcome.WON ? "won" : "lost"), Roamers.get(server, party).map(r -> Roamers.who(server, r).getString()).orElse(""), thanks);
+        private void remembered(MinecraftServer server, Armies.Outcome how) {
+            for (Met m : met.get().values()) {
+                if (!m.fighting || m.ally == null || !m.ally.equals(party) && !m.party.equals(party)) continue;
+                boolean ally = m.ally.equals(party);
+                String lord = Roamers.get(server, party).map(r -> Roamers.who(server, r).getString()).orElse("");
+                for (UUID town : (ally ? m.against : m.with).keySet()) RivalCities.addRelation(server, city, town, -GRUDGE, "you fought for its enemy");
+                if (how != Armies.Outcome.DRAWN) (ally ? m.with : m.against).forEach((town, share) -> {
+                    int thanks = (int) Math.round((THANKS_LEAST + (THANKS_MOST - THANKS_LEAST) * share) * (how == Armies.Outcome.WON ? 1 : 0.5));
+                    RivalCities.addRelation(server, city, town, thanks, "you fought beside its lord");
+                    UUID seat = Civilizations.seat(server, city);
+                    if (seat != null && !seat.equals(city)) RivalCities.addRelation(server, seat, town, thanks, "you fought beside its lord");
+                    dev.primordia.neoforge.civ.TownSavedData.get(server).get(town).ifPresent(t -> dev.primordia.neoforge.civ.rival.RivalActs.tell(server, t,
+                            Notify.text("civ.join." + (how == Armies.Outcome.WON ? "won" : "lost"), lord, thanks).withStyle(net.minecraft.ChatFormatting.GOLD)));
+                });
             }
         }
 
@@ -1089,7 +1128,7 @@ public final class LordMeetings {
             List<Roamer> lords = new ArrayList<>(); // the beaten, and whom they have lost
             Map<UUID, List<Squad>> gone = new HashMap<>();
             UUID other = against(server, party); // a battle players joined between two lords: each counts its fallen for their own war too
-            remembered(server, how, t);
+            remembered(server, how);
             for (var e : had.entrySet()) {
                 Roamer r = Roamers.get(server, e.getKey()).orElse(null);
                 if (r == null) continue;

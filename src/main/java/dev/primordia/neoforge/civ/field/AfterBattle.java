@@ -106,7 +106,7 @@ public final class AfterBattle {
      */
     static void won(MinecraftServer server, FieldForce won, Collection<Captured.Down> down, Collection<Captured.Down> fallen, @Nullable Map<UUID, Double> worth, Map<UUID, List<Integer>> byHand) {
         // An army made up for a try has nothing, and between players there is only what was theirs: captives.
-        List<Captured.Down> foes = fallen.stream().filter(d -> d.force().leaves()).toList();
+        List<Captured.Down> foes = fallen.stream().filter(d -> d.force().leaves(d.unit())).toList();
         List<Integer> each = new ArrayList<>();
         for (Captured.Down d : foes) each.addAll(Collections.nCopies(d.n(), d.unit().troop().tier()));
         String good = "", from = "";
@@ -147,7 +147,16 @@ public final class AfterBattle {
         double ownShare = worth == null ? 1 : owns.stream().mapToDouble(o -> worth.get(o.leader())).sum();
         double kept = lords <= 0 ? 1 : ownShare / (ownShare + lords);
         int money = (int) Math.round((PartySkills.loot(server, first, CivTuning.money(LootRules.money(tiers(each)))) + purse) * kept);
-        if (money > 0) Money.earnFund(server, first.town(), money, MoneyRules.LOOT);
+        // The money is the town's. Where towns fought side by side (docs/joining-battles.md) each has it by what its troops there were worth.
+        Map<UUID, Integer> funds = new java.util.LinkedHashMap<>();
+        if (worth == null || owns.stream().allMatch(o -> o.party().town().equals(first.town()))) funds.put(first.town(), money);
+        else {
+            int[] split = new LootShares(owns.stream().map(o -> worth.get(o.leader())).toList()).split(money);
+            for (int i = 0; i < split.length; i++) funds.merge(owns.get(i).party().town(), split[i], Integer::sum);
+        }
+        funds.forEach((town, sum) -> {
+            if (sum > 0) Money.earnFund(server, town, sum, MoneyRules.LOOT);
+        });
         if (good.isEmpty() && !packed.isEmpty()) good = packed.keySet().iterator().next();
 
         // Everything else is dealt, each sort of thing by itself, the best first.
@@ -177,7 +186,7 @@ public final class AfterBattle {
         for (int i = 0; i < owns.size(); i++) {
             List<Integer> weapons = new ArrayList<>(own.getOrDefault(owns.get(i).leader(), List.of()));
             weapons.addAll(arms.get(i));
-            part(server, won, owns.get(i), caught.get(i), fell.get(i), weapons, good, packs.get(i), freedOf.get(i), from, count, money);
+            part(server, won, owns.get(i), caught.get(i), fell.get(i), weapons, good, packs.get(i), freedOf.get(i), from, count, funds.getOrDefault(owns.get(i).party().town(), 0));
         }
     }
 
