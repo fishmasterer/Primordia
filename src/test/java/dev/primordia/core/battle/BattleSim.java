@@ -76,7 +76,7 @@ public final class BattleSim {
         for (int i = 0; i < all.size(); i++) {
             Fighter f = all.get(i);
             if (!f.up()) continue;
-            double pace = now < f.downUntil ? 0 : f.pace * f.speed * battle.ground.pace(f.x, f.z) * (battle.wades(f) ? dev.primordia.core.field.FieldWork.WADES : 1);
+            double pace = now < f.downUntil ? 0 : f.pace * f.speed * battle.pace(f) * (battle.wades(f) ? dev.primordia.core.field.FieldWork.WADES : 1);
             double nx = f.x + f.goX * pace + f.pushX + f.thrownX, nz = f.z + f.goZ * pace + f.pushZ + f.thrownZ;
             f.thrownX = f.thrownZ = 0;
             if (!battle.ground.solid(nx, nz) || battle.ground.solid(f.x, f.z)) {
@@ -101,7 +101,7 @@ public final class BattleSim {
         double d = f.off(to);
         ready[f.id] = now + (int) ((SHOT + luck.nextInt(20)) * Skill.takes(f.tier));
         battle.loosed(f);
-        double chance = (1 - (0.2 + 0.012 * d) * Skill.strays(f.tier)) * (to.group != null && to.group.shape() == Shape.LOOSE ? Blows.LOOSE : 1);
+        double chance = (1 - (0.2 + 0.012 * d) * battle.strays(f)) * (to.group != null && to.group.shape() == Shape.LOOSE ? Blows.LOOSE : 1);
         boolean hit = luck.nextDouble() < chance;
         double off = hit ? 0 : 2.5;
         shots.add(new Shot(now, f.x, f.z, to.x + (luck.nextDouble() - 0.5) * off, to.z + (luck.nextDouble() - 0.5) * off, hit));

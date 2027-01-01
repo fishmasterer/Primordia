@@ -165,6 +165,7 @@ final class EarlyTests {
                 give(p, Items.BREAD, 8);
                 return "You have a Nest, armour to put on, and meat and bread";
             });
+            case "monsters" -> then(creature(p, 1), () -> strong(p));
             case "apex_moves" -> then(tribe(p), () -> {
                 ApexTests.moves(p, ApexTests.FRIEND);
                 give(p, Items.WHEAT_SEEDS, 16);
@@ -479,5 +480,40 @@ final class EarlyTests {
         for (Item i : food) give(p, i, 16);
         for (String good : dev.primordia.neoforge.tribe.TribeTrade.wants(p.server, r)) give(p, net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(good)), 64);
         return r.name() + " camp straight north of you. If you don't see it, it is built in a few seconds";
+    }
+
+    /** What {@link #monster} brings. */
+    static final List<String> MONSTERS = List.of("zombie", "zombies", "skeleton", "creeper", "spider");
+
+    /** Minecraft's monsters, twelve blocks ahead of a player. */
+    static String monster(ServerPlayer p, String what) {
+        if (!MONSTERS.contains(what)) return NO + "use one of " + String.join(", ", MONSTERS);
+        ServerLevel level = p.serverLevel();
+        var type = switch (what) {
+            case "skeleton" -> net.minecraft.world.entity.EntityType.SKELETON;
+            case "creeper" -> net.minecraft.world.entity.EntityType.CREEPER;
+            case "spider" -> net.minecraft.world.entity.EntityType.SPIDER;
+            default -> net.minecraft.world.entity.EntityType.ZOMBIE;
+        };
+        BlockPos middle = DebugTools.inFront(p, 12);
+        int n = 0, many = what.equals("zombies") ? 3 : 1;
+        for (int i = 0; i < many; i++) {
+            var m = type.spawn(level, level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, middle.offset(i * 2 - many + 1, 0, 0)), net.minecraft.world.entity.MobSpawnType.COMMAND);
+            if (m == null) break;
+            m.addTag(TestTools.TAG);
+            n++;
+        }
+        return n == 0 ? NO + "there is no room for it here, or the difficulty is Peaceful" : n == 1 ? "A " + what + " is ahead of you" : n + " zombies are ahead of you";
+    }
+
+    /** A body no zombie takes on alone, at night. */
+    private static String strong(ServerPlayer p) {
+        var g = Forms.genome(p).orElseThrow();
+        for (String part : List.of("primordia:body_fur", "primordia:woolly_fleece", "primordia:mammoth_pelt", "primordia:body_shell", "primordia:leg_talon"))
+            if (g.parts().stream().noneMatch(x -> x.partId().equals(part))) g = dev.primordia.core.genome.GenomeEdits.addPart(g, PartDataLoader.INSTANCE.get(part).orElseThrow());
+        Forms.set(p, Optional.of(g));
+        p.setHealth(p.getMaxHealth());
+        WorldClock.skipToNight(p.server);
+        return "It is night, and your body has " + Math.round(p.getMaxHealth()) + " health. A zombie takes on " + Math.round(20 * dev.primordia.core.wild.FoodChain.MAX_PREY_HEALTH) + " by itself";
     }
 }

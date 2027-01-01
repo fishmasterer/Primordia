@@ -279,7 +279,10 @@ A caravan is as good as the bodies that walk with it (`core/civ/roam/CaravanBody
 | How far off robbers notice it | half for a quiet body, 0.75 for a small one | 0.5 to 1 |
 
 Robbers only choose by looks: once they attack, its guards fight as they always did. The crew and guards of a player's caravan look like their Workers. The market keeper says what the body does before the player buys one.
-A tribe's own trade carts are as before. The cart itself looks the same however much it carries.
+A tribe's own trade carts are as before.
+
+The cart shows its load (`PeopleCraft.Load`): an empty bed with no crates, a small crate up to a third of its room, a crate up to two thirds, stacked crates above that and a great crate when it is full.
+It changes where the caravan trades, also while somebody looks. A player's caravan drives a cart built round their Workers' body. Carts that only go to and fro always have one crate.
 
 ## A player's caravan
 

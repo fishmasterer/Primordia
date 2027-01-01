@@ -167,7 +167,7 @@ public final class MarketDesk {
             Notify.news(p, Notify.Tone.HINT, "civ.heroes.sold", Money.text(more));
         }
         Markets.traded(p, msg.crates(), each);
-        Doors.passed(p.server, c, sold + bought, Doors.at(p, c) && Doors.toll(p.server, c, t.id()) > 0 ? dev.primordia.core.civ.rival.DoorRules.toll(gets, costs, m.markUp()) : 0);
+        Doors.passed(p.server, c, sold + bought, Doors.due(p, c, t.id()) > 0 ? dev.primordia.core.civ.rival.DoorRules.toll(gets, costs, m.markUp()) : 0);
 
         int counted = 0, won = 0;
         for (var x : msg.crates().entrySet()) {

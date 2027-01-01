@@ -23,6 +23,10 @@ public final class Group {
     final List<Fighter> all = new ArrayList<>(), standing = new ArrayList<>();
     /** Those of a later wave who are still on their way to it, and the way they take. */
     final List<Fighter> coming = new ArrayList<>();
+    /** Hidden hunters who have slipped away and will come back. */
+    final List<Fighter> slipped = new ArrayList<>();
+    /** Hidden hunters': until when they have surprise, -1 before their first blows. */
+    int surprises = -1;
     double[][] comeWay;
     int comeMade = -10_000;
     double body = 1, deep = 1;
@@ -264,6 +268,11 @@ public final class Group {
         double s = Double.MAX_VALUE;
         for (Fighter f : standing) s = Math.min(s, f.speed);
         return standing.isEmpty() ? 0.1 : s;
+    }
+
+    /** What they are, as the first who came is. */
+    Breed breed() {
+        return all.isEmpty() ? Breed.NONE : all.getFirst().breed;
     }
 
     /** Works out its middle again. */

@@ -417,7 +417,7 @@ public final class Fields {
             ServerPlayer p = server.getPlayerList().getPlayer(id);
             if (p != null && (id.equals(s.host) || s.arrived.contains(id))) leaders.computeIfAbsent(side, k -> new ArrayList<>()).add(p);
         });
-        s.battle = new FieldBattle(s.spot.level(), s.plan, s.middle(), s.size, s.ground.join(), s.forces, leaders, s.places, s.seed);
+        s.battle = new FieldBattle(s.spot.level(), s.plan, s.middle(), s.size, s.ground.join(), s.forces, leaders, s.places, s.seed, s.at);
     }
 
     /** A friend has come, with their army or without one: both sides are drawn up anew with them, and what was ordered stands. */

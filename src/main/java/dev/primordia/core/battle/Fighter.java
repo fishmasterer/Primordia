@@ -20,6 +20,8 @@ public final class Fighter {
 
     // ---- what it is like now: set from outside
     public double x, z, faceX, faceZ, health;
+    /** What its people and its body make of hour and ground. A player's own body has one too, for how far it sees and whom its roar frightens. */
+    public Breed breed = Breed.NONE;
     /** Knocked down until this tick. */
     public int downUntil;
     /** How big a player is as drawn, width times length, for shoves and charges: their hitbox is slim. 0 to go by the body. */
@@ -91,6 +93,18 @@ public final class Fighter {
     /** Kept by {@link Fear}: its courage, what it had of it at the start, and whether it has lost it and runs. */
     double nerve = 100, heart = 100;
     boolean breaking, runs;
+    /** A hidden hunter's: whether it has slipped away, until when at the latest, and whether it has done so before. */
+    boolean slips, slipped;
+    int slipsUntil;
+    /** A tank's that has no courage left: it doesn't run, but its blows are weaker. */
+    boolean worn;
+    /** Whether a roar has frightened it before. */
+    boolean frightened;
+    /** What its blows are worth just now beside what they are on dry ground and in good heart. */
+    double vigour = 1;
+    /** A player's: whom they struck last, and when. Their troops go for that one. */
+    Fighter marks;
+    int markedAt = -10_000;
     /** How far along its group's way for newcomers it is. */
     int comeAt;
     /** Who struck or shot it last. */
@@ -200,6 +214,11 @@ public final class Fighter {
     /** Whether it lost its nerve, and is on its way off the field. */
     public boolean runs() {
         return runs;
+    }
+
+    /** How much room it takes, width times length. */
+    double bulk() {
+        return bulk > 0 ? bulk : body * deep;
     }
 
     boolean hurt() {

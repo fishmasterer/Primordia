@@ -4,7 +4,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** What one side can see of the other. Its commander and groups know nothing else, so a wood or a ridge hides a march from them. */
+/** What one side can see of the other, each with its own eyes at the hour it is. Its commander and groups know nothing else, so a wood or a ridge hides a march from them. */
 final class Sight {
     /** How far a group is seen over open land, through a wood, and standing in one. */
     static final double OPEN = 96, THROUGH = 48, INSIDE = 16;
@@ -20,6 +20,8 @@ final class Sight {
         /** How many stood when last seen. */
         private int count;
         int at = -100_000;
+        /** Since when it has been in sight without a break. */
+        int since = -100_000;
         boolean now;
 
         Seen(Group group) {
@@ -65,7 +67,10 @@ final class Sight {
     private final Ground ground;
     private final Map<Group, Seen> seen = new HashMap<>();
 
-    Sight(Army army, Ground ground) {
+    private final Battle battle;
+
+    Sight(Army army, Ground ground, Battle battle) {
+        this.battle = battle;
         this.army = army;
         this.ground = ground;
     }
@@ -74,6 +79,7 @@ final class Sight {
     void look(int tick) {
         for (Group e : army.enemy.groups) {
             Seen s = seen.computeIfAbsent(e, Seen::new);
+            boolean was = s.now;
             s.now = false;
             List<Fighter> left = e.left();
             if (left.isEmpty()) continue;
@@ -84,6 +90,7 @@ final class Sight {
             }
             for (Fighter l : army.leaders) if (!s.now && l.up()) s.now = sees(l, a);
             if (s.now) {
+                if (!was) s.since = tick;
                 s.at = tick;
                 s.saw();
                 s.strength = e.strength() * (0.5 + e.nerve() / 200);
@@ -103,10 +110,12 @@ final class Sight {
 
     private boolean sees(Fighter by, Fighter to) {
         double d = by.off(to);
-        if (d > OPEN) return false;
-        if (d <= INSIDE) return true;
-        if (ground.wooded(to.x, to.z)) return false;
-        return (d <= THROUGH || !ground.throughWood(by.x, by.z, to.x, to.z)) && ground.over(by.x, by.z, to.x, to.z);
+        double eyes = battle.sight(by);
+        if (d > OPEN * eyes) return false;
+        boolean wooded = ground.wooded(to.x, to.z);
+        if (d <= INSIDE * eyes * (wooded && to.breed.known() && to.bulk() <= BreedTuning.now(BreedTuning.Key.SMALL) ? BreedTuning.now(BreedTuning.Key.HIDES) : 1)) return true;
+        if (wooded) return false;
+        return (d <= THROUGH * eyes || !ground.throughWood(by.x, by.z, to.x, to.z)) && ground.over(by.x, by.z, to.x, to.z);
     }
 
     Seen of(Group enemy) {

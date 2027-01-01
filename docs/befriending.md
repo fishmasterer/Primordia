@@ -46,6 +46,8 @@ hungry and warms no further. After two seconds it takes one thing its kind eats 
 also hand it over, then or earlier. If nobody has any it waits, counts no slips, and lets you go without a grudge. Neither it nor
 the screen says what it eats: befriend its kind first to learn that. Food by hand alone never wins one.
 
+A Flare also turns living monsters that are after you ([monsters.md](monsters.md)).
+
 ## Which one it is
 
 - **One at a time.** Of all the wild ones close by, the one you look at takes an interest, or else the nearest (`SocialRules.notice`). Until

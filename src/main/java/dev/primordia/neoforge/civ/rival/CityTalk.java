@@ -646,6 +646,7 @@ public final class CityTalk {
             String board = CityMarket.of(server, c, town.get().id()).board();
             if (!board.isEmpty()) notes.add(Component.literal(board));
             if (Doors.at(p, c)) notes.add(Doors.line(server, c, town.get().id()));
+            HomeMarkets.line(p, c, town.get().id()).ifPresent(notes::add);
             acts.add(market(p, c, town.get()));
             MarketDesk.saw(p, c, town.get());
         }
@@ -798,7 +799,7 @@ public final class CityTalk {
     /** What the keeper says to a crate of a good, and what it pays. */
     private static String worth(ServerPlayer p, RivalCity c, Town t, String item) {
         CityMarket m = CityMarket.of(p.server, c, t.id());
-        if (Doors.at(p, c)) m = m.tolled(t.id());
+        m = m.with(Doors.due(p, c, t.id()));
         return "\"" + m.says(item) + "\" Pays your town " + Money.number(m.pays(item)) + " [money]." + (item.equals(c.speciality()) ? " It wins you nothing here: the city makes its own." : "");
     }
 

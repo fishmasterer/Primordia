@@ -100,6 +100,7 @@ public final class Meetings {
 
     static void register() {
         WorldClock.every(SmallFight.LOOK, Meetings::tick);
+        Outlook.register();
         WorldClock.every(1, server -> fights.get().values().forEach(SmallFight::fights));
         NeoForge.EVENT_BUS.addListener((BattleFallEvent e) -> fight(e.troop()).ifPresent(f -> f.fell(e.troop(), e.blow().getEntity(), e.killed())));
         NeoForge.EVENT_BUS.addListener((LivingIncomingDamageEvent e) -> {
@@ -262,16 +263,17 @@ public final class Meetings {
         m.speaker = bearer.getId();
         double us = ours(p, own), them = strength(p.server, a);
         int here = Armies.number(p.server, own) + Captains.joins(p, Armies.number(p.server, own)).stream().mapToInt(x -> Armies.number(p.server, x)).sum(), there = number(p.server, a);
+        FieldForce foes = foes(p.server, a).orElse(null), ours = foes == null ? null : side(p, foes).orElse(null);
         boolean faster = away(p, own, a), yields = MeetingRules.yields(us, them, martial(p.server, a)), wants = MeetingRules.wants(us + RideIn.strength(p), them, martial(p.server, a));
         List<Component> notes = new ArrayList<>();
         notes.add(Notify.text("civ.meeting.numbers", here, there));
         notes.add(Notify.text(us >= them * 1.5 ? "civ.meeting.stronger" : them >= us * 1.5 ? "civ.meeting.weaker" : "civ.meeting.even"));
         notes.add(MeetingRules.battlefield(here, there) ? Notify.text("civ.meeting.field") : Notify.text("civ.meeting.here", MeetingRules.STEP_OUT));
+        if (MeetingRules.battlefield(here, there)) notes.addAll(Outlook.notes(p, ours, foes));
         if (MeetingRules.battlefield(here, there) && CreatureMoves.leavesBehind(p)) notes.add(Notify.text("civ.meeting.companions"));
         boolean friends = RideIn.offered(p, here, there);
         if (friends) notes.add(RideIn.note(p));
         notes.add(wants ? Notify.text("civ.meeting.answer", MeetingRules.ANSWER / 20) : Notify.text("civ.meeting.they_wait"));
-        FieldForce foes = foes(p.server, a).orElse(null), ours = foes == null ? null : side(p, foes).orElse(null);
         List<CityTalkPayload.Action> acts = new ArrayList<>(List.of(
                 action(FIGHT, "fight", true, ""),
                 new CityTalkPayload.Action(SEND, Notify.text("civ.meeting.act.send").getString(), ours == null ? "" : SentTroops.hint(p, ours, foes).getString(), ours != null),
@@ -437,6 +439,11 @@ public final class Meetings {
 
     /** Where a rival city's army is written down. */
     private record Rival(UUID army, Genome body, int colour, Map<UUID, Squad> squads) implements FieldLedger {
+        @Override
+        public Optional<FieldLedger.Home> home(MinecraftServer server, @Nullable UUID squad) {
+            return RivalArmies.get(server, army).flatMap(a -> city(server, a)).map(FieldLedger.Home::of);
+        }
+
         @Override
         public Optional<CreatureEntity> made(ServerLevel level, FieldForce.Unit unit) {
             Squad s = squads.get(unit.squad());

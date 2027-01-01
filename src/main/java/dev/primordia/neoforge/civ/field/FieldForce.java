@@ -189,6 +189,20 @@ public record FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit>
         return ledger == null ? Optional.empty() : ledger.made(level, unit);
     }
 
+    /** The body of the people a unit is of, as it is without whatever the unit has grown since. */
+    Genome people(MinecraftServer server, Unit unit) {
+        return ledger == null || unit.squad() == null ? body : ledger.squad(unit.squad()).flatMap(s -> dev.primordia.neoforge.civ.war.Garrisons.look(server, s)).orElse(body);
+    }
+
+    Optional<FieldLedger.Home> home(MinecraftServer server, Unit unit) {
+        return ledger == null ? Optional.empty() : ledger.home(server, unit.squad());
+    }
+
+    /** What a unit makes of hour and ground, and how it holds: {@code worn} is the body it fights in. */
+    dev.primordia.core.battle.Breed breed(MinecraftServer server, Unit unit, Genome worn) {
+        return dev.primordia.core.battle.Breed.of(people(server, unit), home(server, unit).map(FieldLedger.Home::dwelling).orElse(dev.primordia.core.dwell.Dwelling.LAND), worn, dev.primordia.neoforge.data.PartDataLoader.INSTANCE);
+    }
+
     boolean healer(MinecraftServer server) {
         return ledger != null && ledger.healer(server);
     }
