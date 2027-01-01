@@ -191,7 +191,7 @@ final class PartyShots {
         var lines = List.of(new dev.primordia.neoforge.civ.war.PartyGoods.Line("troops", "", 38, false, 38 * one, 0), new dev.primordia.neoforge.civ.war.PartyGoods.Line("minecraft:donkey", "", 2, true, 10 * one, 0),
                 new dev.primordia.neoforge.civ.war.PartyGoods.Line("hero", "Grum", 1, true, 5 * one, 0), new dev.primordia.neoforge.civ.war.PartyGoods.Line("hero", "Vessa", 1, false, one, 0),
                 new dev.primordia.neoforge.civ.war.PartyGoods.Line("you", "", 1, false, one, 0));
-        double pace = dev.primordia.core.civ.war.CarryRules.pace(load, 55 * one, 0);
+        double pace = dev.primordia.core.civ.war.CarryRules.pace(load, 55 * one);
         return new dev.primordia.neoforge.network.PartyGoodsPayload(0, true, rows, List.of(), new dev.primordia.neoforge.network.PartyGoodsPayload.Head(dev.primordia.neoforge.civ.war.PartyGoods.Where.WITH,
                 load, 55 * one, 112, (int) Math.round(1000 * pace), lines, 1), bodies);
     }

@@ -1,6 +1,8 @@
 package dev.primordia.neoforge.client;
 
 import dev.primordia.core.companion.Pounce;
+import dev.primordia.core.skill.Talent;
+import dev.primordia.core.skill.TechniqueRules;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.PrimordiaClientConfig;
 import dev.primordia.neoforge.PrimordiaConfig;
@@ -23,6 +25,10 @@ public final class PounceFeel {
     private PounceFeel() {}
 
     private static final Pounce POUNCE = new Pounce();
+    private static int pounced = -100;
+
+    /** Whether the leap your body is taking off in is a pounce. */
+    static boolean pounced(Player p) { return Math.abs(p.tickCount - pounced) <= 2; }
 
     /** How fast a player slides, blocks a tick, or 0. Nobody sneaks nearly so fast, so everyone's game can see it. */
     static double slides(Player p) {
@@ -39,12 +45,15 @@ public final class PounceFeel {
                 && !p.isPassenger() && !p.isFallFlying() && !p.isNoGravity() && !p.getAbilities().flying && !p.isSpectator() && !ScrambleFeel.on() && !WallFeel.on() && !dev.primordia.neoforge.form.Movement.isGliding(p);
         double scale = self == null ? 1 : self.drawScale(p);
         var body = self == null ? new Pounce.Body(0.9, 1) : Pounce.Body.of(self.rig().plan(), self.genome.spineLength() * scale, self.genome.maxRadius() * scale);
+        var knows = ClientSkills.sheet().talents();
+        body = body.knows(knows.contains(Talent.LONG_SLIDE) ? TechniqueRules.SLIDE_FURTHER : 1, knows.contains(Talent.SLIDE_SPRING) ? TechniqueRules.SPRING : 1);
         var does = POUNCE.tick(body, new Pounce.Tick(able, p.onGround(), in.shiftKeyDown, in.jumping, in.forwardImpulse > 0, p.isSprinting(), p.getX(), p.getZ(),
                 -Math.toRadians(p.getYRot()), p.getLookAngle().y, p.getMainHandItem().getItem() instanceof BlockItem || p.getOffhandItem().getItem() instanceof BlockItem));
         if (does == null) return;
         if (does.leaps()) {
             p.jumpFromGround();
             in.jumping = false; // it has jumped
+            pounced = p.tickCount;
             p.setDeltaMovement(does.x(), does.up(), does.z());
         } else p.setDeltaMovement(does.x(), p.getDeltaMovement().y, does.z());
     }

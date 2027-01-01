@@ -13,6 +13,7 @@ import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.skill.BodySkills;
 import dev.primordia.neoforge.skill.ClawTechniques;
+import dev.primordia.neoforge.skill.EvadeTechniques;
 import dev.primordia.neoforge.skill.Techniques;
 import dev.primordia.neoforge.util.Notify;
 
@@ -183,7 +184,7 @@ public final class PlayerHeavy {
         }
         Grade grade = grade(p, k);
         double quicker = SkillParts.TAIL.contains(k) ? SkillRules.heavy(BodySkills.value(p, Skill.TAIL)) : 1;
-        int windup = linked ? TechniqueRules.LINK_WINDUP_TICKS : (int) Math.round(quicker * HeavyMoves.WINDUP_TICKS);
+        int windup = linked || EvadeTechniques.stepsIn(p, now) ? TechniqueRules.LINK_WINDUP_TICKS : (int) Math.round(quicker * HeavyMoves.WINDUP_TICKS);
         float yaw = p.getYRot();
         if (linked) {
             Chain c = chains.get().get(id);

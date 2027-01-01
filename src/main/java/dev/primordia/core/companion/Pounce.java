@@ -13,8 +13,14 @@ public final class Pounce {
     /**
      * @param slides the share of its speed it keeps as it slides
      * @param springs how far it pounces against others: four legs are made for it
+     * @param after   and how many times as far as that out of a slide
      */
-    public record Body(double slides, double springs) {
+    public record Body(double slides, double springs, double after) {
+        public Body(double slides, double springs) { this(slides, springs, 1); }
+
+        /** The same for somebody whose slides go {@code further} times as far and whose pounces out of one {@code after} times ({@code Talent.LONG_SLIDE}, {@code Talent.SLIDE_SPRING}). */
+        public Body knows(double further, double after) { return new Body(1 - (1 - slides) / further, springs, after); }
+
         public static Body of(GaitPlanner.GaitPlan plan, double length, double girth) {
             MoveTuning t = MoveTuning.now();
             double heavy = Momentum.Body.heavy(length, girth);
@@ -76,7 +82,7 @@ public final class Pounce {
             if (slide < ENDS) ends(n);
         }
         if (press && t.ground && pounceRest == 0 && (slide > 0 || crouched >= n.pounceReady() && t.ahead && !t.builds)) {
-            double v = Math.min(n.pounceMost(), slide > 0 ? Math.max(n.pounce(), slide + n.pounceAdds()) : n.pounce()) * body.springs;
+            double v = Math.min(n.pounceMost(), slide > 0 ? Math.max(n.pounce(), slide + n.pounceAdds()) : n.pounce()) * body.springs * (slide > 0 ? body.after : 1);
             if (slide == 0) way = t.look;
             ends(n);
             pounceRest = (int) n.pounceRest();

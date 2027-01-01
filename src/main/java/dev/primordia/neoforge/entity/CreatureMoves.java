@@ -199,6 +199,20 @@ final class CreatureMoves {
         return true;
     }
 
+    /** Winds its shot up at {@code t} whatever its wait, or at its next chance if it can't now: it is too far, or another is at it. */
+    void shootNow(LivingEntity t) {
+        Shot s = Shot.of(c.abilities()).orElse(null);
+        if (s == null) return;
+        lastUsed.remove(Move.SPIT);
+        if (c.distanceTo(t) <= s.range) shoot(t);
+    }
+
+    /** No shot for so many ticks, and the one it winds up is lost. */
+    void holdFire(int ticks) {
+        if (c.combat().shootingAt() != null) c.combat().spoil();
+        lastUsed.merge(Move.SPIT, c.level().getGameTime() + ticks - CreatureTactics.cooldown(Move.SPIT, c.abilities()), Math::max);
+    }
+
     /** Its shot at {@code t}, without the tell. */
     void looseForTest(LivingEntity t) { loose(Shot.of(c.abilities()).orElseThrow(), t, c.shooter().orElse(null)); }
 

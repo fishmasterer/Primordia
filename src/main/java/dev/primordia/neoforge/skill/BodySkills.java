@@ -5,6 +5,7 @@ import dev.primordia.core.ownership.Owner;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.core.skill.SkillParts;
 import dev.primordia.core.skill.SkillRules;
+import dev.primordia.core.skill.Talent;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.rival.RivalCities;
@@ -106,7 +107,7 @@ public final class BodySkills {
 
     /** What a player's skill adds to a hit on this one, held back against other players and theirs. */
     private static double more(ServerPlayer p, Skill s, LivingEntity struck) {
-        double all = Math.min(Boon.DAMAGE.most, SkillRules.damage(s, value(p, s)) + Talents.blows(p, s)) + Talents.edge(p, struck);
+        double all = Math.min(Boon.DAMAGE.most, SkillRules.damage(s, value(p, s))) + Talents.edge(p);
         return player(struck).map(o -> Math.min(all, towns(p.server, p.getUUID(), o, (a, b) -> TownWars.between(p.server, a, b).isPresent())
                 ? SkillRules.MOST_AT_WAR : SkillRules.MOST_AT_PLAYERS)).orElse(all);
     }
@@ -154,8 +155,11 @@ public final class BodySkills {
     /** So many blocks in the last second. Also called by tests, whose mock players don't move by themselves. */
     public static void ran(ServerPlayer p, double blocks) {
         if (blocks < 1 || blocks > FASTEST || p.isPassenger() || p.getAbilities().flying || !(p.isSprinting() || p.isSwimming() || p.onClimbable() || p.isFallFlying())) return;
-        if (p.isSprinting()) p.causeFoodExhaustion((float) (-SPRINTED * blocks * Talents.own(p, Boon.TIRELESS)));
-        boolean chased = !p.level().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(CHASED), m -> m.getTarget() == p && teaches(p, m)).isEmpty();
+        var after = p.level().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(CHASED), m -> m.getTarget() == p);
+        boolean chased = after.stream().anyMatch(m -> teaches(p, m));
+        // Never below nothing: what a run in leaps cost less than this is no food.
+        if (after.isEmpty() && p.isSprinting() && !p.isInWater() && Techniques.has(p, Talent.SECOND_WIND_RUN))
+            p.getFoodData().setExhaustion((float) Math.max(0, p.getFoodData().getExhaustionLevel() - SPRINTED * blocks));
         Learning.teach(p, Skill.RUNNING, SkillRules.ran(blocks, chased), !chased);
     }
 

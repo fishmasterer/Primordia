@@ -187,6 +187,9 @@ public final class TechniqueRules {
     public static final int LEAP_AFTER_TICKS = 20;
     public static final double LEAP_PUSH = 0.25;
 
+    /** Faster than this along the ground, in blocks a tick, somebody runs: Minecraft's walk. */
+    public static final double WALK = 0.216;
+
     /** {@link Talent#ROLL}: how many blocks of a fall don't count for somebody who lands running. */
     public static final double ROLL_BLOCKS = 4;
 
@@ -202,8 +205,6 @@ public final class TechniqueRules {
 
     /** {@link Talent#SLIDE_SPRING}: how many times as far a pounce out of a slide goes. */
     public static final double SPRING = 1.3;
-
-    /** {@link Talent#SECOND_WIND_RUN}: sprinting makes nobody hungry whom nothing is after. */
 
     /** {@link Talent#KEEP_UP}: how much faster their own creatures near them are while their player sprints, as Minecraft's speed modifier (a share of the base). */
     public static final double KEEP_UP = 0.3;

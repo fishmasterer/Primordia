@@ -7,8 +7,8 @@ public final class SkillRules {
     // ---- what a point gives -----------------------------------------------------------------------------------------
 
     /**
-     * What a way of fighting adds to the damage of its blows. Where techniques have taken the place of talents (Claws and jaws, Tail and horns)
-     * points add nothing: every body has {@link #PRACTISED}, whatever it knows. Shooting still adds a share a point until it follows.
+     * What a way of fighting adds to the damage of its blows and shots. Points and techniques add nothing: every body has {@link #PRACTISED},
+     * whatever it knows.
      */
     public static double damage(Skill fighting, double value) {
         return switch (fighting) {

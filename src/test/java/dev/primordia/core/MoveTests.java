@@ -9,6 +9,7 @@ import dev.primordia.core.companion.Momentum;
 import dev.primordia.core.companion.MoveTuning;
 import dev.primordia.core.companion.Pace;
 import dev.primordia.core.companion.Pounce;
+import dev.primordia.core.skill.TechniqueRules;
 import dev.primordia.core.companion.Scramble;
 
 /** How a body carries itself on its feet, on a ladder and at the water's surface, and which jumps are forgiven. */
@@ -332,6 +333,43 @@ public final class MoveTests {
         return new double[]{z - from, most};
     }
 
+    /** How far a slide goes that begins at a speed, and how fast a pounce out of it a few ticks later. */
+    private static double[] slid(Pounce.Body body, double v) {
+        double far = 0, leap = 0;
+        for (int k = 0; k < 2; k++) {
+            var p = new Pounce();
+            double at = v;
+            p.tick(body, keys(true, false, false, at, 0, false));
+            for (int t = 0; t < 400; t++) {
+                var d = p.tick(body, keys(true, true, k == 1 && t == 3, at, 0, false));
+                if (d == null) break;
+                at = Math.hypot(d.x(), d.z());
+                if (k == 0) far += at;
+                if (d.leaps()) {
+                    leap = at;
+                    break;
+                }
+            }
+        }
+        return new double[]{far, leap};
+    }
+
+    /** What the techniques of Running change of a slide and of a pounce out of one. */
+    private static void learnt(Pounce.Body legs) {
+        for (var body : new Pounce.Body[]{legs, new Pounce.Body(MoveTuning.USUAL.slideBelly(), 1)}) {
+            double[] plain = slid(body, 0.28), lasts = slid(body.knows(TechniqueRules.SLIDE_FURTHER, 1), 0.28), springs = slid(body.knows(1, TechniqueRules.SPRING), 0.28);
+            check("a long slide goes half as far again (" + plain[0] + " to " + lasts[0] + ")", Math.abs(lasts[0] / plain[0] - TechniqueRules.SLIDE_FURTHER) < 0.08);
+            check("and a slide spring is as long a slide with a longer pounce (" + plain[1] + " to " + springs[1] + ")", Math.abs(springs[0] - plain[0]) < 1e-9 && Math.abs(springs[1] / plain[1] - TechniqueRules.SPRING) < 1e-9);
+        }
+        for (int k = 0; k < 2; k++) {
+            var p = new Pounce();
+            var body = k == 0 ? legs : legs.knows(1, TechniqueRules.SPRING);
+            Pounce.Does d = null;
+            for (int t = 0; t < 10; t++) d = p.tick(body, keys(true, true, t == 9, 0, 0, false));
+            check("out of a crouch it pounces as it did", d != null && d.leaps() && Math.abs(d.z() - MoveTuning.USUAL.pounce()) < 1e-9);
+        }
+    }
+
     private static void pounces() {
         var legs = new Pounce.Body(MoveTuning.USUAL.slideKeep(), 1);
         double[] far = new double[2];
@@ -349,6 +387,8 @@ public final class MoveTests {
             check("a slide comes to an end", !p.slides());
         }
         check("it slides a few blocks (" + far[0] + "), and without legs much further (" + far[1] + ")", far[0] > 2.5 && far[0] < 5 && far[1] > 1.5 * far[0]);
+
+        learnt(legs);
 
         var p = new Pounce();
         p.tick(legs, keys(true, false, false, 0.2, 0, false));

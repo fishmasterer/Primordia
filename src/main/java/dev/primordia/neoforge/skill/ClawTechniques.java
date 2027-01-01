@@ -54,7 +54,7 @@ public final class ClawTechniques {
         DamageSource s = e.getSource();
         if (hit.level().isClientSide || e.getNewDamage() <= 0 || !hit.isAlive() || s.getEntity() == hit) return;
         if (s.getEntity() instanceof ServerPlayer p) BodySkills.way(s).filter(w -> PlayerHeavy.foe(p, hit)).ifPresent(w -> {
-            joins(p, hit);
+            joins(p, hit, w);
             if (w == Skill.CLAWS && !Stuns.isMove(s)) bitten(p, hit);
         });
         else if (s.getEntity() instanceof CreatureEntity c && !c.isBattling() && !s.is(DamageTypes.THORNS)) { // in a battle blows are the battle's
@@ -202,18 +202,24 @@ public final class ClawTechniques {
         }
     }
 
-    private static void throwOff(LivingEntity by, LivingEntity e) {
-        if (Evade.steady(e)) return;
+    /** Pushes somebody away from whoever bites them so hard, and lets the bite's own push take none of it back. False for one who braces on stout legs. */
+    static boolean shoved(LivingEntity by, LivingEntity e, double hard) {
+        if (Evade.steady(e)) return false;
         if (e instanceof CreatureEntity c) c.unpin(); // what holds it still would hold it here
         Vec3 away = new Vec3(e.getX() - by.getX(), 0, e.getZ() - by.getZ());
         away = away.lengthSqr() < 1e-4 ? Vec3.directionFromRotation(0, by.getYRot()) : away.normalize();
-        e.knockback(TechniqueRules.THROWN, -away.x, -away.z);
-        double up = TechniqueRules.THROWN_UP * (1 - Math.min(1, e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)));
-        e.setDeltaMovement(e.getDeltaMovement().x, up, e.getDeltaMovement().z);
+        e.knockback(hard, -away.x, -away.z);
         e.hurtMarked = true;
         long now = now(e);
         THROWN.get().values().removeIf(at -> at != now);
         THROWN.get().put(e.getUUID(), now);
+        return true;
+    }
+
+    private static void throwOff(LivingEntity by, LivingEntity e) {
+        if (!shoved(by, e, TechniqueRules.THROWN)) return;
+        double up = TechniqueRules.THROWN_UP * (1 - Math.min(1, e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)));
+        e.setDeltaMovement(e.getDeltaMovement().x, up, e.getDeltaMovement().z);
         e.level().playSound(null, e.getX(), e.getY(), e.getZ(), PrimordiaSounds.HIT_HEAVY.get(), by.getSoundSource(), 1.0f, 0.7f);
     }
 
@@ -266,14 +272,14 @@ public final class ClawTechniques {
 
     // ---- after whom they go -----------------------------------------------------------------------------------------
 
-    private static boolean goes(ServerPlayer p, CreatureEntity c, LivingEntity e) { return Techniques.foe(p, c, e) && PackPlan.sends(c, p, e); }
+    static boolean goes(ServerPlayer p, CreatureEntity c, LivingEntity e) { return Techniques.foe(p, c, e) && PackPlan.sends(c, p, e); }
 
     /** Whom each player has struck in this fight, and when last. */
     private static final ServerScoped<Map<UUID, Map<UUID, Long>>> STRUCK = ServerScoped.perPlayer(HashMap::new); // memory-only: a fight in progress
 
     /** A player's blow landed on somebody, for the first time in this fight: theirs who are on nobody yet go for the same one. */
-    private static void joins(ServerPlayer p, LivingEntity e) {
-        if (!Techniques.taught(p, Talent.JOIN_IN)) return;
+    private static void joins(ServerPlayer p, LivingEntity e, Skill way) {
+        if (!Techniques.taught(p, Talent.JOIN_IN) && !(way == Skill.SHOOTING && Techniques.taught(p, Talent.POINT))) return;
         long now = now(p);
         Map<UUID, Long> struck = STRUCK.get().computeIfAbsent(p.getUUID(), id -> new HashMap<>());
         struck.values().removeIf(at -> now - at >= PackPlays.FIGHT_OVER_TICKS);

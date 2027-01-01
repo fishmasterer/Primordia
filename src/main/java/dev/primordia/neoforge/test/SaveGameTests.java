@@ -492,11 +492,12 @@ public final class SaveGameTests {
         helper.succeed();
     }
 
-    /** A sheet as it was before techniques: far along in Tail and horns, in Claws and jaws and in Leading, with talents of each. */
+    /** A sheet as it was before techniques: far along in the skills of the body and in Leading, with talents of each. */
     private static CompoundTag sheetBeforeTechniques(int tail, String... talents) {
         CompoundTag sheet = new CompoundTag(), skills = new CompoundTag();
         skills.putDouble("tail", tail + 0.5);
         skills.putDouble("claws", tail + 0.5);
+        for (String s : java.util.List.of("shooting", "running", "evading")) skills.putDouble(s, tail + 0.5);
         skills.putDouble("leading", 61.25);
         net.minecraft.nbt.ListTag chosen = new net.minecraft.nbt.ListTag();
         for (String t : talents) chosen.add(net.minecraft.nbt.StringTag.valueOf(t));
@@ -505,9 +506,10 @@ public final class SaveGameTests {
         return sheet;
     }
 
-    private static final java.util.Set<String> BEFORE = java.util.stream.Stream.of(dev.primordia.core.skill.Talent.BEFORE_TAIL_TECHNIQUES, dev.primordia.core.skill.Talent.BEFORE_CLAWS_TECHNIQUES).flatMap(java.util.List::stream).collect(java.util.stream.Collectors.toSet());
+    private static final java.util.Set<String> BEFORE = java.util.stream.Stream.of(dev.primordia.core.skill.Talent.BEFORE_TAIL_TECHNIQUES, dev.primordia.core.skill.Talent.BEFORE_CLAWS_TECHNIQUES,
+            dev.primordia.core.skill.Talent.BEFORE_SHOOTING_TECHNIQUES, dev.primordia.core.skill.Talent.BEFORE_RUNNING_TECHNIQUES, dev.primordia.core.skill.Talent.BEFORE_EVADING_TECHNIQUES).flatMap(java.util.List::stream).collect(java.util.stream.Collectors.toSet());
 
-    /** primordia_skills v2 to v4: the old talents of Tail and horns and of Claws and jaws are handed back, and nothing else changes. One from between has only those of claws to give back. */
+    /** primordia_skills v2 to v5: the old talents of the five skills of the body are handed back, and nothing else changes. One from between has only those of the skills that came after to give back. */
     @GameTest(template = "floor", batch = "save")
     public static void playersOldTalentsAreHandedBack(GameTestHelper helper) {
         var in = helper.getLevel().registryAccess();
@@ -526,12 +528,12 @@ public final class SaveGameTests {
         var sheet = data.get().of(who);
         helper.assertTrue(sheet.talents().equals(java.util.Set.of(dev.primordia.core.skill.Talent.STAND_FIRM)), "Only the one of Leading is left: " + sheet.talents());
         helper.assertTrue(sheet.value(Skill.TAIL) == 300 && sheet.value(Skill.LEADING) == 61.25 && data.get().adopted() && data.get().sheets().containsKey(other), "All else is as it was: " + sheet);
-        for (Skill s : java.util.List.of(Skill.TAIL, Skill.CLAWS)) {
+        for (Skill s : java.util.List.of(Skill.TAIL, Skill.CLAWS, Skill.SHOOTING, Skill.RUNNING, Skill.EVADING)) {
             var open = dev.primordia.core.skill.TalentRules.open(s, sheet.level(s), false, sheet.talents());
             helper.assertTrue(open.stream().map(o -> o.getFirst().at).toList().equals(dev.primordia.core.skill.Talent.LEVELS) && open.stream().allMatch(o -> o.stream().allMatch(dev.primordia.core.skill.Talent::technique)), "Every level is open again: " + open);
         }
         CompoundTag now = data.save(new CompoundTag(), in);
-        helper.assertTrue(now.getInt(Versioned.TAG) == 4 && BEFORE.stream().noneMatch(now.toString()::contains), "Saved without them: " + now);
+        helper.assertTrue(now.getInt(Versioned.TAG) == 5 && BEFORE.stream().noneMatch(now.toString()::contains), "Saved without them: " + now);
         helper.assertTrue(loader.apply(now.copy(), in).get().equals(data.get()), "and read back the same");
         CompoundTag between = new CompoundTag();
         sheets = new CompoundTag();
@@ -539,10 +541,14 @@ public final class SaveGameTests {
         between.put("Sheets", sheets);
         between.putInt(Versioned.TAG, 3);
         helper.assertTrue(loader.apply(between, in).get().of(who).talents().equals(java.util.Set.of(dev.primordia.core.skill.Talent.TRIP, dev.primordia.core.skill.Talent.STAND_FIRM)), "A technique of the tail chosen since stays");
+        sheets.put(who.toString(), sheetBeforeTechniques(300, "trip", "rake", "never_misses", "long_wind", "duck", "like_the_wind", "stand_firm"));
+        between.put("Sheets", sheets);
+        between.putInt(Versioned.TAG, 4);
+        helper.assertTrue(loader.apply(between, in).get().of(who).talents().equals(java.util.Set.of(dev.primordia.core.skill.Talent.TRIP, dev.primordia.core.skill.Talent.RAKE, dev.primordia.core.skill.Talent.STAND_FIRM)), "and so do those of the tail and the claws");
         helper.succeed();
     }
 
-    /** primordia_heroes v6 to v8: the same for a hero's. */
+    /** primordia_heroes v6 to v9: the same for a hero's. */
     @GameTest(template = "floor", batch = "save")
     public static void heroesOldTalentsAreHandedBack(GameTestHelper helper) throws Exception {
         var in = helper.getLevel().registryAccess();
@@ -551,17 +557,17 @@ public final class SaveGameTests {
         helper.assertTrue(file.getInt(Versioned.TAG) == 6 && !file.getList("Heroes", Tag.TAG_COMPOUND).isEmpty(), "A file of before, with a hero");
         int heroes = loader.apply(file.copy(), in).get().heroes().size();
         CompoundTag hero = file.getList("Heroes", Tag.TAG_COMPOUND).getCompound(0);
-        hero.put("Sheet", sheetBeforeTechniques(160, "broad_back", "ground_shaker", "big_name", "clean_kill", "thick_hide", "pack_hunter", "stand_firm"));
+        hero.put("Sheet", sheetBeforeTechniques(160, "broad_back", "ground_shaker", "big_name", "clean_kill", "thick_hide", "pack_hunter", "weak_points", "target_practice", "stand_firm"));
         var data = loader.apply(file, in);
         var h = data.get().heroes().values().stream().filter(x -> x.level(Skill.TAIL) == 160).findFirst().orElseThrow();
         helper.assertTrue(data.get().heroes().size() == heroes && h.sheet().talents().equals(java.util.Set.of(dev.primordia.core.skill.Talent.STAND_FIRM)) && h.sheet().value(Skill.TAIL) == 160.5 && h.sheet().value(Skill.LEADING) == 61.25,
                 "Their points and the talent of Leading are kept: " + h);
-        for (Skill s : java.util.List.of(Skill.TAIL, Skill.CLAWS)) {
+        for (Skill s : java.util.List.of(Skill.TAIL, Skill.CLAWS, Skill.SHOOTING)) {
             var open = dev.primordia.core.skill.TalentRules.open(s, h.level(s), true, h.sheet().talents());
             helper.assertTrue(open.stream().map(o -> o.getFirst().at).toList().equals(java.util.List.of(50, 100, 150)), "Three to choose again: " + open);
         }
         CompoundTag now = data.save(new CompoundTag(), in);
-        helper.assertTrue(now.getInt(Versioned.TAG) == 8 && java.util.stream.Stream.of("broad_back", "clean_kill", "thick_hide", "pack_hunter").noneMatch(now.toString()::contains), "Saved as the version of today, without them");
+        helper.assertTrue(now.getInt(Versioned.TAG) == 9 && java.util.stream.Stream.of("weak_points", "target_practice", "broad_back", "clean_kill", "thick_hide", "pack_hunter").noneMatch(now.toString()::contains), "Saved as the version of today, without them");
         helper.succeed();
     }
 

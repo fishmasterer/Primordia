@@ -619,7 +619,7 @@ public final class Heroes {
 
     private static void strikes(LivingIncomingDamageEvent e) {
         if (e.getEntity().level().isClientSide || !(e.getSource().getEntity() instanceof CreatureEntity c) || c == e.getEntity()) return;
-        known(c).ifPresent(h -> e.setAmount((float) (e.getAmount() * (1 + HeroRules.damage(HeroRules.gives(h, Boon.DAMAGE) + Talents.edge(c, e.getEntity()), players(e.getEntity()) && !PrimordiaConfig.townWar())))));
+        known(c).ifPresent(h -> e.setAmount((float) (e.getAmount() * (1 + HeroRules.damage(HeroRules.gives(h, Boon.DAMAGE) + Talents.edge(c), players(e.getEntity()) && !PrimordiaConfig.townWar())))));
     }
 
     /** A blow teaches to fight if it was struck at something that fights: nobody learns from cattle. */

@@ -396,37 +396,30 @@ public final class SkillGameTests {
         helper.succeedWhen(() -> helper.assertTrue(p.blockInteractionRange() == far + 0.5, "A longer reach: " + p.blockInteractionRange()));
     }
 
-    /** The talents of the body: each for its own way of fighting, on the feet, out of the way, and for the pack. */
+    /** What the skills of the body offer are techniques: none makes a blow harder, a foot faster or a shot at them lighter. */
     @GameTest(template = "floor", batch = "skill_talents_body", timeoutTicks = 100)
-    public static void talentsOfTheBodyDoTheirWork(GameTestHelper helper) {
+    public static void techniquesOfTheBodyAddNoNumbers(GameTestHelper helper) {
         ServerPlayer p = somebody(helper);
         Mob cow = foe(helper, EntityType.COW, 6);
-        for (Skill s : List.of(Skill.CLAWS, Skill.TAIL, Skill.RUNNING, Skill.EVADING)) Skills.set(p.server, p.getUUID(), s, 300);
-        double plain = bitten(p, cow), low = bittenLow(p, cow), pace = p.getAttributeValue(Attributes.MOVEMENT_SPEED);
-        helper.assertTrue(Math.abs(low - plain) < 0.01, "No matter how hurt it is: " + plain + " and " + low);
-        helper.assertTrue(Talents.choose(p, Talent.TRIP) && Math.abs(bitten(p, cow) - plain) < 0.01, "A technique of the tail does nothing for claws");
-        for (Talent t : List.of(Talent.HOLD_ON, Talent.RAKE, Talent.WALL_CATCH, Talent.DROP_BITE, Talent.SHAKE, Talent.OLD_HUNTER)) helper.assertTrue(Talents.choose(p, t), "Open at 300: " + t);
-        helper.assertTrue(Math.abs(bitten(p, cow) - plain) < 0.01 && Math.abs(bittenLow(p, cow) - plain) < 0.01, "Nor does one of their own make a bite any harder: " + bitten(p, cow) + " and " + bittenLow(p, cow));
-        helper.assertTrue(Talents.choose(p, Talent.LIGHT_FEET) && Math.abs(p.getAttributeValue(Attributes.MOVEMENT_SPEED) / pace - 1.17 / 1.15) < 0.002, "Faster feet");
-
-        p.setSprinting(true);
-        p.getFoodData().setExhaustion(1);
-        BodySkills.ran(p, 6);
-        double without = p.getFoodData().getExhaustionLevel();
-        helper.assertTrue(Talents.choose(p, Talent.LONG_WIND), "Open at 300");
-        BodySkills.ran(p, 6);
-        helper.assertTrue(without == 1 && Math.abs(p.getFoodData().getExhaustionLevel() - 0.85) < 1e-4, "A quarter of the hunger of six blocks: " + p.getFoodData().getExhaustionLevel());
-        p.setSprinting(false);
-
+        List<Skill> body = List.of(Skill.CLAWS, Skill.TAIL, Skill.SHOOTING, Skill.RUNNING, Skill.EVADING);
+        for (Skill s : body) Skills.set(p.server, p.getUUID(), s, 300);
         var arrow = new net.minecraft.world.entity.projectile.Arrow(helper.getLevel(), cow, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
-        double shot = struck(p, p.damageSources().arrow(arrow, cow));
-        helper.assertTrue(Talents.choose(p, Talent.DUCK) && Math.abs(struck(p, p.damageSources().arrow(arrow, cow)) / shot - 0.9) < 0.01, "A tenth off a shot");
+        double plain = bitten(p, cow), pace = p.getAttributeValue(Attributes.MOVEMENT_SPEED), firm = p.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), shot = struck(p, p.damageSources().arrow(arrow, cow));
+        for (Skill s : body) for (int at : Talent.LEVELS) helper.assertTrue(Talents.choose(p, Talent.offers(s, at).getFirst()), "Open at 300: " + s + " at " + at);
+        helper.assertTrue(Math.abs(bitten(p, cow) - plain) < 0.01, "A bite is as hard as it was: " + plain + " and " + bitten(p, cow));
+        helper.assertTrue(near(p.getAttributeValue(Attributes.MOVEMENT_SPEED), pace) && near(p.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), firm), "Their feet are as fast and as firm");
+        helper.assertTrue(Math.abs(struck(p, p.damageSources().arrow(arrow, cow)) - shot) < 0.01, "And an arrow hurts as much");
 
+        // What covers their creatures is a talent of Befriending.
+        Skills.set(p.server, p.getUUID(), Skill.BEFRIENDING, 300);
         var c = HeroGameTests.companion(helper, p);
         c.setNoAi(true);
         c.moveTo(p.position());
         double taken = struck(c, p.damageSources().mobAttack(cow));
-        helper.assertTrue(Talents.choose(p, Talent.WATCH_OUT) && Math.abs(struck(c, p.damageSources().mobAttack(cow)) / taken - 0.95) < 0.01, "and takes a little less: " + struck(c, p.damageSources().mobAttack(cow)) / taken);
+        Talent covers = java.util.Arrays.stream(Talent.values()).filter(t -> t.gives == Boon.COVER).findFirst().orElseThrow();
+        helper.assertTrue(Talents.choose(p, covers), "Open at 300: " + covers);
+        double now = struck(c, p.damageSources().mobAttack(cow));
+        helper.assertTrue(Math.abs(now / taken - (1 - covers.amount)) < 0.01, "Theirs take a little less: " + now / taken);
         c.discard();
         helper.succeed();
     }
@@ -459,13 +452,5 @@ public final class SkillGameTests {
         e.invulnerableTime = 0;
         e.hurt(by, 4);
         return e.getMaxHealth() - e.getHealth();
-    }
-
-    /** A bite at something with less than half of its health left. */
-    private static double bittenLow(ServerPlayer p, LivingEntity e) {
-        e.setHealth(40);
-        e.invulnerableTime = 0;
-        e.hurt(p.damageSources().playerAttack(p), 10);
-        return 40 - e.getHealth();
     }
 }

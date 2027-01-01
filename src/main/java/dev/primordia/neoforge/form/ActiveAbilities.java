@@ -83,8 +83,10 @@ public final class ActiveAbilities {
         // A Spawnling's keys work its water parts (spark gland, ink sac) instead of land abilities.
         if (dev.primordia.neoforge.stage.Stages.isSpawnling(p)) return dev.primordia.neoforge.tidepool.WaterPowers.use(p, slot);
         if (slot == PlayerHeavy.SLOT) return !PlayerShots.busy(p) && PlayerHeavy.use(p); // the Heavy key (plan C3)
-        if (PlayerShots.busy(p)) return false; // a shot being wound up commits you, and so does one that has just left
         var ability = ActiveAbility.slot(slot, Forms.abilities(p)).orElse(null);
+        boolean lunge = ability != null && ability.effect.equals(ActiveAbility.LUNGE.effect);
+        // A shot being wound up commits you, and so does one that has just left, unless you know how to follow it.
+        if (PlayerShots.busy(p) && !(lunge && PlayerShots.between(p) && dev.primordia.neoforge.skill.ShotTechniques.follows(p, p.level().getGameTime()))) return false;
         if (ability == null || !dev.primordia.neoforge.stage.Stages.allows(p, dev.primordia.core.stage.StageRules.Feature.ACTIVE_ABILITIES) || Forms.isDowned(p) || p.isSpectator()) return false;
         if (!ability.availableWith(Forms.abilities(p))) {
             p.displayClientMessage(Notify.text("form.active_abilities.needs_part_with", net.minecraft.network.chat.Component.keybind(slot == 3 ? "key.primordia.display4" : "key.primordia.ability" + (slot + 1)), ability.displayName, ability.requires.substring(ability.requires.indexOf(':') + 1)), true);
@@ -102,7 +104,7 @@ public final class ActiveAbilities {
         }
         Map<String, Long> used = lastUsed.get().computeIfAbsent(p.getUUID(), k -> new HashMap<>());
         int left = ability.cooldownLeft(used.getOrDefault(ability.id, -100000L), now);
-        if (ability.effect.equals(ActiveAbility.LUNGE.effect) && PlayerHeavy.raked(p, now)) { // a link (Talent.RAKE): it comes at once, and its own wait runs on as it did
+        if (lunge && (PlayerHeavy.raked(p, now) | dev.primordia.neoforge.skill.ShotTechniques.followed(p, now))) { // a link (Talent.RAKE, Talent.FOLLOW_THE_SHOT): it comes at once, and its own wait runs on as it did
             Net.send(p, new CombatFeedbackPayload(0, slot, left)); // the key thought it was used
             Stealth.reveal(p, dev.primordia.core.companion.StealthRules.Reveal.ABILITY);
             lastLunge.get().put(p.getUUID(), ability);
@@ -117,11 +119,11 @@ public final class ActiveAbilities {
         // A higher ability level (from a better tier of part, PartTiers) cools down faster, and a Stalker's lunge
         // does too (Lineage mark): start the cooldown part-way through.
         double share = dev.primordia.core.part.PartTiers.cooldownShare(level(p, ability));
-        if (ability.effect.equals(ActiveAbility.LUNGE.effect)) share *= dev.primordia.neoforge.stage.Lineage.lungeCooldown(p)
+        if (lunge) share *= dev.primordia.neoforge.stage.Lineage.lungeCooldown(p)
                 * dev.primordia.core.skill.SkillRules.rest(dev.primordia.neoforge.skill.BodySkills.value(p, dev.primordia.core.skill.Skill.CLAWS)); // a practised bite is ready sooner
         if (share < 1) used.put(ability.id, now - Math.round(ability.cooldownTicks * (1 - share)));
         Stealth.reveal(p, dev.primordia.core.companion.StealthRules.Reveal.ABILITY);
-        if (ability.effect.equals(ActiveAbility.LUNGE.effect)) lastLunge.get().put(p.getUUID(), ability);
+        if (lunge) lastLunge.get().put(p.getUUID(), ability);
         run.accept(p, now);
         return true;
     }

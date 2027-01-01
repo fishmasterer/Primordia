@@ -2716,6 +2716,24 @@ public class CreatureEntity extends TamableAnimal {
         return true;
     }
 
+    /** Whether it has a shot of its own. */
+    public boolean shoots() { return dev.primordia.core.companion.Shot.isRanged(abilities()); }
+
+    /** It shoots at {@code t} with its player, whatever its wait, or as soon as it can. */
+    public void shootNow(LivingEntity t) { moves.shootNow(t); }
+
+    /** It can't shoot for so many ticks. */
+    public void holdFire(int ticks) { moves.holdFire(ticks); }
+
+    /** Whether it has its shot ready (server). */
+    public boolean shotReady() { return moves.shotReady(); }
+
+    /** Whether the shot that hurts it now is the first to meet the move it is winding up. */
+    public boolean meetsWindUp() { return combat.meets(); }
+
+    /** The move it is winding up comes to nothing. */
+    public void spoilMove() { combat.spoil(); }
+
     /** Test hook: roars at once. */
     public void roarForTest() { moves.roar(); }
 
@@ -2749,7 +2767,7 @@ public class CreatureEntity extends TamableAnimal {
         if (!passesThrough(other)) super.doPush(other);
     }
 
-    private boolean passesThrough(Entity e) { return isKnockedOut() || e instanceof CreatureEntity c && c.isKnockedOut()
+    private boolean passesThrough(Entity e) { return !level().isClientSide && dev.primordia.neoforge.skill.RunTechniques.makesWay(this, e) || isKnockedOut() || e instanceof CreatureEntity c && c.isKnockedOut()
             || e instanceof Player p && isTame() && !isVehicle() && p.getUUID().equals(getOwnerUUID()); }
 
     /** Held by an ally's pincers: it can't turn or walk (server). */

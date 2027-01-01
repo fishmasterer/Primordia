@@ -1,7 +1,5 @@
 package dev.primordia.neoforge.form;
 
-import dev.primordia.neoforge.skill.Talents;
-import dev.primordia.core.skill.Boon;
 import dev.primordia.core.companion.EvadeRules;
 import dev.primordia.core.companion.EvadeRules.Build;
 import dev.primordia.core.companion.EvadeRules.Result;
@@ -15,6 +13,7 @@ import dev.primordia.core.companion.StealthRules;
 import dev.primordia.core.journal.InstinctPrompts.Prompt;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.core.skill.SkillRules;
+import dev.primordia.core.skill.Talent;
 import dev.primordia.core.stage.StageRules;
 import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.Primordia;
@@ -29,6 +28,8 @@ import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.progress.Prompts;
 import dev.primordia.neoforge.skill.BodySkills;
 import dev.primordia.neoforge.skill.ClawTechniques;
+import dev.primordia.neoforge.skill.EvadeTechniques;
+import dev.primordia.neoforge.skill.ShotTechniques;
 import dev.primordia.neoforge.skill.Techniques;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.stage.Stages;
@@ -64,7 +65,8 @@ import java.util.UUID;
 
 /**
  * Server side of the Evade key: sidestep, brace, parry and the stamina they cost ({@link EvadeRules}). A sidestep lets
- * every attacker's hits pass through; a brace works on creatures and, as a light hit, on other mobs; a parry on creatures only.
+ * every attacker's hits pass through; a brace works on creatures and, as a light hit, on other mobs; a parry on creatures only,
+ * and on a mob's arrows for one who knows how to send them back ({@code Talent.SEND_IT_BACK}).
  */
 public final class Evade {
     private Evade() {}
@@ -188,7 +190,7 @@ public final class Evade {
         s.bracing = true;
         s.bracedAt = now;
         var speed = p.getAttribute(Attributes.MOVEMENT_SPEED);
-        if (speed != null) speed.addOrUpdateTransientModifier(new AttributeModifier(BRACE, EvadeRules.BRACE_WALK - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        if (speed != null && !Techniques.has(p, Talent.MOVING_BRACE)) speed.addOrUpdateTransientModifier(new AttributeModifier(BRACE, EvadeRules.BRACE_WALK - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
         Techniques.props(p, true);
         p.setSprinting(false);
         return true;
@@ -229,7 +231,7 @@ public final class Evade {
 
     /** What a sidestep or a brace costs a player, as a share of what it does without Evading. */
     private static double eased(ServerPlayer p) {
-        return SkillRules.evade(BodySkills.value(p, Skill.EVADING)) * (1 - Talents.own(p, Boon.EVADE));
+        return SkillRules.evade(BodySkills.value(p, Skill.EVADING));
     }
 
     /** How far someone can go this way before a wall stops them, up to {@code blocks}. */
@@ -258,11 +260,15 @@ public final class Evade {
             double blocks = step.blocks * (ground ? 1 : EvadeRules.AIR_SHARE);
             if (step == Step.DASH) blocks *= ActiveAbilities.power(p, dev.primordia.core.companion.ActiveAbility.DASH.effect);
             double v = EvadeRules.stepSpeed(blocks, step.lift, ground);
-            if (p.isUnderWater() && step == Step.DASH) p.setDeltaMovement(dir.scale(v * EvadeRules.SWIM_BURST));
+            Vec3 past = EvadeTechniques.behind(p, dir);
+            if (past != null) {
+                p.teleportTo(past.x, past.y, past.z);
+                p.setDeltaMovement(Vec3.ZERO);
+            } else if (p.isUnderWater() && step == Step.DASH) p.setDeltaMovement(dir.scale(v * EvadeRules.SWIM_BURST));
             else p.setDeltaMovement(dir.x * v, ground ? step.lift : Math.max(p.getDeltaMovement().y, 0), dir.z * v);
             p.hurtMarked = true;
             p.resetFallDistance();
-            if (step == Step.DASH && dev.primordia.neoforge.voyage.PrizeCrew.close(p)) cost = dev.primordia.core.companion.CloseRules.dashCost(true, cost, blocks, free(p, dir, blocks));
+            if (past == null && step == Step.DASH && dev.primordia.neoforge.voyage.PrizeCrew.close(p)) cost = dev.primordia.core.companion.CloseRules.dashCost(true, cost, blocks, free(p, dir, blocks));
             sound(p, PrimordiaSounds.SWING.get(), 0.6f);
             p.serverLevel().sendParticles(Motes.CHARGE.type(), p.getX(), p.getY() + 0.1, p.getZ(), 8, 0.25, 0.05, 0.25, 0.02);
         }
@@ -271,6 +277,8 @@ public final class Evade {
         ClawTechniques.letsGo(p);
         if (step == Step.HOP) s.hopUntil = now + EvadeRules.HOP_CLEAR_TICKS;
         Stealth.reveal(p, StealthRules.Reveal.ABILITY);
+        ShotTechniques.stepped(p, now);
+        EvadeTechniques.stepped(p);
         return true;
     }
 
@@ -300,7 +308,10 @@ public final class Evade {
         if (now < s.untouchableUntil + (c != null ? s.help : 0) || over) {
             e.setCanceled(true);
             p.serverLevel().sendParticles(Motes.CLAW.type(), p.getX(), p.getY(0.5), p.getZ(), 1, 0, 0, 0, 0);
-            if (source.getEntity() instanceof LivingEntity by) BodySkills.evaded(p, by, SkillRules.SIDESTEPPED);
+            if (source.getEntity() instanceof LivingEntity by) {
+                BodySkills.evaded(p, by, SkillRules.SIDESTEPPED);
+                EvadeTechniques.slipped(p);
+            }
             if (c != null) {
                 fighting(p);
                 Prompts.done(p, Prompt.SIDESTEP);
@@ -320,10 +331,14 @@ public final class Evade {
             case THROUGH -> {}
             case STOPPED, PARRIED -> {
                 e.setCanceled(true);
-                if (r == Result.PARRIED && source.getDirectEntity() instanceof EarthClod clod) clod.parried(p);
+                if (r != Result.PARRIED) break;
+                if (source.getDirectEntity() instanceof EarthClod clod) clod.parried(p);
+                else if (source.getDirectEntity() != by) EvadeTechniques.sendBack(p, source.getDirectEntity(), by);
             }
             case HALVED, BROKEN -> e.setAmount((float) (e.getAmount() * EvadeRules.HALVED));
         }
+        if (r == Result.PARRIED) EvadeTechniques.parried(p, by);
+        else if (r == Result.STOPPED || r == Result.HALVED) EvadeTechniques.braced(p, by);
     }
 
     /** The mob behind a plain blow or arrow, which a brace meets as a light hit; null for explosions, magic and players. */
@@ -354,7 +369,8 @@ public final class Evade {
         var held = OwnHands.braced(p);
         var side = held == null || !(c instanceof CreatureEntity by) || !direct ? null : by.combatSide();
         if (side != null && !held.meets(side)) return Result.THROUGH; // it comes from another side
-        boolean inTime = c instanceof CreatureEntity && s.mayParry && now - s.bracedAt <= EvadeRules.parryWindow(p.connection.latency(), s.help);
+        // A mob's arrow is only stopped, but for one who knows how to send it back.
+        boolean inTime = (c instanceof CreatureEntity || !direct && Techniques.has(p, Talent.SEND_IT_BACK)) && s.mayParry && now - s.bracedAt <= EvadeRules.parryWindow(p.connection.latency(), s.help);
         // Heights, not the scale attribute: a big wild body is big by its design.
         boolean big = EvadeRules.tooBig(c.getBbHeight(), p.getScale() * 1.8);
         var out = EvadeRules.meet(kind, big, inTime, b, s.stamina.left(), relaxed(),
@@ -367,7 +383,7 @@ public final class Evade {
         if (out.result() != Result.BROKEN) BodySkills.evaded(p, c, out.result() == Result.PARRIED ? SkillRules.PARRIED : SkillRules.BRACED);
         if (out.result() == Result.PARRIED) {
             s.parried = true;
-            s.stamina.give(-out.cost() * (1 + Talents.own(p, Boon.PARRY)), EvadeRules.maxStamina(p.getScale()));
+            s.stamina.give(-out.cost(), EvadeRules.maxStamina(p.getScale()));
             sound(p, PrimordiaSounds.PARRY.get(), 1);
             level.sendParticles(ParticleTypes.CRIT, x, y, z, 16, 0.2, 0.2, 0.2, 0.4);
             level.sendParticles(ParticleTypes.END_ROD, x, y, z, 6, 0.1, 0.1, 0.1, 0.12);
