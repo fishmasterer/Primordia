@@ -311,7 +311,7 @@ public final class PlanetNatives {
         Random born = new Random(seeds.nextLong()), r = new Random(seeds.nextLong());
         PartDefinition family = null;
         for (PartDefinition d : parts)
-            if (WildPool.has(d.id()) && d.id().startsWith("primordia:" + planet.life().family() + "_") && (d.slot() == PartSlot.DETAIL || d.slot() == PartSlot.BODY)
+            if (WildPool.FIRST.has(d.id()) && d.id().startsWith("primordia:" + planet.life().family() + "_") && (d.slot() == PartSlot.DETAIL || d.slot() == PartSlot.BODY)
                     && (family == null || d.id().compareTo(family.id()) < 0)) family = d;
         AlienBody body = AlienBody.of(who.plan()).orElse(null);
         Genome g;

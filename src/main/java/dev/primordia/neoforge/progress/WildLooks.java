@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.progress;
 
+import dev.primordia.core.wild.WildPool;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -12,7 +13,8 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 /**
  * Which way a world's wild species are made: world data {@code primordia_wild_looks}. A world begun since lands
  * ({@link dev.primordia.core.wild.Land}) has species that belong to their biome; a world begun before keeps the species
- * it had, since their looks come from the seed each time and nothing else remembers them.
+ * it had, since their looks come from the seed each time and nothing else remembers them. So does a world begun before
+ * 0.49.0, whose species know only the parts there were ({@link WildPool}).
  *
  * <p>It is settled once, as the overworld opens and before any of its land is made: a world with this data keeps what
  * it says, and one without is new only if its clock has never run. Read from any thread afterwards.
@@ -20,23 +22,29 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 public final class WildLooks extends SavedData {
     public static final String NAME = "primordia_wild_looks";
     public static final Factory<WildLooks> FACTORY = new Factory<>(WildLooks::new, WildLooks::load, null);
-    /** The newest way of making species: 1 is with lands. 0 is how every world before them was made. */
-    public static final int NEWEST = 1;
+    /** The newest way of making species: 1 is with lands, and 2 with the parts of 0.49.0 too. 0 is how every world before them was made. */
+    public static final int NEWEST = 2;
 
-    private static volatile boolean lands;
+    private static volatile int now;
     private int era;
 
     /** Whether this world's species are made for their land. */
-    public static boolean lands() { return lands; }
+    public static boolean lands() { return now >= 1; }
+
+    /** The parts this world's species are drawn from. */
+    public static WildPool pool() { return pool(now); }
+
+    /** The parts of the species of a world whose data says {@code era}. */
+    public static WildPool pool(int era) { return era >= 2 ? WildPool.SECOND : WildPool.FIRST; }
 
     /** For tests: makes species the old way or the new, whatever the world says. */
-    public static void force(boolean on) { lands = on; }
+    public static void force(boolean on) { now = on ? NEWEST : 0; }
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener((LevelEvent.Load e) -> {
             if (e.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD) open(level);
         });
-        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> lands = false);
+        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> now = 0);
     }
 
     static void open(ServerLevel overworld) {
@@ -48,7 +56,7 @@ public final class WildLooks extends SavedData {
             looks.era = fresh ? NEWEST : 0;
             looks.setDirty();
         }
-        lands = looks.era >= 1;
+        now = looks.era;
     }
 
     private static WildLooks load(CompoundTag saved, HolderLookup.Provider registries) {

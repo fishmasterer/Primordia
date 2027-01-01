@@ -15,18 +15,17 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The parts wild species and empires' peoples are drawn from: those there were on 31 Dec 2026 (0.48.0), and no later one.
+ * The parts wild species and empires' peoples are drawn from, by when the world was begun (WildLooks).
  *
  * <p>A species is drawn from its seed again each time, and a draw from a longer list comes out as another animal. So a part added to a
- * biome's fossils, to the starter parts or to any other would change the species of every world already being played. Leave this list
- * as it is when a part is added: players find the part all the same. To have wild species wear a new one, give it out after the draw
- * and from the species' own number, as {@link WildDesigns#eyed} does with eyes. {@code WildPoolTests} holds the species to what they were.
+ * biome's fossils, to the starter parts or to any other would change the species of every world already being played. Once a release is
+ * out its list here stays as it is: worlds begun in it keep their species, and players find a new part all the same. New parts come to
+ * the species of new worlds with a list of their own and the next number of WildLooks. {@code WildPoolTests} holds each list's species
+ * to what they were. What a Minecraft mob is known by is on none of them (MobParts).
  */
-public final class WildPool {
-    private WildPool() {}
-
-    /** The names of the parts, and how many tiers each had where it had more than one. */
-    private static final String THEN = "abyssal_hide abyssal_jaws abyssal_paddles abyssal_ribbons acid_sac*3 aerial_beak aerial_plumes aerial_sails aerial_talons antennae "
+public enum WildPool {
+    /** Every world begun before 0.49.0. */
+    FIRST("abyssal_hide abyssal_jaws abyssal_paddles abyssal_ribbons acid_sac*3 aerial_beak aerial_plumes aerial_sails aerial_talons antennae "
             + "arm_ape arm_breaker*3 arm_claw*3 arm_edge*3 arm_grasper*3 arm_monkey arm_pincer*3 arm_raptor arm_scythe*3 arm_shock*3 arm_tentacle "
             + "arm_walker back_ridge*3 beam_organ*3 body_fur*3 body_plates*3 body_shell*3 brow_ridges*3 cheek_spines*3 chin_barbels cilia*3 "
             + "cinder_hide*3 detail_antennae detail_antlers*3 detail_crest*3 detail_frill*3 detail_horns*3 detail_quills*3 detail_sail*3 "
@@ -47,29 +46,35 @@ public final class WildPool {
             + "old_ones_crest*3 quill_back*3 rail_spine*3 scoria_crust scoria_grinder scoria_striders scoria_vents shock_fan*3 shock_horn*3 "
             + "shoulder_spurs*3 side_line slag_plates*3 slime_skin snout_barb*3 soul_howl*3 spark_gland*3 spikes_back*3 stun_gland*3 tail_blade*3 "
             + "tail_fins*3 thermal_sails*3 torso_belly torso_hump torso_keel torso_ruff torso_segments torso_shell warp_gland*3 wing_feather*3 "
-            + "wing_membrane*3 wing_stub*3";
+            + "wing_membrane*3 wing_stub*3"),
+    /** Worlds begun in 0.49.0 or later: with the mouths, eyes and wings new in it. */
+    SECOND(FIRST.names + " eyes_doe eyes_frog eyes_gecko eyes_goat eyes_hawk eyes_masked eyes_owl mouth_duck_bill*3 mouth_gape*3 mouth_horn_beak*3 mouth_long_bill*3 "
+            + "mouth_river_jaws*3 mouth_stag_jaws*3 mouth_tube*3 wing_dragon*3 wing_great*3 wing_insect*3");
 
-    private static final Set<String> IDS = ids();
+    /** The names of the parts, and how many tiers each had where it had more than one. */
+    private final String names;
+    private final Set<String> ids;
 
-    private static Set<String> ids() {
+    WildPool(String names) {
+        this.names = names;
         Set<String> out = new HashSet<>();
-        for (String s : THEN.split(" ")) {
+        for (String s : names.split(" ")) {
             String[] w = s.split("\\*");
             // As PartTiers.expand: a part with all its found tiers has the last one too.
             int tiers = w.length == 1 ? 1 : Integer.parseInt(w[1]) >= PartTiers.FOUND_MAX ? PartTiers.MAX : Integer.parseInt(w[1]);
             for (int t = 1; t <= tiers; t++) out.add(PartTiers.id("primordia:" + w[0], t));
         }
-        return Set.copyOf(out);
+        ids = Set.copyOf(out);
     }
 
     /** Whether the draws know a part. One from a data pack is its author's to answer for. */
-    public static boolean has(String partId) { return !partId.startsWith("primordia:") || IDS.contains(partId); }
+    public boolean has(String partId) { return !partId.startsWith("primordia:") || ids.contains(partId); }
 
     /** These parts without the ones younger than the species, in the same order. */
-    public static List<PartDefinition> of(Collection<PartDefinition> parts) { return parts.stream().filter(d -> has(d.id())).toList(); }
+    public List<PartDefinition> of(Collection<PartDefinition> parts) { return parts.stream().filter(d -> has(d.id())).toList(); }
 
     /**
-     * Where a part went in 0.48.0: any fin at the tail, and a higher tier by its slot alone. A pair fills two places of its slot and a
+     * Where a part goes in the draw, as in 0.48.0: any fin at the tail, and a higher tier by its slot alone. A pair fills two places of its slot and a
      * fin at the tail leaves no room for a tail end, so where a part goes decides what else the draw gives.
      */
     private static PartPlacement then(PartDefinition def, Genome g) {

@@ -147,6 +147,9 @@ planet, and the horns, brow ridges, back ridge, cowl, frill, crest, back sail, t
 - **Feet** (`fine_feet.py`; Sky, 31 Dec 2026): a few big smooth shapes in proportion to the leg. A first paw was "too polygonal compared to the rest of the body", the next "so chonky".
   Toes are bones (`toe`, `prop` and the like) that `core/look/FootMotion` moves by where the foot is in its step (`core/anim/Tread`): they lift, spread and push off, webs open in water, talons
   close in the air. No box of a foot goes under the ground while it is down. `toe_joints.py` gave toes to the older feet without changing how they look.
+- **Parts of wild species** come from the list of the release their world was begun in (`WildPool`, `WildLooks`), so a new part never changes
+  the animals of a world already being played. A new part for wild life goes on the newest list while that release is not out (then write
+  `wild-species-<release>.txt` anew with `WildPoolTests print new`); once it is out, it needs a list and a number of its own.
 - **Eyes of wild species** are of their kind of animal (`WildDesigns.eyed`): owl and hawk eyes on birds, frog eyes on amphibians. A new eye goes into
   `EYES` and `LATE_EYES` there, so that no biome's animals change with it.
 - **Iris colours** are an animal's ambers, browns, greens and greys. The eyes that are mostly iris (a bone `hues`) have fuller ones too: blue, jade, violet, red.

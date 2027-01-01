@@ -16,6 +16,7 @@ import dev.primordia.core.wild.EmpireBodies;
 import dev.primordia.core.wild.Land;
 import dev.primordia.core.wild.PlanetNatives;
 import dev.primordia.core.wild.WildDesigns;
+import dev.primordia.core.wild.WildPool;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -27,19 +28,21 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.stream.Stream;
 
 /**
  * The wild species of a world already being played stay the animals they are when parts are added ({@code WildPool}). What the species of
  * every kind of biome, of generated planets and of empires were in 0.48.0 is kept in wild-species-0.48.0.txt, a number for each: their
- * names, bodies, parts and colours. Eyes and coat patterns are left out, for they are given after the draw.
+ * names, bodies, parts and colours. wild-species-0.49.0.txt has those of worlds begun in 0.49.0, whose species have its new parts. Eyes and coat patterns are left out, for they are given after the draw.
  *
  * <p>If this fails, existing worlds would get other animals: mend the draw, and do not write the numbers anew. {@code main} with the
- * argument {@code print} prints them as they are now.
+ * argument {@code print} or {@code print new} prints them as they are now. Only the newest list, before its release is out, may change.
  */
 public final class WildPoolTests {
-    private static final Path THEN = Path.of("src/test/resources/wild-species-0.48.0.txt");
+    private static final Map<WildPool, String> RELEASES = Map.of(WildPool.FIRST, "0.48.0", WildPool.SECOND, "0.49.0");
     private static int passed, failed;
 
     /** Every biome tag whose fossils hold a part, with those parts. */
@@ -75,13 +78,13 @@ public final class WildPoolTests {
     }
 
     /** The species of a tag's biome in a few worlds, one on each body plan, as WildSpawns makes them. */
-    private static List<Genome> biome(String tag, List<PartDefinition> natives, List<PartDefinition> common) {
+    private static List<Genome> biome(WildPool era, String tag, List<PartDefinition> natives, List<PartDefinition> common) {
         List<Genome> out = new ArrayList<>();
         Land land = Land.of("test:" + tag, tag::equals).orElse(null);
         Climate climate = tag.contains("snowy") || tag.contains("taiga") ? Climate.COLD : tag.contains("desert") || tag.contains("savanna") ? Climate.HOT : Climate.TEMPERATE;
         for (long world = 1; world <= 4; world++) for (int i = 0; i < BodyPlan.ALL.size(); i++)
             out.add(WildDesigns.generate(new Random(world * 31 + tag.hashCode() * 0x9E3779B97F4A7C15L + i), BodyPlan.forSpecies(world, tag, i, climate, land),
-                    climate, land, common, natives, RealParts.PARTS));
+                    climate, land, era, common, natives, RealParts.PARTS));
         return out;
     }
 
@@ -93,19 +96,19 @@ public final class WildPoolTests {
         return out;
     }
 
-    private static List<Genome> empires(Collection<PartDefinition> all) {
+    private static List<Genome> empires(WildPool era, Collection<PartDefinition> all) {
         List<Genome> out = new ArrayList<>();
-        for (long seed = 1; seed <= 60; seed++) out.add(EmpireBodies.draw(seed, all, RealParts.PARTS));
+        for (long seed = 1; seed <= 60; seed++) out.add(EmpireBodies.draw(seed, era, all, RealParts.PARTS));
         return out;
     }
 
-    private static Map<String, String> now() throws IOException {
+    private static Map<String, String> now(WildPool era) throws IOException {
         Map<String, String> out = new LinkedHashMap<>();
         List<PartDefinition> common = starters(RealParts.ALL.values());
-        natives().forEach((tag, natives) -> out.put(tag, number(biome(tag, natives, common))));
-        out.put("no_fossils", number(biome("no_fossils", List.of(), common)));
+        natives().forEach((tag, natives) -> out.put(tag, number(biome(era, tag, natives, common))));
+        out.put("no_fossils", number(biome(era, "no_fossils", List.of(), common)));
         out.put("planets", number(planets(RealParts.ALL.values())));
-        out.put("empires", number(empires(RealParts.ALL.values())));
+        out.put("empires", number(empires(era, RealParts.ALL.values())));
         return out;
     }
 
@@ -128,27 +131,45 @@ public final class WildPoolTests {
         all.addAll(freshStarters);
         more.addAll(freshStarters);
         check("there is a new part of several slots (" + fresh.size() + ")", fresh.size() >= 14);
-        for (var e : natives().entrySet()) {
+        for (WildPool era : WildPool.values()) for (var e : natives().entrySet()) {
             List<PartDefinition> with = new ArrayList<>(e.getValue());
             with.addAll(fresh);
-            check("new parts leave the species of " + e.getKey() + " as they were", biome(e.getKey(), with, more).equals(biome(e.getKey(), e.getValue(), common)));
+            check(era + ": new parts leave the species of " + e.getKey() + " as they were", biome(era, e.getKey(), with, more).equals(biome(era, e.getKey(), e.getValue(), common)));
         }
         check("new parts leave planets' species as they were", planets(all).equals(planets(RealParts.ALL.values())));
-        check("new parts leave empires' peoples as they were", empires(all).equals(empires(RealParts.ALL.values())));
+        for (WildPool era : WildPool.values())
+            check(era + ": new parts leave empires' peoples as they were", empires(era, all).equals(empires(era, RealParts.ALL.values())));
+    }
+
+    /** Every part the second list adds that lies in some biome's fossils is worn by a species there, and a mob's own part by none. */
+    private static void newWorlds() throws IOException {
+        Set<String> wild = new TreeSet<>(), worn = new TreeSet<>();
+        List<PartDefinition> common = starters(RealParts.ALL.values());
+        for (var e : natives().entrySet()) {
+            e.getValue().forEach(d -> wild.add(d.id()));
+            for (Genome g : biome(WildPool.SECOND, e.getKey(), e.getValue(), common)) g.parts().forEach(p -> worn.add(p.partId()));
+        }
+        empires(WildPool.SECOND, RealParts.ALL.values()).forEach(g -> g.parts().forEach(p -> worn.add(p.partId())));
+        for (String id : wild) if (WildPool.SECOND.has(id) && !WildPool.FIRST.has(id)) check("a species of a new world wears " + id, worn.contains(id));
+        for (PartDefinition d : RealParts.ALL.values()) if (d.unlock().type() == UnlockRule.Type.MOB)
+            check("no list has a mob's own part: " + d.id(), !WildPool.FIRST.has(d.id()) && !WildPool.SECOND.has(d.id()));
     }
 
     public static void main(String[] args) throws IOException {
         if (args.length > 0) {
-            now().forEach((where, n) -> System.out.println(where + " " + n));
+            now(args.length > 1 ? WildPool.SECOND : WildPool.FIRST).forEach((where, n) -> System.out.println(where + " " + n));
             return;
         }
-        Map<String, String> now = now();
-        List<String> then = Files.readAllLines(THEN);
-        check("the species of 0.48.0 are all here (" + then.size() + ")", then.size() > 20);
-        for (String line : then) {
-            String[] w = line.split(" ");
-            check("species are as in 0.48.0: " + w[0], w[1].equals(now.get(w[0])));
+        for (WildPool era : WildPool.values()) {
+            Map<String, String> now = now(era);
+            List<String> then = Files.readAllLines(Path.of("src/test/resources/wild-species-" + RELEASES.get(era) + ".txt"));
+            check("the species of " + RELEASES.get(era) + " are all here (" + then.size() + ")", then.size() > 20);
+            for (String line : then) {
+                String[] w = line.split(" ");
+                check("species are as in " + RELEASES.get(era) + ": " + w[0], w[1].equals(now.get(w[0])));
+            }
         }
+        newWorlds();
         newParts();
         System.out.println("Wild pool tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
