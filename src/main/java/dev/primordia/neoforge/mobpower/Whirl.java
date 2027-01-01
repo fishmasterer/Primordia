@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.mobpower;
 
 import dev.primordia.core.companion.MobPower;
+import dev.primordia.core.part.MovePower;
 import dev.primordia.core.fx.ApexFx;
 import dev.primordia.core.fx.Dye;
 import dev.primordia.neoforge.apexmove.ApexPowers;
@@ -31,6 +32,8 @@ import net.neoforged.neoforge.event.level.ExplosionEvent;
 final class Whirl extends MobPowers.Run {
     /** On what was turned, by the game's own notes on an entity. */
     private static final String TURNED = "primordia_turned";
+    /** The tick it ends at, later with a better part. */
+    private final int ends = MobPower.WHIRL_TELL + (int) Math.round(MobPower.WHIRL_LASTS * MovePower.mobLasts(tier));
     private int caught;
 
     Whirl(ServerPlayer p) {
@@ -39,9 +42,9 @@ final class Whirl extends MobPowers.Run {
     }
 
     @Override
-    int lasts() { return MobPower.WHIRL_TELL + MobPower.WHIRL_LASTS; }
+    int lasts() { return ends; }
 
-    private boolean open() { return age >= MobPower.WHIRL_TELL && age < MobPower.WHIRL_TELL + MobPower.WHIRL_LASTS; }
+    private boolean open() { return age >= MobPower.WHIRL_TELL && age < ends; }
 
     @Override
     boolean tick() {

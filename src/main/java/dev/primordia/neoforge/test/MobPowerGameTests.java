@@ -193,6 +193,28 @@ public final class MobPowerGameTests {
         done(helper, p, friend);
     }
 
+    /** A tier III part keeps its power, hits a fifth harder, waits a fifth less and whirls a fifth longer (docs/move-power.md). */
+    @GameTest(template = "floor", batch = "mob_power_tiers")
+    public static void aBetterPartMakesABetterPower(GameTestHelper helper) {
+        ServerPlayer p = with(helper, MobPower.FUSE, MobPower.WHIRL);
+        var g = Forms.genome(p).orElseThrow();
+        Forms.set(p, Optional.of(g.withParts(g.parts().stream().map(x -> !x.partId().equals(MobPower.FUSE.part) && !x.partId().equals(MobPower.WHIRL.part) ? x
+                : new dev.primordia.core.genome.PartPlacement(x.partId() + "_3", x.seg(), x.angleDeg(), x.offset(), x.scale(), x.mirror(), x.shape())).toList())));
+        CreatureEntity c = creature(helper, 4.5, 4.5);
+        helper.assertTrue(MobPowers.has(p).size() == 2 && MobPowers.press(p), "It is lit");
+        ticks(p, MobPower.FUSE_FULL);
+        MobPowers.release(p);
+        helper.assertTrue(is(lost(c), 9.6), "The middle took " + lost(c));
+        helper.assertTrue(MobPowers.restLeft(p) == 640 && MobPowers.bareLeft(p, MobPower.FUSE) == 640, "It rests " + MobPowers.restLeft(p));
+        MobPowers.rested(p, MobPower.WHIRL.name());
+        helper.assertTrue(MobPowers.press(p), "It whirls");
+        ticks(p, MobPower.WHIRL_TELL + 47);
+        helper.assertTrue(MobPowers.busy(p), "Still, after the usual time");
+        ticks(p, 1);
+        helper.assertTrue(!MobPowers.busy(p) && MobPowers.restLeft(p) == 480, "It rests " + MobPowers.restLeft(p));
+        done(helper, p);
+    }
+
     /** Up by six blocks at most, and down again unhurt; from the air it does neither. */
     @GameTest(template = "floor", batch = "mob_power_fuse_jump")
     public static void fuseThrowsYouUpAndForgivesTheFall(GameTestHelper helper) {

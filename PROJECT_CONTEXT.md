@@ -149,6 +149,7 @@ Captain's gear (`docs/captains-gear.md`) is worn on foot in three slots beside a
 
 Weapons for the arms (`docs/weapon-parts.md`, `core/weapon`, `neoforge/weapon`) are made of four pieces in the editor's Shape view (`client/editor/ShapeScreen`),
 won from raiders and rival chiefs, and taken apart to learn from. Saved per player in `primordia_weapons`. Pictures: `-Pshots=shape`, or all pieces without the game: `./gradlew weaponSheet`.
+What a part's tier and a pair of arms add to a Heavy move or mob power: `docs/move-power.md` (`core/part/MovePower`).
 Championships (`docs/championships.md`, `core/contest`, `neoforge/contest`): three bouts at the Totem for a weapon on show. Saved per chief in `primordia_contests`.
 
 Tests: the plain core suites run in `./gradlew build` (see `build.gradle` for the list), and about 400 game tests
