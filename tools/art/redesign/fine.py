@@ -251,12 +251,12 @@ def mouth_fangs():
     """The hunter: a long wedge of a snout with a ridge down it, lips drawn off a saw of teeth, two sabres that pass outside
     the jaw, and the jaw hung open."""
     s = Sculpt("mouth_fangs", muzzled(limb("scales", 3), corner=-1, climb=0.5))
-    s.box("socket", (-5, 0, -4), (10, 6, 7), "lip")
-    s.box("socket", (-4, 0.02, -10.4), (8, 5, 8), "lip")
-    s.box("socket", (-3, 0.04, -15.4), (6, 4, 6), "lip")
-    s.box("socket", (-2, 2, -15), (4, 4, 17), rot=(-9, 0, 0), pivot=(0, 5, -15))
-    s.box("socket", (-1, 5.4, -11), (2, 1, 12), "mark", rot=(-9, 0, 0), pivot=(0, 5, -15))
-    s.box("socket", (-2.5, 2, -16.2), (5, 3, 3), mat=nose, rot=(8, 0, 0), pivot=(0, 3, -14))
+    s.box("socket", (-5, 0, -4), (10, 3, 7), "lip"); s.box("socket", (-3, 2.4, -4), (6, 3, 7))                                       # low at the sides, to look over
+    s.box("socket", (-4, 0.02, -10.4), (8, 3, 8), "lip"); s.box("socket", (-3, 2, -10.4), (6, 2, 8))
+    s.box("socket", (-3, 0.04, -15.4), (6, 3, 6), "lip")
+    s.box("socket", (-1.5, 1, -15), (3, 3, 17), rot=(-7, 0, 0), pivot=(0, 4, -15))
+    s.box("socket", (-1, 3.4, -11), (2, 1, 12), "mark", rot=(-7, 0, 0), pivot=(0, 4, -15))
+    s.box("socket", (-2.5, 1.2, -16.2), (5, 3, 3), mat=nose, rot=(8, 0, 0), pivot=(0, 3, -14))
     saw = ["tttttttttttt", "tutututut.tu", "u.t.u.t...u."]
     for x in (1, -1):
         s.box("socket", (x * 4.4 - 1, -2.4, -2.6), (2, 5, 5), "lip")                                                         # the cheek, over the hinge of the jaw
@@ -435,18 +435,6 @@ def back_ridge():
     low = [(1, 0, 40, 7, 3, -10), (5.5, 0, 42, 9, 4, -12), (11, 0, 40, 10, 4, -12), (16, 0, 36, 8, 4, -10)]
     for x in (1, -1): sheet(s, "socket", x * 1, 0, -9, 25, 9, low, lean=-x * 32, at=0.75)
     finish(s.p, "DETAIL", 0.45, "back", 0.5, 34, True); grain("back_ridge")
-
-
-def head_cowl():
-    """A cowl: a cap of long hair that parts on the brow and streams back over the neck."""
-    s = Sculpt("head_cowl", limb("fur", 11, 0))
-    s.box("socket", (-4, -1, -4), (8, 2, 8)); s.box("socket", (-3, 0.6, -3.4), (6, 1, 7), rot=(6, 0, 0), pivot=(0, 0, -3))
-    lock = [(0.5, 5, 12, 10, 3, -46), (3, 4, 4, 12, 3, -40), (1, 3, -4, 10, 3, -34)]
-    for x in (1, -1):
-        sheet(s, "socket", x * 1.4, -4, -3, 18, 12, lock, lean=-x * 16, tip="e", core="b", rib="m", at=0.6)
-        sheet(s, "socket", x * 4.2, -6, -3, 16, 10, [(0, 8, 0, 10, 4, -60), (2, 6, -14, 10, 4, -50)], turn=x * 12, tip="e", at=0.6)
-    s.plane("socket", (-3.5, -2.6, -4.6), (7, 4, 0), [".bbmbb.", "bmb.bmb", "eb...be", "e.....e"], FR, rot=(-12, 0, 0), pivot=(0, 1, -4.6))
-    finish(s.p, "DETAIL", 0.3, "forms", 0.93, 0, False, view="head"); grain("head_cowl")
 
 
 # ------------------------------------------------------------------------------------------------ skulls
@@ -659,12 +647,13 @@ def kit_home_tallneck():
     k.finish(glow=True); grain("kit_home_tallneck")
 
 
-ALL = [mouth_basic, mouth_fangs, mouth_grazer, eyes_basic, leg_fast, leg_padded, detail_horns, brow_ridges, back_ridge, head_cowl,
-       kit_home_stalker, kit_home_newt, kit_home_glypto, kit_home_critter, kit_home_tallneck]
+ALL = [mouth_basic, mouth_fangs, mouth_grazer, eyes_basic, leg_fast, leg_padded, detail_horns, brow_ridges, back_ridge, kit_home_stalker, kit_home_newt, kit_home_glypto, kit_home_critter, kit_home_tallneck]
 
 if __name__ == "__main__":
-    import fine_mouths, fine_eyes, fine_legs, fine_crests, fine_bodies_big, fine_bodies_long, fine_bodies_small, fine_bodies_insect, fine_sea, fine_fins  # noqa: E401
+    import glob, importlib, os  # noqa: E401
+    files = sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fine_*.py")))  # each lists its parts in ALL
+    more = [importlib.import_module(os.path.basename(f)[:-3]) for f in files]
     wanted = sys.argv[1:]
-    for part in ALL + [p for m in (fine_mouths, fine_eyes, fine_legs, fine_crests, fine_bodies_big, fine_bodies_long, fine_bodies_small, fine_bodies_insect, fine_sea, fine_fins) for p in m.ALL]:
+    for part in ALL + [p for m in more for p in getattr(m, "ALL", ())]:
         if not wanted or part.__name__ in wanted:
             part()

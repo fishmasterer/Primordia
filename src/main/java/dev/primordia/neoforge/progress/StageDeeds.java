@@ -74,7 +74,7 @@ public final class StageDeeds {
         out.put(StageBadges.SPECIES_MET, j.species().size());
         out.put(StageBadges.SPECIES_FRIENDS, (int) j.species().values().stream().filter(r -> r.befriended() > 0).count());
         out.put(StageBadges.SPECIES_HUNTED, (int) j.species().values().stream().filter(r -> r.hunted() > 0).count());
-        out.put(StageBadges.PARTS_FOUND, (int) d.unlockedParts().stream().map(PartTiers::baseOf).distinct().count());
+        out.put(StageBadges.PARTS_FOUND, (int) d.unlockedParts().stream().filter(id -> !dev.primordia.core.genome.CoatPatterns.isUnlock(id)).map(PartTiers::baseOf).distinct().count());
         out.put(StageBadges.FOSSILS_DUG, x.tally(JournalExtras.FOSSILS));
         out.put(StageBadges.LANDS_SEEN, d.visitedBiomes().size());
         out.put(StageBadges.CROWN_LANDS, d.goals().hunts().dealt().size());

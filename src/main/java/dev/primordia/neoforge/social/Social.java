@@ -337,6 +337,7 @@ public final class Social {
         dev.primordia.neoforge.data.Journals.befriended(p, species(c), c.speciesName());
         dev.primordia.neoforge.nest.NestUpgrades.befriended(p, c);
         dev.primordia.neoforge.progress.StudyLadders.reach(p, species(c), c.speciesName(), dev.primordia.core.progress.StudyLadder.Rung.IMPRESS);
+        Progression.learnPattern(p, c.genome());
         dev.primordia.neoforge.progress.LoopGoals.checkMilestone(p, c);
         // Impressed, it may shed a piece for you on the spot (creature loot, step 2).
         if (c.getRandom().nextDouble() < dev.primordia.core.remains.BodyPieces.IMPRESS_SHED_CHANCE)
@@ -359,6 +360,7 @@ public final class Social {
         dev.primordia.neoforge.data.Journals.befriended(p, species(c), c.speciesName());
         dev.primordia.neoforge.nest.NestUpgrades.befriended(p, c);
         dev.primordia.neoforge.progress.StudyLadders.reach(p, species(c), c.speciesName(), dev.primordia.core.progress.StudyLadder.Rung.IMPRESS);
+        Progression.learnPattern(p, c.genome());
         dev.primordia.neoforge.progress.LoopGoals.checkMilestone(p, c);
     }
 

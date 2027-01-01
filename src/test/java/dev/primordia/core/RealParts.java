@@ -59,7 +59,7 @@ final class RealParts {
         return new PartDefinition(id, PartSlot.byId(json.get("slot").getAsString()).orElseThrow(), json.get("complexity").getAsInt(), json.get("cost").getAsInt(),
                 new Stats(of(s, "health"), of(s, "speed"), of(s, "attack"), of(s, "defence"), of(s, "perception"), of(s, "jump")), Set.copyOf(names(json, "abilities")),
                 json.has("reach") ? json.get("reach").getAsDouble() : 0.5, json.has("diet") ? Diet.parse(json.get("diet").getAsString()).orElseThrow() : Diet.NONE,
-                starter ? new UnlockRule(UnlockRule.Type.STARTER, "", 0) : UnlockRule.NONE, null, names(json, "moves"), null);
+                starter ? new UnlockRule(UnlockRule.Type.STARTER, "", 0) : unlock != null && unlock.has("mob") ? new UnlockRule(UnlockRule.Type.MOB, unlock.get("mob").getAsString(), 0) : UnlockRule.NONE, null, names(json, "moves"), null);
     }
 
     private static double of(JsonObject stats, String name) {
@@ -101,7 +101,7 @@ final class RealParts {
         for (String id : dev.primordia.core.look.KinWear.ids()) map.computeIfAbsent(id, k -> art(k, k));
         for (String name : new java.io.File("src/main/resources/assets/primordia/parts").list((d, n) -> n.contains("_apex_"))) // drawn for one apex, and no part (ApexLook)
             map.put("primordia:" + name, art("primordia:" + name, "primordia:" + name));
-        for (String name : new java.io.File("src/main/resources/assets/primordia/parts").list((d, n) -> n.endsWith("_sea"))) // a mouth as a swimmer wears it (SeaFace)
+        for (String name : new java.io.File("src/main/resources/assets/primordia/parts").list((d, n) -> n.endsWith("_sea") || n.startsWith("mouth_basic_home_"))) // a mouth as a swimmer wears it (SeaFace), or a home body (HomeFace)
             map.put("primordia:" + name, art("primordia:" + name, "primordia:" + name));
         return ArtLookup.of(map);
     }

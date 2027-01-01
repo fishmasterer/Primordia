@@ -31,7 +31,7 @@ public final class BondParts {
     /** The most after so many parts: a share of it at each tier, so that one strong pick doesn't leave the later tiers without a choice. */
     static double most(int grown) { return 1 + (MOST_MIGHT - 1) * Math.min(1, (grown + 1) / 5.0); }
 
-    private static final Set<String> HORNS = Set.of("horn_single", "horns_ram", "detail_horns", "detail_antlers");
+    private static final Set<String> HORNS = Set.of("horn_single", "horns_ram", "detail_horns", "detail_antlers", "horns_goat", "warden_horns");
     private static final Set<String> TAILS = Set.of("tail_blade", "detail_tail_club");
     /** Where they grow: one of each is offered while there is one, so that the three differ at a glance. */
     private static final List<List<String>> GROUPS = List.of(

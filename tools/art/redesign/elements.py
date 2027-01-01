@@ -24,26 +24,6 @@ LURE_HI, LURE, LURE_LO = (0xF4, 0xFF, 0xD8), (0xBE, 0xF2, 0x8A), (0x5E, 0xA8, 0x
 # ------------------------------------------------------------------------------------------------ Gill slits
 # Side of the neck: +Y outward, -Z toward the head, X round the neck.
 
-def gill_slits():
-    """Three curved flaps of hide, one behind the other, each lifting off a red comb of gill. They open and close in turn
-    as the body breathes."""
-    p = Part("gill_slits")
-    widths = (5, 7, 5)
-
-    def comb(face, x, y, fw, fh):
-        return fix(GILL_LO if x % 2 else GILL if face != "up" else GILL_HI)
-    for i, w in enumerate(widths):
-        z = -3.5 + i * 2.5
-        p.box("socket", [-w / 2 + 0.5, -0.5, z + 0.5], [w - 1, 1, 2], sh(BASE, comb))
-        b = p.bone(f"flap{i}", pivot=(0, 0, z), rotation=[-20, 0, 0])
-        p.box(b, [-w / 2, 0, z], [w, 1, 2], sh(BASE, lambda f, x, y, fw, fh: grey(LIGHT, ACCENT) if f == "up" and y == 0 else fix(GILL_LO) if f == "south" else None))
-        for s in (-1, 1):  # the flap's ends curl in to the neck
-            p.box(b, [s * (w / 2 + 0.5) - 0.5, -1, z], [1, 1, 2], dark(BASE))
-    p.clip("idle", 2.4, {f"flap{i}": [(0, [0, 0, 0]), (0.3 + i * 0.25, [0, 0, 0]), (0.9 + i * 0.25, [-16, 0, 0]), (1.6 + i * 0.25, [0, 0, 0]), (2.4, [0, 0, 0])]
-                             for i in range(3)}, loop=True)
-    finish(p, "DETAIL", 0.15, "elements", 0.88, 92, True, view="side", min_w=32)
-
-
 # ------------------------------------------------------------------------------------------------ Lung sac
 # Under the chest: +Y outward (down), -Z toward the head.
 
@@ -67,35 +47,6 @@ def lung_sac():
         p.box("socket", [-1, 0, z], [2, 2, 2], sh(DETAIL) if i % 2 else dark(DETAIL))
     p.clip("idle", 3.2, {"left": [(0, [0, 0, 0]), (1.4, [0, 0, 9]), (3.2, [0, 0, 0])], "right": [(0, [0, 0, 0]), (1.4, [0, 0, -9]), (3.2, [0, 0, 0])]}, loop=True)
     finish(p, "BODY", 0.25, "elements", 0.68, 180, False, view="side", min_w=64)
-
-
-# ------------------------------------------------------------------------------------------------ Slime skin
-# Body socket: +Y outward, -Z toward the head.
-
-def slime_skin():
-    """A wet mantle over the back that runs down the flanks in drips of different lengths, with warts under it and a
-    shine along the top."""
-    p = Part("slime_skin")
-
-    def wet(face, x, y, fw, fh):
-        if face == "up":
-            return fix(SHINE) if (x, y) in ((1, 1), (2, 1), (1, 2)) else grey(HI if y == 0 else LIGHT if h3(x, y, 2) % 4 else MID, ACCENT)
-        return None
-
-    def drip(face, x, y, fw, fh):
-        if y == fh - 1 and fh > 1:
-            return grey(HI, ACCENT)
-        return None
-    rows = ((-8.5, 8, 5), (-3.5, 11, 6), (2.5, 9, 6))
-    for i, (z, w, d) in enumerate(rows):
-        p.box("socket", [-w / 2, 0, z], [w, 1, d], sh(ACCENT, wet), rotation=[-3, 0, 0], pivot=[0, 0, z])
-        for s in (-1, 1):
-            for j, ln in enumerate(((3, 5, 2), (5, 3, 6), (2, 4, 3))[i]):
-                b = p.bone(f"drip{i}{j}{'r' if s > 0 else 'l'}", pivot=(s * w / 2, 1, z + 0.5 + j * 2), rotation=[0, 0, s * 14])
-                p.box(b, [s * w / 2 - 0.5, 1 - ln, z + j * 2], [1, ln, 2 if j < 2 else 1], sh(ACCENT, drip))
-    for x, z, w, h in ((-2.5, -5.5, 2, 1), (1.5, -2, 3, 2), (-3, 1, 2, 2), (0.5, 4.5, 2, 1), (3.5, 1.5, 1, 1)):  # warts
-        p.box("socket", [x - w / 2, 1, z], [w, h, w], sh(DETAIL, lambda f, xx, y, fw, fh: fix(SHINE) if f == "up" and xx == 0 and y == 0 else None))
-    finish(p, "BODY", 0.2, "elements", 0.5, 0, False, view="body", min_w=64)
 
 
 # ------------------------------------------------------------------------------------------------ Lidded eyes
@@ -155,7 +106,7 @@ def side_line():
     finish(p, "BODY", 0.15, "elements", 0.55, 78, True, view="side", min_w=32)
 
 
-ALL = [gill_slits, lung_sac, slime_skin, eyes_lidded, lure_light, side_line]
+ALL = [lung_sac, eyes_lidded, lure_light, side_line]
 
 if __name__ == "__main__":
     from make_redesign import snap_to_grid

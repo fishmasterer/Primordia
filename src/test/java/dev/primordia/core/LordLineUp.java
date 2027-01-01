@@ -140,7 +140,7 @@ public final class LordLineUp {
             Vec3 top = BodyMesher.rotate(flag.top(now, size), Vec3.UP, Math.toRadians(yaw)).scale(size);
             for (OrientedBox b : ArmyFlag.cloth(FLAG, 0)) out.add(new Group(List.of(flat(new OrientedBox(b.center().add(top), b.ax(), b.ay(), b.az(), b.hx(), b.hy(), b.hz(), b.paint()))), plain(ArmyFlag.cloth(colour, b.paint()))));
         }
-        if (!s[2].equals("-")) out.add(new Group(turned(held(s[2], ToolHold.of(on, PARTS, rig, look, "tribe_chief_staff").now(BodyMesher.holdPoint(on, PARTS, rig, rig.pose(still, CreatureRig.FLAT), still, 0), rig.pose(still, CreatureRig.FLAT), still), KinWear.toolSize(on.maxRadius()) * 1.25), size, yaw),
+        if (!s[2].equals("-")) out.add(new Group(turned(held(s[2], ToolHold.of(on, PARTS, rig, look, "tribe_chief_staff").now(dev.primordia.core.look.Grasp.hold(on, PARTS, rig, rig.pose(still, CreatureRig.FLAT), still, 0, look), rig.pose(still, CreatureRig.FLAT), still), KinWear.toolSize(on.maxRadius()) * 1.25), size, yaw),
                 LookPreview.png("/assets/primordia/textures/item/tribe_tools.png")));
         return out;
     }

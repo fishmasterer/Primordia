@@ -38,6 +38,9 @@ public record Neck(double length, double lift, double bow, double root, double t
         return Map.entry("primordia:kit_home_" + kind, new Neck(length, lift, bow, root, tip));
     }
 
+    /** Held high, well above the back: what it does with its mouth it does from up there. */
+    public boolean high() { return lift >= 37; }
+
     /** The neck of the body a creature wears, or null for one that has none of its own: its head sits where the spine ends. */
     public static Neck of(Genome g) {
         String body = HomeBodies.body(g);

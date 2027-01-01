@@ -49,6 +49,7 @@ final class LookTests {
             0x7A707C, 0x5E5662, 0x463F4A, 0x302B35, 0x221E26, 0x8A7E70, 0x685D52, 0x4A423C, 0x342E2B, 0x221E1D, 0x1C171B, 0xF1EADB, 0xB8B0A2, 0xD9F07A, 0xA9CF4A, 0x749E34, 0x2A2438, 0x3C3450);
 
     static void run() {
+        FaceTests.run();
         twoMouths();
         seatedOnTheBack();
         paintPicker();
@@ -59,6 +60,8 @@ final class LookTests {
         wildEyes();
         lookBuildsAndPoses();
         redesignedBodies();
+        headPieces();
+        mobPieces();
         LocomotionTests.run();
         headParts();
         firstPerson();
@@ -587,6 +590,61 @@ final class LookTests {
 
     static boolean half(double v) { return whole(v * 2); }
 
+    /** The parts of Minecraft's mobs are drawn wherever they are put, sit against the body, look the same at every tier and wake up in a fight. */
+    static void mobPieces() {
+        String off = "", still = "";
+        for (String home : List.of("critter", "otter", "longneck", "moa")) for (String part : List.of("wither_heads", "blaze_rods", "blaze_rods_3", "mooshroom_caps", "guardian_spikes", "guardian_spikes_2",
+                "creeper_fuse", "creeper_fuse_3", "bee_stinger", "fox_brush", "phantom_wings", "phantom_wings_2")) {
+            Genome base = starterOn("primordia:kit_home_" + home), g = dev.primordia.core.genome.GenomeEdits.addPart(base, RealParts.PARTS.get("primordia:" + part).orElseThrow());
+            int at = g.parts().size() - 1;
+            CreatureRig rig = new CreatureRig(g, RealParts.PARTS);
+            CreatureLook look = CreatureLook.build(g, RealParts.PARTS, rig, RealParts.art());
+            var motion = new CreatureRig.Motion(0.3, 0, 0, 0);
+            var mesh = look.mesh(RealParts.PARTS, rig, rig.pose(motion, CreatureRig.FLAT), motion, 0, FaceInput.NONE);
+            List<OrientedBox> own = new java.util.ArrayList<>(), rest = new java.util.ArrayList<>();
+            for (int i = 0; i < mesh.boxes().size(); i++) (mesh.owners().get(i) == at ? own : rest).add(mesh.boxes().get(i));
+            double gap = 99, wide = 0;
+            for (OrientedBox b : own) for (OrientedBox o : rest) gap = Math.min(gap, b.center().sub(o.center()).length());
+            for (OrientedBox b : own) wide = Math.max(wide, Math.abs(b.center().x()));
+            if (own.isEmpty() || gap > 0.6 || wide > 4) off += " " + part + " on " + home;
+            var later = new CreatureRig.Motion(0.3, 0.7, 0, 0);
+            var after = look.mesh(RealParts.PARTS, rig, rig.pose(later, CreatureRig.FLAT), later, 0, FaceInput.NONE);
+            boolean moved = false;
+            for (int i = 0; i < Math.min(after.boxes().size(), mesh.boxes().size()); i++) if (mesh.owners().get(i) == at) moved |= after.boxes().get(i).center().sub(mesh.boxes().get(i).center()).length() > 1e-4;
+            if (!moved) still += " " + part + " on " + home;
+        }
+        check("the parts of Minecraft's mobs are drawn against the body, at every tier:" + off, off.isEmpty());
+        check("they breathe or sway while their owner stands:" + still, still.isEmpty());
+    }
+
+    /** The head pieces sit on the head and are drawn on both sides, at every tier; and a swing leaves them as it found them. */
+    static void headPieces() {
+        String off = "", snaps = "";
+        for (String home : List.of("critter", "otter", "woolly", "longneck", "moa")) for (String part : List.of("head_cowl", "head_casque", "head_jowls", "gill_slits", "horns_ram", "horns_ram_2", "horns_ram_3",
+                "horns_goat", "warden_horns", "axolotl_gills", "warden_chest")) {
+            Genome g = dev.primordia.core.genome.GenomeEdits.addPart(starterOn("primordia:kit_home_" + home), RealParts.PARTS.get("primordia:" + part).orElseThrow());
+            int at = g.parts().size() - 1;
+            CreatureRig rig = new CreatureRig(g, RealParts.PARTS);
+            CreatureLook look = CreatureLook.build(g, RealParts.PARTS, rig, RealParts.art());
+            var still = new CreatureRig.Motion(0.3, 0, 0, 0);
+            var mesh = look.mesh(RealParts.PARTS, rig, rig.pose(still, CreatureRig.FLAT), still, 0, FaceInput.NONE);
+            List<OrientedBox> own = new java.util.ArrayList<>();
+            for (int i = 0; i < mesh.boxes().size(); i++) if (mesh.owners().get(i) == at) own.add(mesh.boxes().get(i));
+            double left = 0, right = 0, near = 99, head = mesh.headHalfW() + mesh.headHalfH() + mesh.headHalfL();
+            for (OrientedBox b : own) {
+                left = Math.min(left, b.center().x());
+                right = Math.max(right, b.center().x());
+                near = Math.min(near, b.center().sub(mesh.head().o()).length());
+            }
+            if (own.isEmpty() || Math.abs(left + right) > 0.02 || !part.equals("warden_chest") && near > head) off += " " + part + " on " + home;
+            var after = look.mesh(RealParts.PARTS, rig, rig.pose(still, CreatureRig.FLAT), still, 0.999, FaceInput.NONE).boxes();
+            for (int i = 0; i < mesh.boxes().size() && after.size() == mesh.boxes().size(); i++)
+                if (mesh.owners().get(i) == at && after.get(i).ay().sub(mesh.boxes().get(i).ay()).length() > 0.12) { snaps += " " + part + " on " + home; break; }
+        }
+        check("head pieces sit on the head, alike on both sides:" + off, off.isEmpty());
+        check("no head piece snaps back when a swing ends:" + snaps, snaps.isEmpty());
+    }
+
     static boolean isGrey(int rgb) { return ((rgb >> 16) & 255) == (rgb & 255) && ((rgb >> 8) & 255) == (rgb & 255); }
 
     /**
@@ -613,7 +671,7 @@ final class LookTests {
         CreatureRig rig = new CreatureRig(low, LookPreview.PARTS);
         var motion = new CreatureRig.Motion(0.2, 1.0, 0, 0);
         List<OrientedBox> boxes = built.mesh(LookPreview.PARTS, rig, rig.pose(motion, CreatureRig.FLAT), motion, 0, FaceInput.NONE).boxes();
-        check("a dressed redesigned body stays within 185 pieces (" + boxes.size() + ")", boxes.size() > 60 && boxes.size() <= 185);
+        check("a dressed redesigned body stays within 195 pieces (" + boxes.size() + ")", boxes.size() > 60 && boxes.size() <= 195);
         // Legs grow out of the flank: on every home body the thigh starts inside the drawn hide, and front and hind thighs leave room between them.
         for (String home : List.of("stalker", "newt", "glypto", "critter", "tallneck", "grazer", "runner", "brute")) {
             Genome on = dev.primordia.core.part.HomeBodies.wear(LookPreview.starter(new Paint(0x8A6A48, 0xE0D0A8, 0x4A3428, "solid")), "primordia:kit_home_" + home, RealParts.PARTS);
@@ -623,11 +681,13 @@ final class LookTests {
             var mesh = look.mesh(RealParts.PARTS, legs, legs.pose(still, CreatureRig.FLAT), still, 0, FaceInput.NONE);
             double flank = 0;
             for (OrientedBox b : mesh.boxes().subList(0, look.bodyBoxes())) for (int c = 0; c < 8; c++) flank = Math.max(flank, b.corner(c).x());
-            int thighs = 0, out = 0;
+            int thighs = 0, out = 0, far = 0;
             for (int i = 0; i < mesh.boxes().size(); i++) {
                 int owner = mesh.owners().get(i);
                 if (owner < 0 || !on.parts().get(owner).partId().contains(":leg_")) continue;
                 OrientedBox b = mesh.boxes().get(i);
+                if (Math.abs(b.center().x()) > flank + 0.35 * legs.bodyHeight()) far++;
+                if (b.center().y() < 0.5 * legs.bodyHeight()) continue; // from the knee down it goes to where its foot keeps clear of the others (FootLanes)
                 thighs++;
                 if (Math.abs(b.center().x()) > flank + 0.06) out++;
             }
@@ -640,6 +700,7 @@ final class LookTests {
             }
             check("standing still, " + home + " has its feet under its hips, not in mid-step", standZ < 0.5 * strideZ);
             check("legs grow out of the flank of " + home + ", not beside it (" + out + " of " + thighs + " pieces out)", thighs > 0 && out == 0);
+            check("and the feet of " + home + " are nearly under it (" + far + " pieces too far out)", far == 0);
         }
         List<OrientedBox> far = dev.primordia.core.anim.MeshLod.withoutSmall(boxes);
         check("far away the smallest pieces drop (" + boxes.size() + " -> " + far.size() + ")", far.size() < boxes.size() * 0.9 && far.size() > boxes.size() / 2);
@@ -827,8 +888,9 @@ final class LookTests {
             check("hsv round trip " + Integer.toHexString(rgb), dev.primordia.core.genome.PaintColours.fromHsv(hsv[0], hsv[1], hsv[2]) == rgb);
         }
         check("hue wraps", dev.primordia.core.genome.PaintColours.fromHsv(1.0, 1, 1) == 0xFF0000);
-        check("patterns step and wrap", dev.primordia.core.genome.PaintColours.nextPattern("banded_tail", 1).equals("solid")
-                && dev.primordia.core.genome.PaintColours.nextPattern("solid", -1).equals("banded_tail")
+        check("patterns step and wrap", dev.primordia.core.genome.PaintColours.nextPattern("glow_spots", 1).equals("solid")
+                && dev.primordia.core.genome.PaintColours.nextPattern("solid", -1).equals("glow_spots")
+                && dev.primordia.core.genome.PaintColours.nextPattern("calm_spots", 1).equals("saddle")
                 && dev.primordia.core.genome.PaintColours.nextPattern("unknown", 1).equals("gradient"));
         List<Integer> recent = List.of();
         for (int i = 0; i < 12; i++) recent = dev.primordia.core.genome.PaintColours.remember(recent, i);

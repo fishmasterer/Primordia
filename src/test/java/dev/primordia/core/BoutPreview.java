@@ -228,7 +228,7 @@ public final class BoutPreview {
                 r.clear(0x9CC7F0, 0xD7E8F7, c);
                 floor(r, c, 4);
                 for (OrientedBox b : o.look.mesh(PARTS, o.rig, pose, m, 0, FaceInput.NONE).boxes()) r.box(c, b, o.look.atlas(), OURS, false);
-                var hold = dev.primordia.core.anim.BodyMesher.holdPoint(g, PARTS, o.rig, pose, m, 0);
+                var hold = dev.primordia.core.look.Grasp.hold(g, PARTS, o.rig, pose, m, 0, o.look);
                 KinLineUp.hold(r, c, tool, dev.primordia.core.look.ToolHold.of(g, PARTS, o.rig, o.look, tool).now(hold, pose, m), dev.primordia.core.look.KinWear.toolSize(g.maxRadius()));
             }
         }

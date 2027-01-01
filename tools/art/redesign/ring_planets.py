@@ -49,31 +49,6 @@ def ivory(face, x, y, fw, fh):
 
 # ================================================================================================ Abyssal (Selke)
 
-def abyssal_hide():
-    """A sleek pressure hide: three lapped plates closing over the back, a tall dorsal fin whose rays are lit, and a pair
-    of pale side fins swept back along each flank under a row of light organs. It takes the deep sea's weight."""
-    p = Part("abyssal_hide")
-    for i, (z, half, crest) in enumerate(((-8, 5, 2), (-3, 6, 2.5), (3, 4, 1.5))):
-        b = p.bone(f"plate{i}", pivot=(0, 0, z), rotation=[-5, 0, 0])
-        gable(p, b, z, 6, half, 1, 15, mat(DEEP_HIDE, spots(BIO_HI, BIO, 13)), crest=crest)
-        for s in (-1, 1):
-            p.box(b, [s * half - 1, -3, z + 0.5], [2, 4, 5], mat(DEEP_HIDE, spots(BIO, BIO_LO, 40)), rotation=[0, 0, s * 10], pivot=[s * half, 1, z])
-            if i < 2:
-                p.box(b, [s * (half + 1.5) - 1.5, -2.5, z + 2], [3, 1, 4], mat(PALE_BELLY), rotation=[-12, s * 32, s * -24], pivot=[s * half, -2, z + 2])
-                p.box(b, [s * (half + 2) - 1, -2.5, z + 5.5], [2, 1, 3], mat(PALE_BELLY, lambda f, x, y, fw, fh: lit(BIO, 210) if f == "south" else None),
-                      rotation=[-12, s * 32, s * -24], pivot=[s * half, -2, z + 2])
-
-    def rays(face, x, y, fw, fh):
-        return lit(BIO_HI if y == 0 else BIO, 210) if face in ("east", "west") and x % 3 == 1 and y < fh - 1 else None
-
-    b = p.bone("ridge", pivot=(0, 1, 0))
-    for z, ln, hgt in ((-7, 3, 2), (-4, 4, 4), (0, 3, 3), (3, 4, 2)):
-        p.box(b, [-0.5, 1.5, z], [1, hgt, ln], mat(PALE_BELLY, rays), rotation=[-14, 0, 0], pivot=[0, 1.5, z])
-    p.clip("brace", 1.0, {f"plate{i}": [(0, [0, 0, 0]), (0.2, [-7, 0, 0]), (0.8, [-7, 0, 0]), (1, [0, 0, 0])] for i in range(3)})
-    p.clip("idle", 3.0, {"ridge": [(0, [0, 0, 0]), (1.5, [0, 0, 5]), (3.0, [0, 0, 0])]}, loop=True)
-    finish(p, "BODY", 0.3, "ring", 0.5, 0, False, min_w=64, glow=True)
-
-
 def abyssal_ribbons():
     """Three long ribbons that trail and curl from one root, each ending in a light: they sway as the body moves, and
     a whole dance is written in them."""
@@ -86,19 +61,6 @@ def abyssal_ribbons():
     p.clip("flare", 1.0, {f"ribbon{i}_0": [(0, [0, 0, 0]), (0.25, [-30, 0, (i - 1) * 25]), (0.6, [20, 0, (1 - i) * 25]), (1, [0, 0, 0])] for i in range(3)})
     p.clip("idle", 2.6, {f"ribbon{i}_1": [(0, [0, 0, 0]), (1.3, [8, 0, (i - 1) * 6]), (2.6, [0, 0, 0])] for i in range(3)}, loop=True)
     finish(p, "DETAIL", 0.5, "ring", 0.3, 0, False, view="display", min_w=64, glow=True)
-
-
-def abyssal_paddles():
-    """A short thick limb ending in a broad webbed paddle: three pale rays with dark web between, lit at the tips. It
-    walks a reef and rows through open water."""
-    p = Part("abyssal_paddles")
-    k = leg_bones(p, (4, 5, 4), (3, 5, 3), up_paint=mat(DEEP_HIDE), lo_paint=mat(DEEP_HIDE, spots(BIO, BIO_LO, 7)))
-    p.box("ik_upper", [-2.5, -2, -2.5], [5, 2, 5], sh(BASE))
-    p.box("ik_foot", [-4, 0, -6], [8, 1, 7], mat(DEEP_HIDE, lambda f, x, y, fw, fh: lit(BIO_LO, 140) if f == "down" else None))
-    for x in (-3.5, 0, 3.5):
-        p.box("ik_foot", [x - 0.5, 0.5, -7.5], [1, 1, 7], mat(PALE_BELLY, lambda f, xx, y, fw, fh: lit(BIO_HI, 230) if f == "north" else None),
-              rotation=[0, -x * 5, 0], pivot=[x, 0, -1])
-    finish(p, "LEG", 0.7, "ring", view="nleg", glow=True)
 
 
 def abyssal_jaws():
@@ -128,30 +90,6 @@ def abyssal_jaws():
 
 # ================================================================================================ Scoria (Scald)
 
-def scoria_crust():
-    """Broken lava armour: slabs of basalt heaved up on either side of a molten seam, no two at the same height, with
-    leaning clinker columns along the spine and rust scales down the flanks. The heat shows only through the gaps."""
-    p = Part("scoria_crust")
-
-    def cracks(face, x, y, fw, fh):
-        if face == "up" and (x * 2 + y) % 11 == 0 and h3(x, y) % 3:
-            return lit(EMBER_LO, 200)
-        return None
-
-    p.box("socket", [-3.5, 0, -7], [7, 1, 15], mat(BASALT, lambda f, x, y, fw, fh: lit(EMBER_HI if h3(x, y) % 4 == 0 else EMBER, 235)))
-    for i, (z, half, crest, twist) in enumerate(((-8, 5, 2.5, 5), (-4, 6, 3.5, -6), (0, 5, 2.5, 7), (4, 4, 2, -5))):
-        b = p.bone(f"block{i}", pivot=(0, 0, z), rotation=[-7, twist, 0])
-        gable(p, b, z, 3, half, 2, 14, mat(BASALT, cracks), crest=crest, inset=0.5)
-        for s in (-1, 1):
-            p.box(b, [s * half - 1, -2.5 - i % 2, z], [2, 4, 3], mat(RUST), rotation=[0, 0, s * 14], pivot=[s * half, 1, z])
-    hot = mat(BASALT, lambda f, x, y, fw, fh: lit(EMBER_HI, 240) if f == "up" else None)
-    for i, (x, z, ln, w, lean) in enumerate(((-1.5, -6, 4, 2, 16), (1.5, -2.5, 6, 2, -12), (-1.5, 1, 5, 2, 18), (1, 5, 3, 1, -16))):
-        chain(p, f"column{i}_", f"block{i}", (x, 1.5, z), [(ln - 2, w, w, [-22, 0, lean]), (3, max(1, w - 1), max(1, w - 1), [-10, 0, 0])],
-              lambda j, n: mat(BASALT) if j == 0 else hot)
-    p.clip("brace", 1.0, {f"block{i}": [(0, [0, 0, 0]), (0.2, [-8, 0, 0]), (0.8, [-8, 0, 0]), (1, [0, 0, 0])] for i in range(4)})
-    finish(p, "BODY", 0.3, "ring", 0.5, 0, False, min_w=64, glow=True)
-
-
 def scoria_vents():
     """A cluster of three chimneys of different heights that open like a crown and blaze from inside: the flare of a
     world that is always burning."""
@@ -165,27 +103,6 @@ def scoria_vents():
     p.clip("flare", 1.0, {f"vent{i}": [(0, [0, 0, 0]), (0.15, [0, 0, (i - 1) * 22 + (12 if i == 2 else 0)]), (0.7, [0, 0, (i - 1) * 16]), (1, [0, 0, 0])] for i in range(3)})
     p.clip("idle", 3.0, {"vent0": [(0, [0, 0, 0]), (1.5, [0, 0, 3]), (3.0, [0, 0, 0])]}, loop=True)
     finish(p, "DETAIL", 0.4, "ring", 0.5, 0, False, view="display", min_w=64, glow=True)
-
-
-def scoria_striders():
-    """A stocky basalt leg on a wide flat foot whose sole stays red-hot: it stands on lava the way a strider does. A
-    rust knee guard and four short clinker toes."""
-    p = Part("scoria_striders")
-
-    def sole(face, x, y, fw, fh):
-        if face == "down":
-            return lit(EMBER_HI if h3(x, y) % 3 == 0 else EMBER, 240)
-        if face != "up" and y == fh - 1:
-            return lit(EMBER_LO, 210)
-        return None
-
-    k = leg_bones(p, (4, 6, 4), (3, 6, 3), up_paint=mat(BASALT), lo_paint=mat(BASALT, lambda f, x, y, fw, fh: lit(EMBER, 180) if f == "north" and h3(x, y) % 5 == 0 else None))
-    p.box("ik_upper", [-2.5, -3, -2.5], [5, 3, 5], sh(BASE))
-    p.box("ik_lower", [-2, k - 2, -2.5], [4, 3, 1], mat(RUST))
-    p.box("ik_foot", [-3.5, 0, -4.5], [7, 2, 8], mat(BASALT, sole))
-    for x in (-3, -1, 1, 3):
-        p.box("ik_foot", [x - 0.5, 0, -6], [1, 1, 2], mat(RUST, lambda f, xx, y, fw, fh: lit(EMBER, 220) if f == "north" else None))
-    finish(p, "LEG", 0.85, "ring", view="nleg", glow=True)
 
 
 def scoria_grinder():
@@ -217,33 +134,6 @@ def scoria_grinder():
 
 # ================================================================================================ Mammoth (Brumal)
 
-def mammoth_pelt():
-    """A deep shaggy coat: a shoulder hump and two lower layers, each lapping the next, a mane of tufts blown back along
-    the spine, and guard hair hanging down the flanks in locks of uneven length with frost on the ends. Nothing on
-    Brumal is warm except what wears this."""
-    p = Part("mammoth_pelt")
-
-    def strands(face, x, y, fw, fh):
-        """Hair: frosted ends, and strands a shade apart so a flank never reads as a board."""
-        if face not in ("up", "down") and y == fh - 1 and x % 2 == 0:
-            return fix(ICE_HI)
-        if face not in ("up", "down") and (x + h3(x, fh) % 2) % 3 == 0:
-            return kit.grey(kit.DEEP, ACCENT)
-        return None
-
-    for i, (z, half, crest) in enumerate(((-8, 6, 4), (-3, 6, 3), (2, 5, 2))):
-        b = p.bone(f"layer{i}", pivot=(0, 0, z), rotation=[-8, 0, 0])
-        gable(p, b, z, 6, half, 3, 18, mat(WOOL), crest=crest)
-        for s in (-1, 1):
-            for j, (dz, ln, tilt) in enumerate(((0, 6 - i % 2, 10), (3, 8 - i, 5))):
-                p.box(b, [s * half - 1, 1 - ln, z + dz], [2, ln, 3], mat(SLATE_FUR, strands), rotation=[4 - j * 8, 0, s * tilt], pivot=[s * half, 1, z + dz])
-                p.box(b, [s * (half + 0.3) - 0.5, -ln - 0.5, z + dz + 0.5], [1, 2, 2], mat(SLATE_FUR, strands), rotation=[4 - j * 8, 0, s * tilt], pivot=[s * half, 1, z + dz])
-        for j, dx in enumerate((-1.5, 1)):
-            p.box(b, [dx - 1, crest - 1.5, z + j * 2.5], [2, 3, 2], mat(SLATE_FUR if j else WOOL), rotation=[-38, 0, -dx * 8], pivot=[dx, crest - 1, z + j * 2.5])
-    p.clip("brace", 1.0, {f"layer{i}": [(0, [0, 0, 0]), (0.2, [-6, 0, 0]), (0.8, [-6, 0, 0]), (1, [0, 0, 0])] for i in range(3)})
-    finish(p, "BODY", 0.35, "ring", 0.5, 0, False, min_w=64)
-
-
 def mammoth_horn():
     """A great hollow horn that curls up and forward from a furred base, banded with ice: blown across the ice fields,
     it calls a herd from the horizon."""
@@ -254,19 +144,6 @@ def mammoth_horn():
     p.clip("flare", 1.0, {"horn0": [(0, [0, 0, 0]), (0.2, [22, 0, 0]), (0.7, [18, 0, 0]), (1, [0, 0, 0])]})
     p.clip("idle", 3.2, {"horn1": [(0, [0, 0, 0]), (1.6, [-3, 0, 0]), (3.2, [0, 0, 0])]}, loop=True)
     finish(p, "DETAIL", 0.5, "ring", 0.86, 0, False, view="display", min_w=64)
-
-
-def mammoth_pillars():
-    """A column of a leg, as thick at the ankle as at the hip, under a skirt of fur, on a round foot with four ivory
-    nails. It carries a great weight under Brumal's pull."""
-    p = Part("mammoth_pillars")
-    k = leg_bones(p, (5, 6, 5), (5, 6, 5), up_paint=mat(WOOL), lo_paint=mat(SLATE_FUR))
-    p.box("ik_upper", [-3.5, -4, -3.5], [7, 4, 7], mat(WOOL, lambda f, x, y, fw, fh: fix(ICE_HI) if f not in ("up", "down") and y == fh - 1 and x % 2 == 0 else None))
-    p.box("ik_lower", [-3, k - 3, -3], [6, 2, 6], mat(SLATE_FUR))
-    p.box("ik_foot", [-3, 0, -3.5], [6, 2, 7], mat(SLATE_FUR))
-    for x in (-2.5, -0.9, 0.7, 2.3):
-        p.box("ik_foot", [x - 0.4, 0, -4], [1, 1, 1], sh(BASE, ivory))
-    finish(p, "LEG", 0.9, "ring", view="nleg")
 
 
 def mammoth_tusks():
@@ -294,8 +171,8 @@ def mammoth_tusks():
     finish(p, "MOUTH", 0.35, "ring", view="nmouth", diet="HERBIVORE", min_w=64)
 
 
-ALL = [abyssal_hide, abyssal_ribbons, abyssal_paddles, abyssal_jaws, scoria_crust, scoria_vents, scoria_striders, scoria_grinder,
-       mammoth_pelt, mammoth_horn, mammoth_pillars, mammoth_tusks]
+ALL = [abyssal_ribbons, abyssal_jaws, scoria_vents, scoria_grinder,
+       mammoth_horn, mammoth_tusks]
 
 if __name__ == "__main__":
     os.makedirs(kit.OUT, exist_ok=True)

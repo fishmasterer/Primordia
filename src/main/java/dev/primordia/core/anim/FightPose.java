@@ -57,7 +57,17 @@ public record FightPose(double[] of, int key) {
         /** Its legs drawn in against its body, as those of something dead: 0 to 1. */
         FOLD,
         /** The head held level however the body under it is tipped, so that it looks where its owner does: 0 to 1. */
-        LEVEL
+        LEVEL,
+        /** The fingers of its right and its left hand closed round what is in them: 0 to 1. */
+        GRIP, GRIP_LEFT,
+        /** How far the arms go only where the next eight say, and not with the plain swing of a blow: 0 to 1. */
+        OWN,
+        /** The main hand's arm alone: its upper arm forward and up, held out to its side, its elbow folded, and its forearm turned in before the chest. Radians. */
+        ARM, OUT, BEND, IN,
+        /** The same of the other arm. */
+        ARM_LEFT, OUT_LEFT, BEND_LEFT, IN_LEFT,
+        /** How far that is a handle: the hand is turned thumb up and its fingers go round it. 0 to 1; below 0 the palm stays down, as for a bucket's. */
+        HAFT, HAFT_LEFT
     }
 
     private static final int N = Ch.values().length;
@@ -74,13 +84,13 @@ public record FightPose(double[] of, int key) {
         return of[c.ordinal()];
     }
 
-    FightPose with(Ch c, double to) {
+    public FightPose with(Ch c, double to) {
         double[] out = of.clone();
         out[c.ordinal()] = to;
         return new FightPose(out, key);
     }
 
-    FightPose plus(Ch c, double more) {
+    public FightPose plus(Ch c, double more) {
         return more == 0 ? this : with(c, get(c) + more);
     }
 

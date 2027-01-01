@@ -24,8 +24,8 @@ public final class HideIdeas {
             new Idea("deep", new Paint(0x2D4A6B, 0xC7D6DF, 0x0F1B2A, "gradient")),
             new Idea("warning", new Paint(0x2B2B33, 0xE8C21E, 0xD8462B, "saddle")));
 
-    /** Patterns a rolled scheme may get: every one but plain, which wastes the third colour. */
-    private static final List<String> ROLLED = PaintColours.PATTERNS.stream().filter(p -> !p.equals("solid")).toList();
+    /** Patterns a rolled scheme may get: those open to everybody, but not plain, which wastes the third colour. */
+    private static final List<String> ROLLED = PaintColours.PATTERNS.stream().filter(p -> CoatPatterns.free(p) && !p.equals("solid")).toList();
 
     /** A new scheme from {@code random}: one hue for body and belly, and a dark or bright pattern colour. */
     public static Paint surprise(Random random) {

@@ -222,6 +222,13 @@ public final class CompanionRules {
 
     // ---- your own body ---------------------------------------------------------------------------------
 
+    /** How many hands a body has: one for each arm. A body with fewer than two has no off hand. */
+    public static int hands(dev.primordia.core.genome.Genome g, dev.primordia.core.part.PartLookup parts) {
+        int n = 0;
+        for (var p : g.parts()) if (parts.get(p.partId()).filter(d -> d.slot().is(dev.primordia.core.part.PartSlot.ARM)).isPresent()) n += p.instances();
+        return n;
+    }
+
     /**
      * Mining speed multiplier for a creature body. Grasping parts (arms) use tools at full strength; without
      * them, held tools work at 70%. Strong jaws or claws dig better bare-handed.

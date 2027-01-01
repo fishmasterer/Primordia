@@ -897,6 +897,7 @@ public class CreatureEntity extends TamableAnimal {
         level().broadcastEntityEvent(this, (byte) 7);
         playSound(PrimordiaSounds.REWARD_CHIME.get(), 0.8f, 1.2f);
         for (var p : genome.parts()) if (!apexOnly(p.partId())) Progression.unlockPart(player, p.partId());
+        Progression.learnPattern(player, genome());
         if (full) dev.primordia.neoforge.nest.WhoRests.ask(player, this);
         else dev.primordia.neoforge.util.Notify.event(player, "pack", genome(), Notify.text("entity.creature_entity.has_befriended", getName().getString()).withStyle(net.minecraft.ChatFormatting.GREEN));
     }
@@ -3895,6 +3896,7 @@ public class CreatureEntity extends TamableAnimal {
         animator.dies(fallsDead() ? deathTime : -1, isApex());
         if (fallsDead()) yBodyRot = net.minecraft.util.Mth.rotLerp(0.3f, yBodyRot, getYRot());
         animator.fights(fightKit, isAggressive() || bout() > 0 || dev.primordia.neoforge.civ.field.FieldLevel.is(level().dimension()), swinging && !wasSwinging, deathTime > 0);
+        animator.holds(!getMainHandItem().isEmpty() || dev.primordia.core.look.KinWear.SCULPTED.contains(tribeTool()), !getOffhandItem().isEmpty());
         animator.talks(isDowned() ? dev.primordia.core.anim.BodyTalk.NONE : talk(), talkTicks());
         if (talk() == dev.primordia.core.anim.BodyTalk.GLOWING && tickCount % 4 == 0 && talk().inTime(talkTicks())) // for a body with nothing that glows, too
             level().addParticle(net.minecraft.core.particles.ParticleTypes.GLOW, getRandomX(0.7), getRandomY(), getRandomZ(0.7), 0, 0.02, 0);
@@ -4014,10 +4016,22 @@ public class CreatureEntity extends TamableAnimal {
         return animator.cyclePhase(partialTick);
     }
 
-    /** Where a wild longneck's head is in the world, facing {@code yawDeg}: up on its neck, or out in front with the neck {@code level}. Null for any other body. */
+    /** Where a head on a long neck is in the world, facing {@code yawDeg}: up on its neck, or out in front with the neck {@code level}. Null for any other body. */
     @Nullable
     public net.minecraft.world.phys.Vec3 longNeckHead(float yawDeg, boolean level) {
-        if (genome == null || !rig().longNeck()) return null;
+        if (genome == null || !rig().longNeck() && (rig().neck() == null || !rig().neck().high())) return null;
+        return headAt(yawDeg, level);
+    }
+
+    /** What can be hit of a head that a neck holds out of the hitbox, where it is at rest: a cube about the skull. Null for a body without a neck, and for one that is down. */
+    @Nullable
+    public net.minecraft.world.phys.AABB headBox() {
+        if (genome == null || rig().neck() == null || isDowned() || isKnockedOut() || isDeadOrDying()) return null;
+        double r = Math.max(0.15, rig().radiusAt(1)) * getScale() * getAgeScale();
+        return net.minecraft.world.phys.AABB.ofSize(headAt(yBodyRot, false), 2 * r, 2 * r, 2 * r);
+    }
+
+    private net.minecraft.world.phys.Vec3 headAt(float yawDeg, boolean level) {
         var at = rig().headPoint(level);
         double k = getScale() * getAgeScale(), yaw = Math.toRadians(yawDeg);
         return new net.minecraft.world.phys.Vec3(getX() - Math.sin(yaw) * at.z() * k, getY() + at.y() * k, getZ() + Math.cos(yaw) * at.z() * k);
@@ -4040,7 +4054,7 @@ public class CreatureEntity extends TamableAnimal {
     public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
         var box = super.getBoundingBoxForCulling();
         if (armyFlag() > 0) box = box.inflate(1.5, 0, 1.5).expandTowards(0, 5, 0); // the flag stands far above it
-        return genome != null && rig().longNeck() ? box.inflate(genome.spineLength() * getScale()) : box;
+        return genome != null && rig().neck() != null ? box.inflate((rig().longNeck() ? genome.spineLength() : rig().neckLength()) * getScale()) : box;
     }
 
     /** Hitbox follows the design: wider and taller bodies get bigger boxes (validator caps them). */

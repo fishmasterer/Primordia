@@ -40,30 +40,6 @@ def crystal(face, x, y, fw, fh):
     return lit(GLINT_HI if face == "up" or y == 0 else GLINT if y < fh - 1 else GLINT_LO, 240)
 
 
-# ------------------------------------------------------------------------------------------------ Lithic Shell
-# Body socket: +Y outward, -Z toward the head.
-
-def lithic_shell():
-    """Three rows of split stone slabs leaning on each other along the spine, each row lapping the next, with stepped
-    flank plates below them. Crystal grows out of the seam, tallest over the shoulders: a body that carries its own air."""
-    p = Part("lithic_shell")
-    for i, (z, half, crest) in enumerate(((-8, 5, 2), (-3, 6, 3), (2, 5, 2))):
-        b = p.bone(f"slab{i}", pivot=(0, 0, z), rotation=[-6, 0, 0])
-        gable(p, b, z, 6, half, 2, 16, mat(MOONSTONE, seam(9, i)), crest=crest, inset=0.5)
-        p.box(b, [-0.5, crest - 1.5, z + 0.5], [1, 1, 5], mat(SLATE, crystal))
-        for s in (-1, 1):
-            p.box(b, [s * half - 1, -3, z + 1], [2, 4, 4], mat(SLATE, seam(9, i + 1)), rotation=[0, 0, s * 12], pivot=[s * half, 1, z])
-            p.box(b, [s * (half + 0.5) - 0.5, -5, z + 2], [1, 3, 2], mat(MOONSTONE), rotation=[0, 0, s * 4], pivot=[s * half, -2, z])
-    glow = mat(MOONSTONE, crystal)
-    shard(p, "crystal0_", "slab1", (0, 2, -1), glow, 5, 2, (-14, 0, 6))
-    shard(p, "crystal1_", "slab1", (-1.5, 2, 1), glow, 3, 1, (-30, 0, 28))
-    shard(p, "crystal2_", "slab1", (1.5, 2, 0.5), glow, 4, 1, (-20, 0, -30))
-    shard(p, "crystal3_", "slab2", (0, 1.5, 5), glow, 3, 1, (-34, 0, -8))
-    shard(p, "crystal4_", "slab0", (0, 1.5, -5), glow, 3, 1, (-20, 0, 10))
-    p.clip("brace", 1.0, {f"slab{i}": [(0, [0, 0, 0]), (0.2, [-8, 0, 0]), (0.8, [-8, 0, 0]), (1, [0, 0, 0])] for i in range(3)})
-    finish(p, "BODY", 0.3, "hush", 0.5, 0, False, min_w=64, glow=True)
-
-
 # ------------------------------------------------------------------------------------------------ Lithic Lantern
 
 def lithic_lantern():
@@ -85,26 +61,6 @@ def lithic_lantern():
 
 
 # ------------------------------------------------------------------------------------------------ Lithic Stilts
-
-def lithic_stilts():
-    """A long thin leg of jointed stone for low gravity: a slate knee cap, a shin with one lit seam, and a wide
-    three-toed pad with crystal tips that grips dust."""
-    p = Part("lithic_stilts")
-
-    def shin(face, x, y, fw, fh):
-        if face == "north" and x == fw // 2 and y % 3 != 2:
-            return lit(GLINT, 190)
-        return None
-
-    k = leg_bones(p, (3, 8, 3), (2, 9, 2), up_paint=mat(MOONSTONE), lo_paint=mat(SLATE, shin))
-    p.box("ik_upper", [-2, -3, -2], [4, 3, 4], sh(BASE))
-    p.box("ik_lower", [-1.5, k - 1.5, -2], [3, 3, 3], mat(SLATE))
-    p.box("ik_foot", [-2.5, 0, -2.5], [5, 1, 5], mat(MOONSTONE, lambda f, x, y, fw, fh: lit(GLINT_LO, 150) if f == "down" else None))
-    for x in (-2, 0, 2):
-        p.box("ik_foot", [x - 0.5, 0, -5], [1, 1, 3], mat(SLATE, lambda f, xx, y, fw, fh: lit(GLINT_HI, 230) if f == "north" else None),
-              rotation=[0, -x * 9, 0], pivot=[x, 0, -2])
-    finish(p, "LEG", 1.0, "hush", view="nleg", glow=True)
-
 
 # ------------------------------------------------------------------------------------------------ Lithic Maw
 
@@ -141,7 +97,7 @@ def lithic_maw():
     finish(p, "MOUTH", 0.3, "hush", view="nmouth", diet="OMNIVORE", min_w=64, glow=True)
 
 
-ALL = [lithic_shell, lithic_lantern, lithic_stilts, lithic_maw]
+ALL = [lithic_lantern, lithic_maw]
 
 if __name__ == "__main__":
     os.makedirs(kit.OUT, exist_ok=True)

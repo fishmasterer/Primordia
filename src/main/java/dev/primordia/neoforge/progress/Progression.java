@@ -167,6 +167,26 @@ public final class Progression {
         return true;
     }
 
+    /**
+     * What a player learns from a creature that is now their friend, or whose species they have bonded with: its coat pattern, if it isn't
+     * one anybody may wear. False if there was nothing new to learn.
+     */
+    public static boolean learnPattern(ServerPlayer player, java.util.Optional<dev.primordia.core.genome.Genome> worn) {
+        if (worn.isEmpty() || worn.get().paint() == null || !dev.primordia.neoforge.form.Forms.isEvolved(player)) return false;
+        String pattern = worn.get().paint().pattern();
+        EvolutionData d = Evolution.get(player);
+        if (dev.primordia.core.genome.CoatPatterns.known(pattern, d.unlockedParts())) return false;
+        Evolution.set(player, d.unlock(dev.primordia.core.genome.CoatPatterns.unlockId(pattern)));
+        Notify.Toast.of("pattern_found").title("progress.toast.pattern_found")
+                .detail(Component.translatable("primordia.pattern.unlocked",
+                        Component.translatable("primordia.ui.editor.pattern." + dev.primordia.core.genome.CoatPatterns.kind(pattern)),
+                        Component.translatable("primordia.ui.journal.species.rarity." + dev.primordia.core.genome.CoatPatterns.tier(pattern).id())))
+                .icon(net.minecraft.world.item.Items.BRUSH)
+                .send(player);
+        player.serverLevel().playSound(null, player.blockPosition(), PrimordiaSounds.REWARD_CHIME.get(), SoundSource.PLAYERS, 0.6f, 1.2f);
+        return true;
+    }
+
     /** "primordia:mouth_crusher" → "Mouth crusher". */
     public static String prettyPart(String id) {
         String base = dev.primordia.core.part.PartTiers.baseOf(id);
@@ -198,16 +218,26 @@ public final class Progression {
         return missing;
     }
 
+    /** Two animals had young by this player's hand: some kinds teach a part for that, for sure, until it is known ({@link dev.primordia.core.progress.MobParts#bred}). */
+    public static void bred(ServerPlayer player, String mob) {
+        String part = dev.primordia.core.progress.MobParts.bred(mob);
+        if (part == null || !dev.primordia.neoforge.form.Forms.isEvolved(player) || Evolution.get(player).unlockedParts().contains(part)) return;
+        Samples.give(player, part, null);
+    }
+
     /** Ordinary animals and monsters teach parts too (0.25.6): now and then one leaves a sample of a part it's known for. */
     static void mobSample(ServerPlayer player, LivingEntity victim) {
         String mob = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType()).toString();
         List<String> known = dev.primordia.core.progress.MobParts.of(mob);
         if (known.isEmpty()) return;
-        List<String> missing = findable(player, known);
+        List<String> missing = dev.primordia.core.progress.MobParts.ownFirst(findable(player, known), id -> dev.primordia.core.part.PartTiers.tierOf(id) == 1
+                && !Evolution.get(player).unlockedParts().contains(id)
+                && PartDataLoader.INSTANCE.get(id).filter(d -> d.unlock().type() == UnlockRule.Type.MOB).isPresent());
         String tally = dev.primordia.core.progress.MobParts.bossTally(mob);
         boolean boss = dev.primordia.core.progress.MobParts.BOSSES.contains(mob);
         double chance = dev.primordia.core.progress.MobParts.chance(mob, boss && dev.primordia.neoforge.data.Journals.get(player).extras().tally(tally) > 0);
-        String part = dev.primordia.core.progress.MobParts.pick(missing, victim.getRandom().nextDouble(), victim.getRandom().nextInt(Math.max(1, missing.size())), chance);
+        boolean sure = chance >= 1; // what a boss is known for first
+        String part = dev.primordia.core.progress.MobParts.pick(missing, victim.getRandom().nextDouble(), sure ? 0 : victim.getRandom().nextInt(Math.max(1, missing.size())), chance);
         if (part == null) return;
         Samples.give(player, part, victim);
         if (boss) dev.primordia.neoforge.data.Journals.tally(player, tally);

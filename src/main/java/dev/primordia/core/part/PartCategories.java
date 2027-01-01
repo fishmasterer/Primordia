@@ -95,8 +95,8 @@ public final class PartCategories {
             case BODY: return path.startsWith("kit_") ? Category.KITS : path.startsWith("torso_") || path.startsWith("hollow_") || path.equals("lung_sac") || path.equals("side_line") ? Category.BODY : Category.ARMOUR;
             default: break;
         }
-        if (path.startsWith("head_") || path.equals("gill_slits")) return Category.HEAD;
-        if (path.startsWith("tail_") || path.startsWith("detail_tail_")) return Category.TAILS;
+        if (path.startsWith("head_") || path.equals("gill_slits") || path.endsWith("_gills")) return Category.HEAD;
+        if (path.startsWith("tail_") || path.startsWith("detail_tail_") || path.equals("bee_stinger") || path.equals("fox_brush")) return Category.TAILS;
         if (path.startsWith("ear_") || path.startsWith("ears_") || path.endsWith("antennae") || path.endsWith("barbels")) return Category.EARS;
         Stats s = d.stats();
         if (s.attack() > 0 || !d.moves().isEmpty()) return Category.WEAPONS;

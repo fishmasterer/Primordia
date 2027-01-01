@@ -13,6 +13,7 @@
     "PlanetSeaMixin",
     "PlayerMixin",
     "PumpkinGolemMixin",
+    "SnifferBreedMixin",
     "VehicleLeavesMixin",
     "VehicleSpeedMixin",
     "HeldGroundFluidMixin",
@@ -23,7 +24,8 @@
     "CropLightMixin",
     "CropStandsMixin",
     "FarmlandGiftMixin",
-    "GrowthGiftMixin"
+    "GrowthGiftMixin",
+    "HeadHitMixin"
   ],
   "client": [
     "AbstractButtonMixin",
