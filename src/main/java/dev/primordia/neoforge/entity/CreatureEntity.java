@@ -1038,6 +1038,7 @@ public class CreatureEntity extends TamableAnimal {
             move(net.minecraft.world.entity.MoverType.SELF, getDeltaMovement());
             setDeltaMovement(getDeltaMovement().scale(0.9));
         } else {
+            letGo();
             // What it falls short of its pace: water keeps four fifths of a push each tick, so that a steady one carries it five times as far.
             if (swimPace > 0 && input.z > 0 && isControlledByLocalInstance() && isInWater())
                 moveRelative((float) Math.max(0, swimPace / 20 / 5 - 0.02 * Math.min(1, input.length())), new net.minecraft.world.phys.Vec3(0, 0, 1));
@@ -2098,6 +2099,11 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public boolean onClimbable() {
         return crowd == null && (scrambles && horizontalCollision || super.onClimbable());
+    }
+
+    /** One who climbs with something over its head would slide along under it, into a cave: it lets go, and looks for another way from the ground. */
+    private void letGo() {
+        if (scrambles && !onGround() && horizontalCollision && !level().noBlockCollision(this, getBoundingBox().move(0, 0.3, 0))) scrambles = false;
     }
 
     /** Whether it climbs what it walks against, as a spider does, and whether a way is being looked for that leads over such ledges. Not saved. */
