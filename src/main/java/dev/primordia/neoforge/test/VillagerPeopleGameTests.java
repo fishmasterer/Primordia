@@ -2,7 +2,11 @@ package dev.primordia.neoforge.test;
 
 import dev.primordia.core.genome.GenomeEdits;
 import dev.primordia.core.part.PartSlot;
+import dev.primordia.core.people.VillagerNeeds;
+import dev.primordia.core.people.VillagerNeeds.Ask;
+import dev.primordia.core.people.VillagerNeeds.Kind;
 import dev.primordia.core.people.Villagers;
+import dev.primordia.core.civ.rival.CityNeeds;
 import dev.primordia.core.progress.Diet;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.PrimordiaConfig;
@@ -11,7 +15,10 @@ import dev.primordia.neoforge.entity.Presets;
 import dev.primordia.neoforge.form.Evade;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.data.Evolution;
+import dev.primordia.neoforge.vanilla.VillagerAsks;
 import dev.primordia.neoforge.vanilla.VillagerPeople;
+import dev.primordia.neoforge.civ.rival.AskWork;
+import dev.primordia.neoforge.voyage.Adventures;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.AfterBatch;
@@ -26,7 +33,11 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.gossip.GossipType;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.ai.village.poi.PoiManager;
+import net.minecraft.world.entity.ai.village.poi.PoiRecord;
+import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.entity.schedule.Activity;
@@ -34,7 +45,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BellBlockEntity;
 import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -369,6 +383,378 @@ public final class VillagerPeopleGameTests {
         boolean well = false;
         for (int t = from; t <= to; t += 20) well |= VillagerPeople.watch(p, there, t);
         return well;
+    }
+
+    // ---- what they ask ----------------------------------------------------------------------------------------------
+
+    private static final BlockPos BELL = new BlockPos(-8, 0, 0);
+
+    /** Three villagers who stay where they are round the only bell far and wide, and nothing thrown lies there. */
+    private static List<Villager> place(GameTestHelper helper) {
+        open(helper);
+        VillagerAsks.forTestsForgetPlaces();
+        ServerLevel level = helper.getLevel();
+        level.getPoiManager().getInRange(t -> t.is(PoiTypes.MEETING), helper.absolutePos(BELL), 200, PoiManager.Occupancy.ANY).map(PoiRecord::getPos).toList()
+                .forEach(b -> level.setBlockAndUpdate(b, Blocks.AIR.defaultBlockState()));
+        emeralds(helper);
+        helper.setBlock(BELL, Blocks.BELL);
+        return List.of(villager(helper, -9.5, 2.5), villager(helper, -8.5, 3.5), villager(helper, -7.5, 2.5));
+    }
+
+    /** How many emeralds lie about, which are taken away. */
+    private static int emeralds(GameTestHelper helper) {
+        int n = 0;
+        for (ItemEntity e : helper.getLevel().getEntitiesOfClass(ItemEntity.class, helper.getBounds().inflate(150), e -> e.getItem().is(Items.EMERALD))) {
+            n += e.getItem().getCount();
+            e.discard();
+        }
+        return n;
+    }
+
+    private static ServerPlayer asked(GameTestHelper helper, String... parts) {
+        String[] all = java.util.Arrays.copyOf(parts, parts.length + 1);
+        all[parts.length] = "primordia:mouth_grazer";
+        ServerPlayer p = body(helper, 20, all);
+        at(helper, p, -6.5, 0.5);
+        p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        return p;
+    }
+
+    private static boolean rings(ServerPlayer p, BlockPos bell) {
+        ServerLevel level = p.serverLevel();
+        BellBlockEntity b = (BellBlockEntity) level.getBlockEntity(bell);
+        b.shaking = false;
+        p.gameMode.useItemOn(p, level, p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(bell).add(0, 0, 0.5), Direction.SOUTH, bell, false));
+        boolean rang = b.shaking;
+        b.shaking = false;
+        return rang;
+    }
+
+    private static boolean rings(GameTestHelper helper, ServerPlayer p) { return rings(p, helper.absolutePos(BELL)); }
+
+    /** They ask for it, and the player hears it at the bell and takes it on. */
+    private static void takes(GameTestHelper helper, ServerPlayer p, Kind k, String target, BlockPos at) {
+        VillagerPeople.forget(p);
+        helper.assertTrue(VillagerAsks.forTestsAsk(p, helper.absolutePos(BELL), new Ask(k, target), at) && VillagerAsks.forTestsOffers(p), "They have something to ask: " + k);
+        helper.assertTrue(!rings(helper, p) && VillagerAsks.doing(p).isEmpty(), "First they say what, and the bell doesn't ring");
+        helper.assertTrue(!rings(helper, p) && VillagerAsks.doing(p).filter(k::equals).isPresent(), "Then it is taken on: " + k);
+        helper.assertTrue(VillagerAsks.goal(p).isPresent(), "The goals say so");
+    }
+
+    private static void step(ServerPlayer p, int times) {
+        for (int i = 0; i < times && VillagerAsks.doing(p).isPresent(); i++) VillagerAsks.step(p.server, p.getUUID());
+    }
+
+    /** Nights of the test's own, seen by the ask and by what every night beside them counts for. Returns whether the second paid. */
+    private static boolean nights(ServerPlayer p, List<Villager> there, int from, int to, boolean askFirst) {
+        boolean paid = false;
+        for (int t = from; t <= to; t += 20) {
+            if (!askFirst) paid |= VillagerPeople.watch(p, there, t);
+            if (VillagerAsks.doing(p).isPresent()) VillagerAsks.forTestsWatch(p, t);
+            if (askFirst) paid |= VillagerPeople.watch(p, there, t);
+        }
+        return paid;
+    }
+
+    /** The night they asked to have watched pays for itself, and not a second time as any night beside them does. A zombie's blow ends it. */
+    @GameTest(template = "floor", batch = "villagers_ask_watch")
+    public static void theNightTheyAskForPaysOnce(GameTestHelper helper) {
+        List<Villager> there = place(helper);
+        ServerPlayer p = asked(helper);
+        BlockPos bell = helper.absolutePos(BELL);
+        int steps = Adventures.forTestsSteps(p), due = 0;
+        for (boolean askFirst : new boolean[]{true, false}) {
+            takes(helper, p, Kind.WATCH, "", bell);
+            helper.assertFalse(nights(p, there, 12_900, 22_900, askFirst), "Not before dawn");
+            helper.assertTrue(VillagerAsks.doing(p).isPresent(), "It goes on until dawn");
+            helper.assertFalse(nights(p, there, 22_920, 23_100, askFirst), "No night counts twice");
+            helper.assertTrue(VillagerAsks.doing(p).isEmpty(), "Watched");
+            due = Math.min(25, due + Kind.WATCH.gossip); // Minecraft's own most for small kindnesses
+            for (Villager v : there) stands(helper, v, p, due, "For the night they asked for, and nothing more");
+            int got = emeralds(helper);
+            helper.assertTrue(got == Kind.WATCH.emeralds, "And emeralds: " + got);
+            helper.assertTrue(Adventures.forTestsSteps(p) == steps + 1, "A step to a part, the first time only");
+        }
+        takes(helper, p, Kind.WATCH, "", bell);
+        nights(p, there, 24_000 + 12_900, 24_000 + 15_000, true);
+        at(helper, p, 60, 0.5);
+        nights(p, List.of(), 24_000 + 15_020, 24_000 + 15_100, true);
+        at(helper, p, -6.5, 0.5);
+        nights(p, there, 24_000 + 15_120, 24_000 + 23_100, true);
+        helper.assertTrue(VillagerAsks.doing(p).isPresent(), "Who leaves has to begin anew, and has the next night for it");
+        var zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(9, 0, 9));
+        there.get(2).hurt(helper.getLevel().damageSources().mobAttack(zombie), 1);
+        helper.assertTrue(VillagerAsks.doing(p).isPresent(), "By day nobody watches over them");
+        there.get(2).invulnerableTime = 0;
+        nights(p, there, 48_000 + 12_900, 48_000 + 15_000, true);
+        there.getFirst().hurt(helper.getLevel().damageSources().mobAttack(zombie), 1);
+        helper.assertTrue(VillagerAsks.doing(p).isEmpty() && there.getFirst().isAlive(), "A blow is enough to end it");
+        stands(helper, there.get(1), p, 25 - VillagerNeeds.LATE, "For a little standing");
+        helper.assertTrue(emeralds(helper) == 0, "And no emeralds");
+        zombie.discard();
+        helper.succeed();
+    }
+
+    /** What they can't reach is gathered by any body, sooner by one made for the place, and handed over at their bell. */
+    @GameTest(template = "floor", batch = "villagers_ask_fetch")
+    public static void aThingIsFetchedForThem(GameTestHelper helper) {
+        List<Villager> there = place(helper);
+        ServerPlayer p = asked(helper);
+        BlockPos at = helper.absolutePos(new BlockPos(10, 0, 0));
+        String[] want = {"deep|minecraft:kelp", "dark|minecraft:glow_berries"};
+        net.minecraft.world.item.Item[] is = {Items.KELP, Items.GLOW_BERRIES};
+        int due = 0;
+        for (int i = 0; i < 2; i++) {
+            if (i == 1) {
+                p = asked(helper, "primordia:eyes_glow");
+                due = 0;
+            }
+            boolean suits = VillagerNeeds.suits(new Ask(Kind.FETCH, want[i]), AskWork.build(p));
+            helper.assertTrue(suits == (i == 1), "Made for it: " + suits);
+            takes(helper, p, Kind.FETCH, want[i], at);
+            p.getInventory().setItem(20, new ItemStack(is[i], 8));
+            helper.assertTrue(!rings(helper, p) && VillagerAsks.doing(p).isPresent(), "Any others won't do before it is found");
+            p.getInventory().clearContent();
+            step(p, 60);
+            helper.assertFalse(VillagerAsks.forTestsSprung(p), "Nobody gathers it from afar");
+            var thing = VillagerAsks.forTestsThing(p).orElseThrow();
+            p.moveTo(thing.getX(), thing.getY() - 0.7, thing.getZ());
+            int takes = CityNeeds.TAKES * AskWork.A_SECOND / (suits ? 4 : 1);
+            step(p, takes - 1);
+            helper.assertFalse(VillagerAsks.forTestsSprung(p), "Not yet after " + (takes - 1) + " steps");
+            step(p, 1);
+            helper.assertTrue(VillagerAsks.forTestsSprung(p) && p.getInventory().countItem(is[i]) == CityNeeds.AMOUNT && thing.isRemoved(), "Gathered");
+            at(helper, p, -6.5, 0.5);
+            helper.assertFalse(rings(helper, p), "Handed over");
+            due += Kind.FETCH.gossip;
+            for (Villager v : there) stands(helper, v, p, due, "It is remembered");
+            int got = emeralds(helper);
+            helper.assertTrue(VillagerAsks.doing(p).isEmpty() && p.getInventory().countItem(is[i]) == 0 && got == Kind.FETCH.emeralds, "For emeralds: " + got);
+            helper.assertTrue(!VillagerAsks.forTestsOffers(p) && rings(helper, p), "They ask no more in these days, and the bell rings again");
+        }
+        helper.succeed();
+    }
+
+    /** A lost villager is led home on its own feet, and is one of them from then on. */
+    @GameTest(template = "floor", batch = "villagers_ask_find", timeoutTicks = 600)
+    public static void aLostVillagerWalksHome(GameTestHelper helper) {
+        List<Villager> there = place(helper);
+        ServerPlayer p = asked(helper);
+        takes(helper, p, Kind.FIND, "", helper.absolutePos(new BlockPos(15, 0, 0)));
+        at(helper, p, 8.5, 0.5);
+        Villager[] lost = new Villager[1];
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(VillagerAsks.forTestsSprung(p), "Not found yet"))
+                .thenExecute(() -> {
+                    lost[0] = (Villager) VillagerAsks.forTestsThing(p).orElseThrow();
+                    lost[0].hurt(helper.getLevel().damageSources().playerAttack(p), 5);
+                    helper.assertTrue(lost[0].getHealth() == lost[0].getMaxHealth(), "No player hurts it");
+                    helper.assertFalse(VillagerPeople.around(p).contains(lost[0]), "Nor is it one of those who live here");
+                    at(helper, p, -5.5, 0.5);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(VillagerAsks.doing(p).isEmpty(), "Not home yet: " + lost[0].position()))
+                .thenExecute(() -> {
+                    helper.assertTrue(lost[0].isAlive() && !lost[0].isRemoved() && !AskWork.isAsked(lost[0]) && VillagerPeople.around(p).contains(lost[0]), "It stays with them");
+                    for (Villager v : there) stands(helper, v, p, Kind.FIND.gossip, "It is remembered");
+                    int got = emeralds(helper);
+                    helper.assertTrue(got == Kind.FIND.emeralds, "For emeralds: " + got);
+                    lost[0].discard();
+                })
+                .thenSucceed();
+    }
+
+    /** Guarded where it was, others come for it, for two thirds. Once found it can die, and that is held against the player. */
+    @GameTest(template = "floor", batch = "villagers_ask_guard")
+    public static void aLostVillagerIsGuardedOrDies(GameTestHelper helper) {
+        List<Villager> there = place(helper);
+        ServerPlayer p = asked(helper);
+        BlockPos at = helper.absolutePos(new BlockPos(15, 0, 0));
+        takes(helper, p, Kind.FIND, "", at);
+        at(helper, p, 13.5, 0.5);
+        step(p, CityNeeds.GUARD * AskWork.A_SECOND - 10);
+        helper.assertTrue(VillagerAsks.doing(p).isPresent(), "Not quite five minutes");
+        var lost = VillagerAsks.forTestsThing(p).orElseThrow();
+        step(p, 12);
+        helper.assertTrue(VillagerAsks.doing(p).isEmpty() && lost.isRemoved(), "Others came for it");
+        for (Villager v : there) stands(helper, v, p, VillagerNeeds.guarded(Kind.FIND.gossip), "For two thirds");
+        int got = emeralds(helper);
+        helper.assertTrue(got == VillagerNeeds.guarded(Kind.FIND.emeralds), "And of the emeralds: " + got);
+        at(helper, p, -6.5, 0.5);
+        takes(helper, p, Kind.FIND, "", at);
+        at(helper, p, 13.5, 0.5);
+        step(p, 2);
+        VillagerAsks.forTestsThing(p).orElseThrow().hurt(helper.getLevel().damageSources().genericKill(), 1000);
+        helper.assertTrue(VillagerAsks.doing(p).isEmpty(), "Lost for good");
+        for (Villager v : there) stands(helper, v, p, VillagerNeeds.guarded(Kind.FIND.gossip) - VillagerNeeds.LATE, "For a little standing");
+        helper.succeed();
+    }
+
+    /** A parcel goes to the next villagers, who are only asked about once somebody has been there. Late, it costs a little. */
+    @GameTest(template = "floor", batch = "villagers_ask_parcel", timeoutTicks = 200)
+    public static void aParcelGoesToTheNextVillagers(GameTestHelper helper) {
+        List<Villager> there = place(helper);
+        ServerPlayer p = asked(helper);
+        ServerLevel level = helper.getLevel();
+        // On a floor of its own over whatever stands there, out of this place's reach.
+        BlockPos next = helper.absolutePos(new BlockPos(0, 30, 0)).offset(0, 0, -(VillagerNeeds.NEXT + 24));
+        int cx = next.getX() >> 4, cz = next.getZ() >> 4;
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) level.setChunkForced(cx + x, cz + z, true);
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(VillagerAsks.forTestsNext(p).isEmpty(), "They know of nobody else");
+            BlockPos.betweenClosed(next.offset(-3, -1, -3), next.offset(3, -1, 3)).forEach(b -> level.setBlockAndUpdate(b, Blocks.STONE.defaultBlockState()));
+            level.setBlockAndUpdate(next, Blocks.BELL.defaultBlockState());
+            for (int i = -1; i <= 1; i++) {
+                Villager v = EntityType.VILLAGER.create(level);
+                v.moveTo(next.getX() + 0.5 + i, next.getY(), next.getZ() + 2.5);
+                v.removeFreeWill();
+                level.addFreshEntity(v);
+            }
+        });
+        helper.runAfterDelay(40, () -> {
+            p.moveTo(next.getX() + 0.5, next.getY(), next.getZ() - 1.5);
+            VillagerAsks.forTestsOffers(p); // somebody has been there
+            at(helper, p, -6.5, 0.5);
+            helper.assertTrue(VillagerAsks.forTestsNext(p).filter(next::equals).isPresent(), "Now they do: " + VillagerAsks.forTestsNext(p));
+            takes(helper, p, Kind.PARCEL, "", next);
+            helper.assertTrue(p.getInventory().countItem(Items.PAPER) == 1, "A parcel to carry");
+            ItemStack parcel = p.getInventory().items.stream().filter(s -> s.is(Items.PAPER)).findFirst().orElseThrow().copy();
+            p.getInventory().clearContent();
+            p.getInventory().setItem(20, new ItemStack(Items.PAPER));
+            p.moveTo(next.getX() + 0.5, next.getY(), next.getZ() - 1.5);
+            helper.assertTrue(!rings(p, next) && VillagerAsks.doing(p).isPresent(), "Any other paper is no parcel");
+            p.getInventory().setItem(21, parcel);
+            helper.assertTrue(!rings(p, next) && VillagerAsks.doing(p).isEmpty() && p.getInventory().countItem(Items.PAPER) == 1, "There, and the other paper stays");
+            for (Villager v : there) stands(helper, v, p, Kind.PARCEL.gossip, "Who sent it hears");
+            List<Villager> far = level.getEntitiesOfClass(Villager.class, new AABB(next).inflate(8));
+            helper.assertTrue(far.size() == 3, "Three there: " + far.size());
+            for (Villager v : far) stands(helper, v, p, Kind.PARCEL.gossip, "And so do those it was for");
+            int got = emeralds(helper);
+            helper.assertTrue(got == Kind.PARCEL.emeralds, "For emeralds: " + got);
+            p.getInventory().clearContent();
+            at(helper, p, -6.5, 0.5);
+            takes(helper, p, Kind.PARCEL, "", next);
+            VillagerAsks.forTestsPass(p, 2 * VillagerNeeds.TIME);
+            step(p, 1);
+            helper.assertTrue(VillagerAsks.doing(p).isEmpty() && p.getInventory().countItem(Items.PAPER) == 0, "Too late, and the parcel goes back");
+            for (Villager v : there) stands(helper, v, p, Kind.PARCEL.gossip - VillagerNeeds.LATE, "For a little standing");
+            helper.assertFalse(VillagerAsks.forTestsOffers(p), "And it isn't asked again in these days");
+            far.forEach(Entity::discard);
+            BlockPos.betweenClosed(next.offset(-3, -1, -3), next.offset(3, 0, 3)).forEach(b -> level.setBlockAndUpdate(b, Blocks.AIR.defaultBlockState()));
+            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) level.setChunkForced(cx + x, cz + z, false);
+            helper.succeed();
+        });
+    }
+
+    /** The Wary ask nothing, nor do two alone, and their bell is a bell. So it is for whoever sneaks, and with the setting off for all. */
+    @GameTest(template = "floor", batch = "villagers_ask_never")
+    public static void onlyTheNeutralAskAndOnlyWithTheSetting(GameTestHelper helper) {
+        List<Villager> there = place(helper);
+        ServerPlayer p = asked(helper);
+        BlockPos bell = helper.absolutePos(BELL);
+        Ask watch = new Ask(Kind.WATCH, "");
+        helper.assertTrue(VillagerAsks.forTestsAsk(p, bell, watch, bell) && VillagerAsks.forTestsOffers(p), "The Neutral ask");
+        p.setShiftKeyDown(true);
+        helper.assertTrue(rings(helper, p) && rings(helper, p) && VillagerAsks.doing(p).isEmpty(), "Sneaking, it rings");
+        p.setShiftKeyDown(false);
+        wary(there.getFirst(), p);
+        helper.assertTrue(!VillagerAsks.forTestsOffers(p) && rings(helper, p) && rings(helper, p) && VillagerAsks.doing(p).isEmpty(), "The Wary never do");
+        there.getFirst().getGossips().remove(p.getUUID(), GossipType.MINOR_NEGATIVE);
+        helper.assertTrue(VillagerAsks.forTestsOffers(p), "Neutral again");
+        there.getFirst().getGossips().add(p.getUUID(), GossipType.MAJOR_NEGATIVE, 100);
+        helper.assertTrue(!VillagerAsks.forTestsOffers(p) && rings(helper, p), "Nor do the Hostile");
+        there.getFirst().getGossips().remove(p.getUUID(), GossipType.MAJOR_NEGATIVE);
+        takes(helper, p, Kind.FIND, "", helper.absolutePos(new BlockPos(15, 0, 0)));
+        at(helper, p, 13.5, 0.5);
+        step(p, 2);
+        var lost = VillagerAsks.forTestsThing(p).orElseThrow();
+        at(helper, p, -6.5, 0.5);
+        PrimordiaConfig.VILLAGERS_READ_BODIES.set(false);
+        try {
+            step(p, 1);
+            helper.assertTrue(VillagerAsks.doing(p).isEmpty() && lost.isRemoved(), "Off, what was asked is forgotten");
+            for (Villager v : there) stands(helper, v, p, 0, "At no cost");
+            VillagerPeople.forget(p);
+            helper.assertTrue(!VillagerAsks.forTestsOffers(p) && rings(helper, p) && VillagerAsks.doing(p).isEmpty(), "And nobody asks");
+        } finally {
+            PrimordiaConfig.VILLAGERS_READ_BODIES.set(true);
+        }
+        helper.assertTrue(VillagerAsks.forTestsOffers(p), "On, they do again");
+        there.getLast().discard();
+        helper.assertFalse(VillagerAsks.forTestsOffers(p), "Two are too few");
+        helper.succeed();
+    }
+
+    @AfterBatch(batch = "villagers_ask_never")
+    public static void theSettingIsOnOnceMore(ServerLevel level) { PrimordiaConfig.VILLAGERS_READ_BODIES.set(true); }
+
+    /** What a place asks goes by its days alone, lies where the land has it, and is no parcel while nobody else is known. */
+    @GameTest(template = "floor", batch = "villagers_ask_draw")
+    public static void whatTheyAskIsTheSameForEverybody(GameTestHelper helper) {
+        place(helper);
+        ServerPlayer p = asked(helper), other = asked(helper);
+        BlockPos bell = helper.absolutePos(BELL);
+        java.util.Set<Kind> seen = java.util.EnumSet.noneOf(Kind.class);
+        int quiet = 0;
+        for (long window = 1_000; window < 1_060; window++) {
+            var asks = VillagerAsks.forTestsDraw(p, window);
+            VillagerAsks.forTestsForgetPlaces(); // and a restart changes nothing
+            helper.assertTrue(asks.equals(VillagerAsks.forTestsDraw(other, window)), "The same ask: " + asks);
+            if (asks.isEmpty()) {
+                quiet++;
+                continue;
+            }
+            Kind k = asks.get().getKey().kind();
+            BlockPos at = asks.get().getValue();
+            double far = Math.hypot(at.getX() - bell.getX(), at.getZ() - bell.getZ());
+            int[] ring = k == Kind.WATCH ? new int[]{0, 0} : k == Kind.FIND ? CityNeeds.LOST : CityNeeds.FETCH;
+            helper.assertTrue(k != Kind.PARCEL && far >= ring[0] - 1 && far <= ring[1] + 1, asks + " lies " + far + " off");
+            seen.add(k);
+        }
+        helper.assertTrue(quiet > 0 && quiet < 30 && seen.contains(Kind.WATCH) && seen.contains(Kind.FIND), "Some days nothing, and on others a watch or somebody lost: " + quiet + ", " + seen);
+        helper.succeed();
+    }
+
+    /** Who fails them far away is thought less of once those who asked are there to hear of it. */
+    @GameTest(template = "floor", batch = "villagers_ask_word", timeoutTicks = 200)
+    public static void badWordWaitsForThem(GameTestHelper helper) {
+        List<Villager> there = place(helper);
+        ServerPlayer p = asked(helper);
+        takes(helper, p, Kind.FETCH, "deep|minecraft:kelp", helper.absolutePos(new BlockPos(10, 0, 0)));
+        there.forEach(Entity::discard);
+        VillagerAsks.forTestsPass(p, VillagerNeeds.TIME);
+        step(p, 1);
+        helper.assertTrue(VillagerAsks.doing(p).isEmpty(), "Too late");
+        List<Villager> back = List.of(villager(helper, -9.5, 2.5), villager(helper, -8.5, 3.5), villager(helper, -7.5, 2.5));
+        helper.startSequence()
+                .thenWaitUntil(() -> back.forEach(v -> stands(helper, v, p, -VillagerNeeds.LATE, "They hear of it")))
+                .thenExecuteAfter(40, () -> back.forEach(v -> stands(helper, v, p, -VillagerNeeds.LATE, "Once")))
+                .thenSucceed();
+    }
+
+    /** The Test menu's buttons bring villagers who ask for each thing, of whatever body. */
+    @GameTest(template = "floor", batch = "villagers_ask_menu")
+    public static void theTestMenuBringsEachAsk(GameTestHelper helper) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        place(helper).forEach(Entity::discard);
+        helper.setBlock(BELL, Blocks.AIR);
+        ServerPlayer p = TestPlayers.survival(helper);
+        at(helper, p, 1.5, 1.5);
+        var commands = helper.getLevel().getServer().getCommands().getDispatcher();
+        var op = p.createCommandSourceStack().withPermission(4).withSuppressedOutput();
+        commands.execute("primordia test try villagers", op); // a hunter's body, which they fear
+        Vec3 from = p.position();
+        for (Kind k : Kind.values()) {
+            commands.execute("primordia test villagers ask " + k.id(), op);
+            ServerLevel level = helper.getLevel();
+            BlockPos bell = level.getPoiManager().findClosest(t -> t.is(PoiTypes.MEETING), p.blockPosition(), 48, PoiManager.Occupancy.ANY).orElseThrow();
+            p.getInventory().clearContent();
+            p.moveTo(bell.getX() + 0.5, bell.getY(), bell.getZ() - 1.5);
+            helper.assertTrue(!rings(p, bell) && !rings(p, bell) && VillagerAsks.doing(p).filter(k::equals).isPresent(), "Heard and taken on: " + k);
+            p.moveTo(from.x, from.y, from.z);
+        }
+        commands.execute("primordia test villagers dusk", op);
+        helper.assertTrue(Math.floorMod(helper.getLevel().getDayTime(), 24_000L) == Villagers.DUSK - 400, "Nearly dusk");
+        helper.getLevel().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(240), m -> m.getTags().contains("primordia_test")).forEach(Entity::discard);
+        helper.succeed();
     }
 
     /** The Test menu's body is one villagers fear, and its button brings them. */

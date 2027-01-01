@@ -103,6 +103,23 @@ Minecraft's villagers fear a big meat-eater, and come round if you stand your gr
 - [ ] Press Allied.
   - **Should happen:** Within a second you learn the Grasping arms, if you lacked them.
 
+### What villagers ask
+
+Minecraft's villagers ask for what hands alone can't do. Their bell is where you hear it, take it on and bring it back.
+
+**Set it up:** Five villagers who are Neutral to you are 24 blocks ahead by their bell, and ask for a thing that lies 60 blocks past it.
+
+- [ ] Walk up to the villagers and right-click their bell with an empty hand.
+  - **Should happen:** You read that they have something to ask, then what, what it pays and by when. The bell doesn't ring. Sneaking, it does.
+- [ ] Right-click the bell again. Follow the goal on the screen, stand by the thing that glows, then use the bell again.
+  - **Should happen:** It fills in 24 seconds or less. At the bell a villager throws you 3 emeralds, and you get a step to the Grasping arms.
+- [ ] Press Find, take it on, find the lost villager and walk it home.
+  - **Should happen:** It walks after you. Within 10 blocks of the bell it is home, and stays there. You get 5 emeralds.
+- [ ] Press Parcel, take it on, and use the bell of the villagers 112 blocks past these.
+  - **Should happen:** You carry a parcel. The other bell takes it, and a villager there throws you 3 emeralds.
+- [ ] Press Watch, take it on, press Nearly dusk and stay until dawn.
+  - **Should happen:** You read that the watch begins. At dawn you get 4 emeralds. If a monster hurts a villager, it ends and they like you less.
+
 ## 0.50.0
 
 ### Every time

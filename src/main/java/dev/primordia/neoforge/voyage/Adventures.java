@@ -1307,6 +1307,13 @@ public final class Adventures {
         AdventureWays.step(p, body, says);
     }
 
+    /** The same towards one part, for who has a body of their own and lacks it. Returns whether there was a step to take. */
+    public static boolean stepTo(ServerPlayer p, String part, String says) {
+        if (!dev.primordia.neoforge.form.Forms.isEvolved(p) || dev.primordia.neoforge.data.Evolution.get(p).unlockedParts().contains(part)) return false;
+        AdventureWays.stepTo(p, part, says);
+        return true;
+    }
+
     /** What the ways into a ruin go by, of any body ({@link Way.Body}). */
     public static Way.Body body(LivingEntity e) {
         return AdventureWays.body(e);

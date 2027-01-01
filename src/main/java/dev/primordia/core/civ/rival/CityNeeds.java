@@ -120,7 +120,9 @@ public final class CityNeeds {
 
     /** Something of a body that makes an ask quicker. */
     public enum Suit {
-        LEGS, SWIM, GILLS, NIGHT_EYES, ECHO, GLOW, NOSE, EARS, HEAT, STRONG, CHARM, INTIMIDATE;
+        LEGS, SWIM, GILLS, NIGHT_EYES, ECHO, GLOW, NOSE, EARS, HEAT, STRONG, CHARM, INTIMIDATE,
+        /** These three only count for what villagers ask ({@link dev.primordia.core.people.VillagerNeeds}). */
+        DIG, SPRINT, WINGS;
 
         public String id() { return name().toLowerCase(Locale.ROOT); }
 
@@ -138,6 +140,9 @@ public final class CityNeeds {
                 case STRONG -> b.strong;
                 case CHARM -> b.charms;
                 case INTIMIDATE -> b.has(Abilities.INTIMIDATE);
+                case DIG -> b.has(Abilities.DIG);
+                case SPRINT -> b.has(Abilities.SPRINT);
+                case WINGS -> b.has(Abilities.GLIDE);
             };
         }
     }

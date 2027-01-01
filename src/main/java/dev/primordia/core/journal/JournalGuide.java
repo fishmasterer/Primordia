@@ -1329,7 +1329,12 @@ public final class JournalGuide {
                     "To settle it, right-click a calm golem with an empty hand. It shoves you 3 times. Lose no more than 4 blocks in all, and they think better of you. Walking back doesn't count. Hold [key:evade] to brace and halve a shove. Once a day.",
                     "Or bring their own food: bread in plains and savanna, beetroot in the desert, potatoes in cold land, carrots in swamp and jungle. Sneak and right-click one with it, up to 4 times a day for each villager.",
                     "Stay within 48 blocks of 3 villagers from dusk to dawn. If no monster kills one of them, they remember that night. Trading and time help too: a fright is forgotten in about 2 days.",
-                    "Villagers who are Allied with you show you what hands are for. Where at least 3 of them live, you learn the Grasping arms.")));
+                    "Villagers who are Allied with you show you what hands are for. Where at least 3 of them live, you learn the Grasping arms.")),
+            new Page("villager_asks", "What villagers ask", List.of(
+                    "Villagers ask for what hands alone can't do: a night's watch, a thing from deep water or a dark cave, a parcel for other villagers, or one of them to be found. At least 3 of them have to live round a bell, and be Neutral to you or better.",
+                    "Use their bell with an empty hand to hear what they ask, and again to take it on. Your goals show the way. Sneak to ring the bell as ever. They ask for one thing at a time, and for something new every other day.",
+                    "Any body can do any of it. Night eyes see who comes on a watch, gills and fins gather faster in the deep, fast legs and wings carry a parcel sooner, and a nose follows the scent of a lost villager.",
+                    "It pays emeralds and a better standing. The first time you do each kind, you learn a step to the Grasping arms. Fail or come late, and your standing drops a little.")));
 
     /**
      * The Guide's chapters (journal redesign), one per stage, one for the book itself, and two ahead of them for whoever
@@ -1385,7 +1390,7 @@ public final class JournalGuide {
                     new Group("body", "skills", "levels", "elements", "sea", "caves", "abilities", "style", "stealth"),
                     new Group("fight", "fighting", "made_weapons", "evade", "bosses", "downed", "apex", "monsters"),
                     new Group("home", "migration", "eggs", "hatchery", "egg_thieves", "remains", "body_work", "handy"),
-                    new Group("world", "home_finds", "low_finds", "free_peoples", "meeting_stones", "wild_events", "nether", "villagers")),
+                    new Group("world", "home_finds", "low_finds", "free_peoples", "meeting_stones", "wild_events", "nether", "villagers", "villager_asks")),
             new Chapter("tribe",
                     new Group("kin", "tribe", "kin", "jobs", "outfits"),
                     new Group("camp", "huts", "tribe_tools", "drum_posts", "drum_crews", "drum_ambush", "camp_rooms"),

@@ -109,6 +109,8 @@ public final class TestTools {
             new String[]{"test blocks", "dirt, logs, stone, iron ore and gold ore in front of you, to break with your body"},
             new String[]{"test monster <" + String.join("|", EarlyTests.MONSTERS) + ">", "one of Minecraft's monsters ahead of you, or three zombies"},
             new String[]{"test villagers [allied]", "villagers, their bell and an iron golem ahead of you, or the villagers near you Allied with you"},
+            new String[]{"test villagers ask <" + String.join("|", EarlyTests.VILLAGER_ASKS) + ">", "villagers who ask you for that"},
+            new String[]{"test villagers dusk", "twenty seconds before dusk"},
             new String[]{"test egg [lightning]", "the nearest egg is a third further along, or lightning strikes beside it"},
             new String[]{"test find <" + String.join("|", EarlyTests.FINDS) + ">", "a find on the sea floor or in the rock under you, or the cave apex's hall"},
             new String[]{"test event <" + String.join("|", EarlyTests.EVENTS) + ">", "one of the wild's events, if the land suits it"},
@@ -285,7 +287,9 @@ public final class TestTools {
                         .then(Commands.literal("lightning").executes(act((p, c) -> EarlyTests.egg(p, true)))))
                 .then(word("monster", s -> EarlyTests.MONSTERS, EarlyTests::monster))
                 .then(Commands.literal("villagers").executes(act((p, c) -> EarlyTests.villagers(p)))
-                        .then(Commands.literal("allied").executes(act((p, c) -> EarlyTests.villagersAllied(p)))))
+                        .then(Commands.literal("allied").executes(act((p, c) -> EarlyTests.villagersAllied(p))))
+                        .then(Commands.literal("dusk").executes(act((p, c) -> EarlyTests.villagersDusk(p))))
+                        .then(word("ask", s -> EarlyTests.VILLAGER_ASKS, EarlyTests::villagersAsk)))
                 .then(word("find", s -> EarlyTests.FINDS, EarlyTests::find))
                 .then(word("event", s -> EarlyTests.EVENTS, EarlyTests::event))
                 .then(word("go", s -> CivTests.PLACES, CivTests::go))

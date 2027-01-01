@@ -335,7 +335,7 @@ public final class PrimordiaConfig {
                 "Off: sea nobody has been to yet is made without them. Reefs that are there stay.").define("reefs", true);
         MONSTERS_READ_BODIES = b.comment("Minecraft's monsters read a player's creature body: small ones are noticed later, and a lone monster holds back from one too big for it.",
                 "Off: they treat every body as they treat a human.").define("monstersReadBodies", true);
-        VILLAGERS_READ_BODIES = b.comment("Minecraft's villagers read a player's creature body: they are wary of a big meat-eater, and come round by gifts of their food, nights watched over and standing your ground.",
+        VILLAGERS_READ_BODIES = b.comment("Minecraft's villagers read a player's creature body: they are wary of a big meat-eater, and come round by gifts of their food, nights watched over and standing your ground. They also ask for things at their bell.",
                 "Trading stays as it is for every body. Off: they treat every body as they treat a human.").define("villagersReadBodies", true);
         b.push("civ");
         CIV_AIR = b.comment("A town that holds " + dev.primordia.core.civ.vehicle.VehicleTuning.AIR_CITIES + " cities, its own counted, may build balloons and planes.",
