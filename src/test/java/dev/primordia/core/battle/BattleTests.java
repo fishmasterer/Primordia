@@ -44,6 +44,7 @@ public final class BattleTests {
         clueless();
         shots();
         works();
+        leaderFalls();
         List<Ground> grounds = List.of(Fights.place(FieldLand.MEADOW, 0.3, true, 0.3, 21), Fights.place(FieldLand.FOREST, 0.5, false, 0.8, 5),
                 Fights.place(FieldLand.SWAMP, 0.2, true, 0.4, 8), Fights.place(FieldLand.SNOW, 0.6, false, 0.2, 3)).parallelStream().map(p -> Ground.of(FieldPlan.of(p), FieldSize.LARGE)).toList();
         plans(grounds);
@@ -136,6 +137,25 @@ public final class BattleTests {
     }
 
     /** A battle is the same each time from the same start, so a fault in one can be looked at again. */
+    /** A lord or ruler who fights among their troops, and falls (docs/leaders.md, "On the field"). */
+    private static void leaderFalls() {
+        Battle b = new Battle(Ground.level(FieldSize.LARGE), FieldSize.LARGE, 1);
+        Army a = b.army(FieldSide.SOUTH, true, Plan.Nature.city(5)), d = b.army(FieldSide.NORTH, false, Plan.Nature.city(5));
+        Troop line = Troop.byId("maulers").orElseThrow();
+        Group own = b.group(a, line, 12, BattleSim.BODY, true), far = b.group(a, line, 12, BattleSim.BODY, true), foes = b.group(d, line, 12, BattleSim.BODY, true);
+        Fighter lord = b.hero(own, line, 5, BattleSim.BODY);
+        b.deploy();
+        b.fell(lord, true);
+        java.util.Map<Fighter, Double> was = new java.util.HashMap<>();
+        for (Group g : List.of(own, far, foes)) for (Fighter f : g.members()) was.put(f, f.nerve);
+        b.leaderFell(lord);
+        boolean all = true, heart = true;
+        for (Group g : List.of(own, far)) for (Fighter f : g.members()) if (f != lord) all &= f.nerve < was.get(f);
+        for (Fighter f : foes.members()) heart &= f.nerve >= was.get(f);
+        check("when a side's lord falls among them, all of theirs lose heart, far off too", all);
+        check("and nobody of the other side does", heart);
+    }
+
     private static void same() {
         String[] ends = new String[2];
         for (int i = 0; i < 2; i++) {

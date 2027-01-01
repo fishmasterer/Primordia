@@ -81,6 +81,14 @@ final class Fear {
         gain(f, by, n * (f.byShot ? t.shotGains() : t.fallGains()));
     }
 
+    /** The lord or ruler of a side fell among their troops: everyone of theirs loses what those beside a fall do, and the other side takes as much heart. */
+    void leaderFell(Fighter f) {
+        CourageTuning t = CourageTuning.now();
+        double n = matters(f.tier, f.group != null && f.group.riders(), true, false);
+        for (Group g : f.army.groups) for (Fighter o : List.copyOf(g.standing)) if (o != f && feels(o)) shake(o, n * t.fallLoses());
+        for (Group g : f.army.enemy.groups) for (Fighter o : List.copyOf(g.standing)) if (feels(o)) shake(o, -n * t.fallGains());
+    }
+
     /** Those close by, and when they are fewer than it touches, others of its group. */
     private void lose(Fighter f, double n) {
         double more = 1 + CourageTuning.now().gone() * f.army.gone();

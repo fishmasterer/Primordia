@@ -818,7 +818,19 @@ public final class LordMeetings {
             }
         }
         int colour = r.band() || c == null ? 0x3A3A3A : Civilizations.colour(server, c);
-        return units.isEmpty() ? Optional.empty() : Optional.of(new FieldForce(body, colour, r.lord() ? Plan.Nature.city(Math.min(5, c.level())) : Plan.Nature.RAIDERS, units, new Lord(r.id(), r.city(), body, colour, squads, of, had, new HashMap<>())));
+        // Each lord and ruler among them fights in person on a battlefield, among their own troops (docs/leaders.md, "On the field").
+        List<FieldForce.Lead> leads = new ArrayList<>();
+        for (Roamer o : with(server, r)) {
+            if (!o.lord() || Roamers.leaderless(server, o)) continue;
+            java.util.Set<UUID> own = new java.util.HashSet<>();
+            of.forEach((squad, whose) -> {
+                if (whose.equals(o.id())) own.add(squad);
+            });
+            Leaders.of(server, o.city()).filter(l -> !own.isEmpty())
+                    .ifPresent(l -> leads.add(new FieldForce.Lead(l.id(), o.city(), new net.minecraft.nbt.CompoundTag(), Math.min(5, dev.primordia.core.civ.roam.LeaderRules.rank(Roamers.rules(server, o.city())).tier()), own, o.city())));
+        }
+        return units.isEmpty() ? Optional.empty() : Optional.of(new FieldForce(body, colour, r.lord() ? Plan.Nature.city(Math.min(5, c.level())) : Plan.Nature.RAIDERS, units,
+                new Lord(r.id(), r.city(), body, colour, squads, of, had, new HashMap<>(), new java.util.HashSet<>(), new java.util.HashSet<>()), leads));
     }
 
     /**
@@ -827,8 +839,28 @@ public final class LordMeetings {
      * @param of  whose each squad is
      * @param had how many each party was when the fight began, the one spoken to first
      * @param dead how many of each squad were killed so far; whoever was only hurt may be a captive by the end
+     * @param there the cities whose lord or ruler stood on the field in person, and {@code down} those of them who went down there
      */
-    private record Lord(UUID party, UUID city, Genome body, int colour, Map<UUID, Squad> squads, Map<UUID, UUID> of, Map<UUID, Integer> had, Map<UUID, Integer> dead) implements FieldLedger {
+    private record Lord(UUID party, UUID city, Genome body, int colour, Map<UUID, Squad> squads, Map<UUID, UUID> of, Map<UUID, Integer> had, Map<UUID, Integer> dead, java.util.Set<UUID> there, java.util.Set<UUID> down) implements FieldLedger {
+        @Override
+        public void dress(MinecraftServer server, FieldForce.Lead lead, CreatureEntity c) {
+            if (lead.leads() == null) return;
+            Roamers.dress(server, lead.leads(), c);
+            c.setCustomName(Roamers.leader(server, lead.leads()));
+            there.add(lead.leads());
+        }
+
+        @Override
+        public void leaderFell(MinecraftServer server, FieldForce.Lead lead) {
+            if (lead.leads() != null) down.add(lead.leads());
+        }
+
+        /** Whether a party's leader was seen to go down or not to; null where they had no body, so that it is left to chance as ever. */
+        @javax.annotation.Nullable
+        private Boolean seen(Roamer r) {
+            return there.contains(r.city()) ? down.contains(r.city()) : null;
+        }
+
         @Override
         public Optional<CreatureEntity> made(ServerLevel level, FieldForce.Unit unit) {
             Squad s = squads.get(unit.squad());
@@ -928,13 +960,17 @@ public final class LordMeetings {
                 }
                 if (t != null) RealmWars.count(server, r.city(), t.id(), Math.max(0, e.getValue() - r.roster().size()), 0, 0);
                 if (how != Armies.Outcome.LOST) {
+                    // One who went down and was not beaten stays with their party, unless they die of it.
+                    Component lord = Roamers.who(server, r);
+                    if (Boolean.TRUE.equals(seen(r)) && Leaders.wentDown(server, r, false, Component.literal(t == null ? "" : t.name()), server.overworld().getRandom()::nextDouble) == Leaders.Fate.FELL && p != null)
+                        Notify.news(p, Notify.Tone.NEWS, "civ.lord_talk.beaten.fell", lord);
                     Roamers.hold(r.id(), 0);
                     continue;
                 }
                 Component who = Roamers.who(server, r);
                 lords.add(r);
                 gone.put(r.id(), squads.values().stream().filter(s -> r.id().equals(of.get(s.id())) && dead.containsKey(s.id())).map(s -> s.withHurt(List.of()).withSize(dead.get(s.id()))).toList());
-                Leaders.Fate fate = Roamers.beaten(server, r.id(), e.getValue(), Component.literal(t == null ? "" : t.name()));
+                Leaders.Fate fate = Roamers.beaten(server, r.id(), e.getValue(), Component.literal(t == null ? "" : t.name()), seen(r));
                 if (fate == Leaders.Fate.DOWN && t != null) dev.primordia.neoforge.civ.war.LordCaptives.take(server, r.city(), t); // one who went down and lives is the town's captive
                 if (p != null && !(fate == Leaders.Fate.DOWN && t != null)) Notify.news(p, Notify.Tone.NEWS, "civ.lord_talk.beaten." + (fate == Leaders.Fate.FELL ? "fell" : fate == Leaders.Fate.DOWN ? "down" : Roamers.get(server, r.id()).isPresent() ? "home" : "broken"), who);
             }

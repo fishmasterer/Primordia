@@ -692,6 +692,49 @@ public final class GarrisonGameTests {
                 }).thenSucceed();
     }
 
+    /** A lord fights on a battlefield in person, under their own name. One who goes down there and is beaten hides, or is dead with an heir in their place. */
+    @GameTest(template = "floor", batch = "lord_in_person", timeoutTicks = 60000)
+    public static void aLordFightsInPerson(GameTestHelper helper) {
+        Place at = place(helper, "Crownwall", 0, 0);
+        var city = foeholm(helper, at, 12, 4);
+        var server = at.p.server;
+        var made = dev.primordia.neoforge.civ.war.Roamers.forTestsLord(server, city.id(), at.p.getX() + 6, at.p.getZ());
+        var lord = made.with(new Roster(List.of(made.roster().stacks().getFirst().withSize(2))));
+        dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, lord);
+        dev.primordia.neoforge.civ.war.RealmWars.forTestsWar(server, city.id(), at.town.id());
+        var leader = dev.primordia.neoforge.civ.war.Leaders.of(server, city.id()).orElseThrow();
+        FieldForce own = FieldForce.of(at.p, Presets.ALL.get("starter").apply(UUID.randomUUID()), 0x3F6FD8).orElseThrow();
+        FieldForce foes = dev.primordia.neoforge.civ.field.LordMeetings.forTestsFoes(server, lord.id()).orElseThrow();
+        helper.assertTrue(foes.heroes().size() == 1 && city.id().equals(foes.heroes().getFirst().leads()) && foes.count() == 2, "The lord comes with his two, and is none of their number");
+        helper.assertTrue(Fields.fight(at.p, dev.primordia.core.field.FieldLand.SNOW, own, foes) == Fields.Answer.COMING, "They may go");
+        Runnable over = () -> {
+            dev.primordia.neoforge.civ.war.Roamers.forTestsForget(server, java.util.Set.of(city.id(), at.town.id()));
+            unmeet(helper, at);
+        };
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(at.p.level() instanceof FieldLevel, "Brought there")).thenExecuteAfter(40, () -> {
+            try {
+                int named = 0, all = 0;
+                for (var e : ((FieldLevel) at.p.level()).getAllEntities()) if (e instanceof CreatureEntity c && Armies.madeHere(c)) {
+                    if (c.isCustomNameVisible() && c.getName().getString().contains(leader.name())) named++;
+                    all++;
+                }
+                helper.assertTrue(named == 1 && all == own.count() + 3, "He stands there himself beside his two, under his name: " + named + " of " + all + ", with " + own.count());
+                Fields.soundHorn(at.p);
+            } catch (RuntimeException e) {
+                over.run();
+                throw e;
+            }
+        }).thenWaitUntil(() -> helper.assertTrue(Fields.decided(at.p) && Fields.leave(at.p), "It ends")).thenExecute(() -> {
+            try {
+                boolean heir = dev.primordia.neoforge.civ.war.Leaders.of(server, city.id()).map(l -> !l.id().equals(leader.id())).orElse(false);
+                // Begun without the talk on the road, it is nobody's fight to take a captive from: one who went down and lives hides.
+                helper.assertTrue(heir || dev.primordia.neoforge.civ.war.Leaders.hiding(server, city.id()), "Twelve beat three, and he went down with them: in hiding, or dead");
+            } finally {
+                over.run();
+            }
+        }).thenSucceed();
+    }
+
     /** A party of so many of a town at its Hall, its leader beside it, and a rival city's army {@code far} off on its way to that town. */
     static UUID meet(GameTestHelper helper, Place at, int own, int citizens, int far) {
         var city = foeholm(helper, at, own, citizens);

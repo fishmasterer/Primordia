@@ -160,6 +160,9 @@ final class FieldBattle {
     private final Set<Army> led = new HashSet<>();
 
     /** One of a unit, or with {@code hero} somebody with a name who fights among it. */
+    /** The cloth and banner of a hero, whatever their town's colour: gold, so that they are found among its troops. */
+    static final int NAMED = 0xFFC83C;
+
     private record Soldier(FieldForce.Unit unit, @Nullable FieldForce.Lead hero) {
         Soldier(FieldForce.Unit unit) {
             this(unit, null);
@@ -278,12 +281,15 @@ final class FieldBattle {
 
     private CreatureEntity create(Army army, Soldier s) {
         FieldForce force = forces.get(army);
-        CreatureEntity known = s.hero() != null ? HeroFights.copy(level, owners.get(army).id(), s.hero()).orElse(null) : force.made(level, s.unit()).orElse(null);
-        if (known != null) return known;
-        CreatureEntity c = Primordia.CREATURE.get().create(level);
-        c.setGroupOwner(owners.get(army));
-        c.setGenome(force.body());
-        Armies.ownHealth(c);
+        boolean leads = s.hero() != null && s.hero().leads() != null; // a lord or ruler: one of their own people, in their own cloak
+        CreatureEntity c = s.hero() != null && !leads ? HeroFights.copy(level, owners.get(army).id(), s.hero()).orElse(null) : force.made(level, s.unit()).orElse(null);
+        if (c == null) {
+            c = Primordia.CREATURE.get().create(level);
+            c.setGroupOwner(owners.get(army));
+            c.setGenome(force.body());
+            Armies.ownHealth(c);
+        }
+        if (leads) force.dress(level.getServer(), s.hero(), c);
         return c;
     }
 
@@ -302,7 +308,9 @@ final class FieldBattle {
         Soldier s = soldiers.get(f);
         CreatureEntity c = create(f.army, s);
         Group g = f.group();
-        c.setSquadMarks(SquadMarks.of(forces.get(f.army).colour(), g.members().getFirst() == f || s.hero() != null, s.unit().troop()));
+        boolean hero = s.hero() != null && s.hero().leads() == null;
+        c.setSquadMarks(SquadMarks.of(hero ? NAMED : forces.get(f.army).colour(), g.members().getFirst() == f || s.hero() != null, s.unit().troop()));
+        if (s.hero() != null && c.hasCustomName()) c.setCustomNameVisible(true); // whoever has a name is found by it
         var health = c.getAttribute(Attributes.MAX_HEALTH);
         health.setBaseValue(health.getBaseValue() * f.whole / health.getValue());
         c.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(0.8); // or a line would be pushed apart by the first blows
@@ -1134,7 +1142,10 @@ final class FieldBattle {
             Net.send(p, new FieldFeedPayload(Optional.ofNullable(by).filter(x -> x.group() != null).map(x -> who(x, l)), who(f, l)));
         if (by != null && by.army != f.army) teach(by, f, 0, true);
         Soldier s = soldiers.get(f);
-        if (s != null && s.hero() != null) HeroFights.fell(level.getServer(), s.hero().id());
+        if (s != null && s.hero() != null && s.hero().leads() != null) {
+            battle.leaderFell(f);
+            forces.get(f.army).leaderFell(level.getServer(), s.hero());
+        } else if (s != null && s.hero() != null) HeroFights.fell(level.getServer(), s.hero().id());
         else if (s != null) forces.get(f.army).fell(level.getServer(), s.unit(), !lives);
     }
 

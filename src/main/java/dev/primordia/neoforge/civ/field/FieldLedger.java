@@ -42,6 +42,12 @@ public interface FieldLedger {
         return 0;
     }
 
+    /** A lord or ruler who leads this side stands on the field in person: the body made for them takes their look, strength and name. */
+    default void dress(MinecraftServer server, FieldForce.Lead lead, CreatureEntity body) {}
+
+    /** That one went down there, so nothing is left to chance when the fight is over ({@link #fought}). */
+    default void leaderFell(MinecraftServer server, FieldForce.Lead lead) {}
+
     /** One of a unit has fallen: gone for good, or hurt. */
     void fell(MinecraftServer server, FieldForce.Unit unit, boolean killed);
 

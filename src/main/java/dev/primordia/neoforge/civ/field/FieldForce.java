@@ -34,8 +34,13 @@ public record FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit>
      * @param as   their creature as it is saved, of which a copy goes to the battle
      * @param tier how good a fighter they are, as a troop of that tier
      * @param with the stacks they may be among
+     * @param leads the rival city whose lord or ruler this is, who fights as one of their own people in their own cloak; null for a hero
      */
-    public record Lead(UUID id, UUID owner, net.minecraft.nbt.CompoundTag as, int tier, java.util.Set<UUID> with) {}
+    public record Lead(UUID id, UUID owner, net.minecraft.nbt.CompoundTag as, int tier, java.util.Set<UUID> with, @Nullable UUID leads) {
+        public Lead(UUID id, UUID owner, net.minecraft.nbt.CompoundTag as, int tier, java.util.Set<UUID> with) {
+            this(id, owner, as, tier, with, null);
+        }
+    }
 
     public FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit> units, @Nullable FieldLedger ledger) {
         this(body, colour, nature, units, ledger, List.of());
@@ -157,6 +162,16 @@ public record FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit>
     /** Whether somebody tends the fallen of a unit: whoever came with it. */
     boolean healer(MinecraftServer server, Unit unit) {
         return own(unit).map(o -> o.healer(server)).orElseGet(() -> healer(server));
+    }
+
+    /** Whoever leads them in person takes their own look. */
+    void dress(MinecraftServer server, Lead lead, CreatureEntity body) {
+        if (ledger != null) ledger.dress(server, lead, body);
+    }
+
+    /** Whoever leads them in person is down. */
+    void leaderFell(MinecraftServer server, Lead lead) {
+        if (ledger != null) ledger.leaderFell(server, lead);
     }
 
     /** One of them has fallen. Only an army remembers. */

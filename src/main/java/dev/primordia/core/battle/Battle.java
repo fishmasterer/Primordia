@@ -503,6 +503,15 @@ public final class Battle {
         ran(g);
     }
 
+    /**
+     * One who fell was the lord or ruler of their side, fighting among a group ({@link #hero}): all of theirs who still stand see it, not
+     * only those close by. After {@link #fell}.
+     */
+    public void leaderFell(Fighter f) {
+        note(f.army, "leader", "Leader down");
+        fear.leaderFell(f);
+    }
+
     /** One fewer of a group holds: it is running once most of those who are left have run, and so is an army. */
     void ran(Group g) {
         if (!g.broken && most(g.all, 0)) {

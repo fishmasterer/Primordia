@@ -2107,7 +2107,7 @@ public final class Roamers {
                 : Notify.text("civ.roam.lord", Leaders.name(server, city), c.map(x -> Clans.of(server, x)).orElse("?"));
     }
 
-    private static boolean rules(MinecraftServer server, UUID city) {
+    public static boolean rules(MinecraftServer server, UUID city) {
         return Civilizations.isSeat(server, city) && realm(server, city).size() > 1;
     }
 
@@ -2508,13 +2508,18 @@ public final class Roamers {
      * A party that is broken, or whose leader went down, is off the roads; any other makes for home.
      */
     public static Leaders.Fate beaten(MinecraftServer server, UUID id, int had, Component by) {
+        return beaten(server, id, had, by, null);
+    }
+
+    /** The same, and with {@code down} not null their leader fought in person and was seen to go down, or not to: then that is not left to chance. */
+    public static Leaders.Fate beaten(MinecraftServer server, UUID id, int had, Component by, @javax.annotation.Nullable Boolean down) {
         Roamer r = get(server, id).filter(Roamer::lord).orElse(null);
         if (r == null) return Leaders.Fate.UNHURT;
         MET.get().remove(id);
         var luck = server.overworld().getRandom();
         int left = r.roster().size();
         boolean broken = left < RoamRules.BROKEN;
-        Leaders.Fate fate = Leaders.fought(server, r, true, had, left, broken, by, luck::nextDouble);
+        Leaders.Fate fate = down == null ? Leaders.fought(server, r, true, had, left, broken, by, luck::nextDouble) : down ? Leaders.wentDown(server, r, true, by, luck::nextDouble) : Leaders.Fate.UNHURT;
         if (broken || fate != Leaders.Fate.UNHURT) change(server, k -> {
             Map<UUID, Long> rested = new HashMap<>(k.rested());
             rested.put(r.city(), k.day());
