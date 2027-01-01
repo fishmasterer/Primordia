@@ -144,7 +144,7 @@ final class DeepMoves {
             ApexPowers.show(level, ApexFx.WAVE, Dye.WATER, p.position(), half + 0.5, r, 8, 0, 0, 1.4);
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(r, 2, r), e -> ApexPowers.foe(p, e, true))) {
                 Vec3 way = e.position().subtract(p.position()).multiply(1, 0, 1);
-                if (way.length() - e.getBbWidth() / 2 > r || !p.hasLineOfSight(e) || !FightingMoves.strikes(p, e, ApexMove.WAVE_DAMAGE)) continue;
+                if (way.length() - e.getBbWidth() / 2 > r || !p.hasLineOfSight(e) || !FightingMoves.strikes(p, e, ApexMove.WAVE_DAMAGE, ApexMove.WAVE_TIMES)) continue;
                 way = way.lengthSqr() < 1e-4 ? Vec3.directionFromRotation(0, p.getYRot()) : way.normalize();
                 ApexPowers.carry(e, way.scale(ApexMove.WAVE_BACK), 10);
                 ApexPowers.down(e, ApexMove.WAVE_DOWN);
@@ -188,7 +188,7 @@ final class DeepMoves {
             held.sort(Comparator.comparingDouble(e -> e.distanceToSqr(at)));
             for (LivingEntity e : held.subList(0, Math.min(held.size(), ApexMove.HANDS_MOST))) {
                 ApexPowers.show(level, ApexFx.HAND, Dye.SOUL, e.position(), Math.max(0.8, e.getBbWidth() * 0.8));
-                if (FightingMoves.strikes(p, e, ApexMove.HANDS_DAMAGE)) ApexPowers.down(e, ApexMove.HANDS_HOLD);
+                if (FightingMoves.strikes(p, e, ApexMove.HANDS_DAMAGE, ApexMove.HANDS_TIMES)) ApexPowers.down(e, ApexMove.HANDS_HOLD);
             }
             return false;
         }

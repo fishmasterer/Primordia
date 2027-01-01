@@ -7,9 +7,12 @@ https://claude.ai/artifact/5P7fUdDnUVUPNfJ9uXzZAA. All thirteen teach theirs, an
 - **Which.** Worked out from `Hunts.befriended` and `Hunts.defeated`; only the ready one, the end of the shared rest and "was told" are saved (`Hunts.move`).
   A land that is only `dealt` (an old save) is asked about once on the Trophies page, and the player is told so once a visit.
 - **Numbers and pure rules**: `core/tribe/ApexMove`. **Who may, and what all moves share**: `neoforge/apexmove/ApexPowers`. **What each does**: `HelpfulMoves`, `FightingMoves`, `HomeMoves`, `FarMoves`, `Clamped`, `DeepMoves`, and `client/ClickSight` for what Click shows.
+- **How hard.** A fighting move is worth so many of its player's own plain blows, weapon and all (`ApexMove.*_TIMES`: 2 for Bone Hands up to 8 for Sting, 10 on the great),
+  and never less than its fixed number. Whoever lands one feels it: their screen kicks and dust bursts from whoever it struck (`ApexPowers.land`).
+- **Rest.** One rest for all of a player's moves: 60 seconds after a helpful one, 45 after a fighting one, and 90 after a fighting one in an apex's arena.
 - **No stacking.** Nobody a move held, pulled, threw or knocked down can be again for 10 seconds, whoever does it, and a Pit Snare and a move don't add up.
 - **Whom.** The wild, monsters, rivals and raiders. Never a player or anything that belongs to one: no two tribes can declare a fight on each other yet.
-- **Against an apex** the moves are weaker, so that they decide no fight: it is never moved or knocked down, takes half of a wide blow, its stagger bar fills by a
+- **Against an apex** the moves are weaker, so that they decide no fight: it takes only a move's fixed number, is never moved or knocked down, takes half of a wide blow, its stagger bar fills by a
   tenth and not a quarter, Roll softens none of its blows and Shell lets 35% through.
 - **Blocks.** Ram, Slates, Mow and Fell break only what the player could break there by hand. Fighting moves change no block. Snow and vines go only where the player could build, into air, and are gone after a while
   (their blocks see to that themselves, after a restart too). Ram, Anchor, Clamp, Snow Ramp, Vine and Bubble don't work in arenas, battlefields or ship rooms.

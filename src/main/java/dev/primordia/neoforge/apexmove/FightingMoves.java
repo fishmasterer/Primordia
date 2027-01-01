@@ -86,7 +86,7 @@ final class FightingMoves {
             if (age % 2 == 1) ApexFxPayload.showHeld(level, ApexFx.TONGUE, Dye.MUD, p.getId(), e.getId(), mouth(p), e.getX() - p.getX(), e.getY(0.5) - p.getEyeY(), e.getZ() - p.getZ(), 1);
             if (age < 3) return true;
             if (age == 3) {
-                if (!ApexPowers.hit(p, e, ApexMove.LASH_DAMAGE)) return false; // somebody's land keeps it
+                if (!ApexPowers.land(p, e, ApexPowers.blow(p, e, ApexMove.LASH_DAMAGE, ApexMove.LASH_TIMES))) return false; // somebody's land keeps it
                 if (!e.isAlive() || ApexPowers.rooted(e) || !ApexPowers.control(e)) return false;
                 boolean great = ApexPowers.great(e);
                 Vec3 look = p.getLookAngle().multiply(1, 0, 1), way = look.lengthSqr() < 1e-4 ? Vec3.directionFromRotation(0, p.getYRot()) : look.normalize();
@@ -105,9 +105,10 @@ final class FightingMoves {
     }
 
     /** Hits those in a wide blow: true if this one may be thrown or knocked down by it. */
-    static boolean strikes(ServerPlayer p, LivingEntity e, float damage) {
+    static boolean strikes(ServerPlayer p, LivingEntity e, float least, double times) {
         boolean great = ApexPowers.great(e);
-        if (!ApexPowers.hit(p, e, great ? damage * ApexMove.GREAT_TAKES : damage) || !e.isAlive()) return false;
+        float damage = ApexPowers.blow(p, e, least, times);
+        if (!ApexPowers.land(p, e, great ? damage * ApexMove.GREAT_TAKES : damage) || !e.isAlive()) return false;
         if (great) ApexPowers.shake(e);
         return !great && ApexPowers.control(e);
     }
@@ -157,7 +158,7 @@ final class FightingMoves {
                 double dx = e.getX() - from.x, dz = e.getZ() - from.z;
                 if (Math.abs(e.getY() - floor[i]) > 2.2 || !ApexMove.ripped(yaw, dx, dz, e.getBbWidth() / 2, i - 1, i)) continue;
                 hit.add(e.getUUID());
-                if (!strikes(p, e, ApexMove.FURROW_DAMAGE)) continue;
+                if (!strikes(p, e, ApexMove.FURROW_DAMAGE, ApexMove.FURROW_TIMES)) continue;
                 double a = Math.toRadians(yaw), side = ApexMove.aside(yaw, dx, dz) * ApexMove.FURROW_THROW;
                 ApexPowers.down(e, 16);
                 ApexPowers.carry(e, new Vec3(Math.cos(a) * side, 0.8, Math.sin(a) * side), 8);
@@ -189,7 +190,7 @@ final class FightingMoves {
             if (age % 2 == 1) ApexFxPayload.show(level, ApexFx.BALL, Dye.DUST, p.getId(), p.position(), yaw, Math.clamp(p.getBbHeight(), 0.8, 2.4), speed);
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(0.7, 0.3, 0.7), e -> !hit.contains(e.getUUID()) && ApexPowers.foe(p, e, true))) {
                 hit.add(e.getUUID());
-                boolean falls = strikes(p, e, ApexMove.ROLL_DAMAGE);
+                boolean falls = strikes(p, e, ApexMove.ROLL_DAMAGE, ApexMove.ROLL_TIMES);
                 ApexPowers.cry(p, PrimordiaSounds.CHARGE_HIT.get(), 1, 1);
                 if (falls) ApexPowers.down(e, ApexMove.ROLL_DOWN);
             }
@@ -231,7 +232,7 @@ final class FightingMoves {
             ApexPowers.cry(p, PrimordiaSounds.APEX_WRECK_SHELL.get(), 1.6f, 1);
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(far, 2, far), e -> ApexPowers.foe(p, e, true))) {
                 Vec3 away = e.position().subtract(p.position()).multiply(1, 0, 1);
-                if (away.length() - half - e.getBbWidth() / 2 > far || !p.hasLineOfSight(e) || !strikes(p, e, ApexMove.SHELL_DAMAGE)) continue;
+                if (away.length() - half - e.getBbWidth() / 2 > far || !p.hasLineOfSight(e) || !strikes(p, e, ApexMove.SHELL_DAMAGE, ApexMove.SHELL_TIMES)) continue;
                 away = away.lengthSqr() < 1e-4 ? Vec3.directionFromRotation(0, p.getYRot()) : away.normalize();
                 ApexPowers.down(e, 14);
                 ApexPowers.carry(e, away.scale(ApexMove.SHELL_THROW).add(0, 0.6, 0), 8);
