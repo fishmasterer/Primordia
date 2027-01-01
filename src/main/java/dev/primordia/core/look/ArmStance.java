@@ -1,6 +1,7 @@
 package dev.primordia.core.look;
 
 import dev.primordia.core.anim.BodyMesher;
+import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.anim.FightPose;
 import dev.primordia.core.anim.Vec3;
 
@@ -8,8 +9,8 @@ import java.util.Map;
 
 /**
  * How each kind of arm is carried while its hands are free, on top of the swing every arm shares ({@link BodyMesher#armJoints}): a crab's claw
- * low at its side, a sickle folded. Each has a pose for every day and one for when the creature is roused, and it goes from one to the other. An arm unfolds out of its stance into a blow, and one with something in its hand
- * has none, so whatever is held stays where {@link BodyMesher#holdPoint} puts it. Angles are in degrees. No game classes.
+ * low at its side, a sickle folded. Each has a pose for every day and one for when the creature is roused, and it goes from one to the other.
+ * An arm unfolds out of its stance into a blow, and one with something in its hand has none, so whatever is held stays where {@link BodyMesher#holdPoint} puts it. Angles are in degrees. No game classes.
  *
  * @param shoulder how much further forward the upper arm is
  * @param elbow    how much further the forearm is folded up
@@ -53,13 +54,13 @@ public record ArmStance(double shoulder, double elbow, double wide, double in, d
     private static double mix(double a, double b, double k) { return a + (b - a) * k; }
 
     /** The joints of an arm as it is carried in this motion, from how it hangs. {@link Grasp} finds what is in the hand by the same. */
-    static Held carried(String partId, BodyMesher.ArmJoints j, Vec3 radial, double bend, dev.primordia.core.anim.CreatureRig.Motion motion, double attack, int side) {
+    static Held carried(String partId, BodyMesher.ArmJoints j, Vec3 radial, double bend, CreatureRig.Motion motion, double attack, int side) {
         FightPose f = motion == null ? FightPose.NONE : motion.life().fight();
         return of(partId, Math.max(f.get(FightPose.Ch.ROUSED), f.get(FightPose.Ch.ON))).at(j, radial, bend, shown(attack, f, busy(motion, side)));
     }
 
     /** How far an arm has something to do: what it holds, or a job that says where it goes. 0 to 1. */
-    static double busy(dev.primordia.core.anim.CreatureRig.Motion motion, int side) {
+    static double busy(CreatureRig.Motion motion, int side) {
         if (motion == null) return 0;
         FightPose f = motion.life().fight();
         return Math.max(0, Math.min(1, Math.max(f.get(FightPose.Ch.OWN), f.get(side == 0 ? FightPose.Ch.GRIP : FightPose.Ch.GRIP_LEFT))));
