@@ -99,6 +99,17 @@ public final class Crowns {
         return !kind.isEmpty() && KingsData.get(p.server).add(p.getUUID(), new Crown.King(p.getGameProfile().getName(), kind, WorldClock.day(p.server)));
     }
 
+    /** The Test menu's: this crown whatever they have done, or none with {@code NONE}. Only they are told. */
+    public static void testCrown(ServerPlayer p, dev.primordia.core.progress.StageGoals.Style kind) {
+        boolean none = kind == dev.primordia.core.progress.StageGoals.Style.NONE;
+        EvolutionData d = Evolution.get(p);
+        Evolution.set(p, d.withGoals(d.goals().withHunts(d.goals().hunts().withCrown(none ? "" : kind.name()))));
+        KingsData.get(p.server).remove(p.getUUID()); // and on again with the crown they have now
+        enroll(p);
+        named(p);
+        send(p);
+    }
+
     // ---- the title -----------------------------------------------------------------------------------------------
 
     public static void register() {

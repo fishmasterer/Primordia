@@ -2,11 +2,14 @@ package dev.primordia.neoforge.debug;
 
 import dev.primordia.core.debug.TestGuides;
 import dev.primordia.core.stage.Stage;
+import dev.primordia.core.tribe.ApexMove;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.apexmove.ApexPowers;
 import dev.primordia.neoforge.civ.Towns;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.network.TestMenuPayload;
+import dev.primordia.neoforge.progress.Crowns;
 import dev.primordia.neoforge.stage.Stages;
 import dev.primordia.neoforge.test.TestPlayers;
 import dev.primordia.neoforge.test.TribeGameTests;
@@ -64,6 +67,36 @@ public final class TestToolsGameTests {
         var sent = TestMenu.payload(p, false);
         TestMenuPayload.STREAM_CODEC.encode(buf, sent);
         helper.assertTrue(TestMenuPayload.STREAM_CODEC.decode(buf).equals(sent), "The menu arrives whole");
+        helper.succeed();
+    }
+
+    /** The crown and each apex's moves come and go by themselves, and an apex never gives both of its moves. */
+    @GameTest(template = "floor", batch = "test_tools")
+    public static void crownAndApexMovesWithoutAFight(GameTestHelper helper) {
+        ServerPlayer p = player(helper);
+        TestPlayers.ready(p);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        for (ApexMove m : ApexMove.values()) {
+            ok(helper, ApexTests.moves(p, m.id()));
+            helper.assertTrue(ApexPowers.earned(p).contains(m) && ApexPowers.ready(p) == m, m + " is theirs and ready");
+            helper.assertFalse(ApexPowers.earned(p).contains(ApexMove.of(m.land, !m.helpful)), m + " is instead of the other of its apex");
+        }
+        helper.assertTrue(ApexPowers.earned(p).size() == 13 && !ApexPowers.unlocked(p), "One of each apex, and they wait for a tribe or the crown");
+        ApexTests.moves(p, "sting");
+        helper.assertFalse(ApexPowers.earned(p).contains(ApexMove.STING), "Again takes it away");
+        ok(helper, ApexTests.king(p, "friend"));
+        helper.assertTrue(Crowns.isKing(p) && ApexPowers.unlocked(p), "A king, whose moves work");
+        helper.assertTrue(ApexPowers.earned(p).contains(ApexMove.CLAMP) && ApexPowers.earned(p).contains(ApexMove.BONE_HANDS), "The open land is befriended, the others are as they were");
+        helper.assertTrue(Crowns.page(p).done() == 12 && ApexTests.wears(p, "friend") && Crowns.page(p).roll().stream().anyMatch(k -> k.route().equals("KINDRED")), "The Journal says so");
+        ok(helper, ApexTests.moves(p, "friend"));
+        helper.assertTrue(ApexPowers.earned(p).size() == 13 && ApexPowers.earned(p).stream().allMatch(m -> m.helpful), "All befriended");
+        ok(helper, ApexTests.moves(p, "beaten"));
+        helper.assertTrue(ApexPowers.earned(p).size() == 13 && ApexPowers.earned(p).stream().noneMatch(m -> m.helpful), "All defeated");
+        ok(helper, ApexTests.king(p, "off"));
+        helper.assertTrue(!Crowns.isKing(p) && ApexPowers.earned(p).size() == 13, "No king, and the moves stay");
+        ok(helper, ApexTests.moves(p, "none"));
+        helper.assertTrue(ApexPowers.earned(p).isEmpty() && Crowns.page(p).isEmpty(), "As if they had met no apex");
+        helper.assertTrue(ApexTests.moves(p, "nobody").startsWith(SpaceTests.NO) && ApexTests.king(p, "nobody").startsWith(SpaceTests.NO), "Unknown words are refused");
         helper.succeed();
     }
 
