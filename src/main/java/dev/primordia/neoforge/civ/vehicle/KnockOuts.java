@@ -76,7 +76,10 @@ public final class KnockOuts {
         if (onOwnLand(level, v)) AT_HOME.get().add(v.getUUID());
         v.setHealth(1);
         dev.primordia.neoforge.civ.war.Machines.thrown(level, v);
-        if (!v.aloft()) v.ejectPassengers(); // from the air they ride it down
+        if (!v.aloft()) { // from the air they ride it down
+            Riders.escape(level, v);
+            v.ejectPassengers();
+        }
         v.setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE, null);
         v.setDeltaMovement(Vec3.ZERO);
         v.setKnockedOut(true);

@@ -3,6 +3,7 @@ package dev.primordia.neoforge.client.editor;
 import dev.primordia.neoforge.client.ui.Hide;
 import dev.primordia.core.editor.BodyReading;
 import dev.primordia.core.progress.Diet;
+import dev.primordia.core.work.BodyWork.Kind;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -38,15 +39,18 @@ final class Plays {
             g.drawString(font, Tidepool.fit(font, after + (was.isEmpty() ? "" : Tidepool.tr("editor.plays.was", was)), w - x), x, y, Hide.DIM, false);
         }
 
+        /** Whether the icon stands for it, since it has no number or its words say it. */
+        private boolean inWords() { return number.isEmpty() || label.contains(number) || Character.isLetter(number.charAt(0)); }
+
         /** The number big, its few words beside it: the numbers stand in a column {@code column} wide. */
         void drawBig(GuiGraphics g, Font font, int x, int y, int w, int column) {
-            if (number.isEmpty() || label.contains(number)) Tidepool.icon(g, icon, x + column - 11, y - 1);
+            if (inWords()) Tidepool.icon(g, icon, x + column - 11, y - 1);
             else {
                 var big = Tidepool.title(number);
                 g.drawString(font, big, x + column - font.width(big), y, colour(), true);
             }
             String s = label + (was.isEmpty() ? "" : Tidepool.tr("editor.plays.was", was));
-            g.drawString(font, Tidepool.fit(font, s, w - column - 5), x + column + 5, y, change != 0 && (number.isEmpty() || label.contains(number)) ? colour() : Hide.CREAM, true);
+            g.drawString(font, Tidepool.fit(font, s, w - column - 5), x + column + 5, y, change != 0 && inWords() ? colour() : Hide.CREAM, true);
         }
     }
 
@@ -67,8 +71,19 @@ final class Plays {
         String[] eat = split("editor.plays.eats");
         out.add(new Row(eats == Diet.CARNIVORE ? "diet_meat" : eats == Diet.OMNIVORE ? "diet_omni" : "diet_plant", eat[0], food(eats), eat[1],
                 eats == ate ? 0 : eats == Diet.NONE ? -1 : 1, eats == ate ? "" : food(ate), eat[0] + food(eats) + eat[1]));
+        for (Kind k : Kind.values()) if (now.work().containsKey(k)) out.add(work(k, was.work().getOrDefault(k, 0), now.work().get(k)));
         return out;
     }
+
+    /** What a body does with no tool: "Digs earth like a stone shovel", and beside the icon "Earth: stone shovel". */
+    private static Row work(Kind k, int was, int now) {
+        String[] words = split("editor.plays.work." + k.id());
+        return new Row(WORK_ICONS[k.ordinal()], words[0], Tidepool.tr("editor.plays.work.like." + now), words[1], Integer.compare(now, was),
+                was == now || was == 0 ? "" : Tidepool.tr("editor.plays.work.like." + was), Tidepool.tr("editor.plays.label.work." + k.id(), Tidepool.tr("editor.plays.work.material." + now)));
+    }
+
+    /** By {@link Kind}: a spade, an axe, a blade and a pickaxe. */
+    private static final String[] WORK_ICONS = {"role_earthworks", "role_builder", "blade", "role_miner"};
 
     private static String food(Diet d) { return Tidepool.tr("editor.plays.eats." + d.id()); }
 

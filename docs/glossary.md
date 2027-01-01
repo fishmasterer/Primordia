@@ -105,6 +105,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Resident | A creature living around one of your Nests, roaming its radius | |
 | Job | What a creature works at: a Nest resident's (Guard, Hauler, Gatherer, Hunter, Builder, Scout or Healer, opened by the Nest's level) or a tribe member's and citizen's (the Jobs tab). Players have ranks, never jobs | role, profession, task |
 | Rank | What a player may do in a town: Leader, Steward or Citizen | role, title |
+| Grows (on the Worker body) | The one good a town's Workers grow on their own bodies each day, such as wool from fur. Players read "Your Workers grew 12 wool" | body good, produce, yield |
 | Trading | A skill. In cities' markets each 75 points of it show you more prices, get you a little more and let you own one more workshop; 300 lets you buy a city | trade rank, trading level, reputation |
 | Office, officer | A steward's power over one area, which the leader gives to one member: Marshal (sieges), Envoy (words and pacts with cities) or Treasurer (the fund). An empire's envoy is another thing, and is written small | minister, general, ambassador |
 | Nest store | The Nest's own item slots on its Stores tab; the food store beside it is a gauge | inventory, warehouse |
@@ -238,6 +239,9 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Rail car; Rail truck | A vehicle that runs on rails; the wheels that make it one | train, locomotive, bogie |
 | Railway (of a wellspring) | A track home from it that a member has ridden with a load, so less is lost | rail line, supply line |
 | Boring wagon; Bore head | A vehicle that digs tunnels; the part that does it | drill, mole, tunneler |
+| Cramped; hunched | Sitting in a seat or cockpit too small for your body: slower to turn, and you see less. Never forbidden | stuck, blocked |
+| Harness | The part on the front of a land vehicle in which somebody walks and pulls it | yoke, reins |
+| Pod; Broad seat; Great seat | Seats for a small, a broad and a very big body; **Pod cockpit** and **Great cockpit** are a ship's | small seat, XL seat |
 | Vehicle check | The list of what stops a vehicle from being built, with Fix, Add or Go beside each line | flight check (that is a ship's) |
 | Weight; Pull; Holds up | What a vehicle weighs, what its crew and engine move at full speed, and what its wheels, hull or wings keep up | mass, thrust, capacity |
 | Starter | A whole vehicle or ship to begin from | preset, template |
@@ -310,6 +314,9 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Body trait; Bulky, Slender, Long-legged, Stocky, Armoured back | A small stat trade a body earns from how it is shaped (`core/part/BodyTraits`), shown in the editor's summary | perk, bonus, synergy |
 | Town sheet; Security; standing work | The screen the Hall opens, with People, Food, Mood (Loyalty in a held city) and Defenders. Security, how well its guards watch a town, 0 to 100, is worked out and not shown. Standing work (Feast, Drill, Fields, Coin) is what builders do with nothing to build | overview, stats; safety, order; daily default |
 | City sheet; Food, Order, Garrison | The four numbers every city runs on, Militia the fourth, shown on the Atlas. Order is its people's mood; Garrison its guards | stats |
+| Its people (of a city); awake | What a rival or held city's species is like, grown up: its way of life, what it respects, when it is awake, and what it likes (`docs/peoples.md`) | race, culture |
+| Herd, Hunting pack, Hidden hunter, Tank, Wing, Burrower, Scrounger, School | The eight ways of life of a city's people, by their body. Not the Pack that follows you, the Stalker mark of the Tide Pool or the Scavenger of a rich planet, which are `pack`, `stalker` and `scavenger` only in code here | class, archetype, trait |
+| Respects (of a city's people) | The contest its way of life would put a stranger to: a fight, a race in the air, and so on. Only shown so far | challenge, quest |
 | Free tribe | A tribe that was in the world before you and is nobody's rival yet; once your tribe settles near, it is a rival like any other | neutral tribe, wild tribe, early tribe |
 | Contract (for a tribe); messenger | One piece of work a rival city pays your tribe for: walk a cart, clear a lair, hold a waystation or conquer a camp; whoever brings the offer to your Totem | job, quest, mercenary, runner |
 | Name | What people say of a town because of its deeds: merciful or harsh, honest or faithless, generous or greedy, brave or cowardly (`docs/town-name.md`). Not "reputation" or "renown" |
@@ -547,6 +554,8 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Kindling | The Forgeheart's gift: a belt tool that raises a planet to Living in one use, 42 uses for a town, for good (name is a placeholder) | staff, wand |
 | Relic; set | A rare thing found on a planet, one of a set of five; a team finds each spot's once. A finished set pays once (names are placeholders) | artifact, collectible |
 | Adventure; party, site | A small mission on foot; the town or lone player it belongs to; the ruin or ship put out for it | quest, dungeon, instance |
+| Way; flooded way, way over a drop, low hole, dark way, burning or frozen way, way of bad air, heavy door, guarded front | One of the three ways into an adventure's site, each easy for a different body. Code says arm, heart and piece | route, entrance, lane |
+| Guard (of a front); hollow | The hunter that watches a site's front; a place in its back wall to hide what is kept | sentry; stash |
 | Captain's gear; Shield Band, Jump Pack, Glider, Striders, Mender, Pack Caller | What a captain wears on foot beside armour, one piece each in the shield, movement and helper slots, in tiers I to III | equipment, gadget, implant |
 | Catalogue; card | The part of the Journal's Story with a card for everything a player has met or made; one card is one creature, outfit, hut, building, vehicle, ship, planet, star, empire or relic | Sporepedia, encyclopedia, collection |
 | Shared shelf | The Catalogue's list of designs players on this server chose to share | gallery, market |

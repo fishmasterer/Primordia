@@ -164,15 +164,16 @@ public final class GenomeCodecs {
     public record PartJson(String model, PartSlot slot, String socket, int complexity, int cost, Stats stats,
                            List<String> abilities, double reach, Diet diet, UnlockRule unlock, dev.primordia.core.part.PartDisplay display,
                            List<String> moves, String guard, int tiers, String family, List<String> chores,
-                           boolean blunt) {
+                           boolean blunt, List<String> work) {
         public PartJson {
             chores = chores == null ? List.of() : List.copyOf(chores);
+            work = work == null ? List.of() : List.copyOf(work);
         }
 
         public PartJson(String model, PartSlot slot, String socket, int complexity, int cost, Stats stats,
                         List<String> abilities, double reach, Diet diet, UnlockRule unlock, dev.primordia.core.part.PartDisplay display,
                         List<String> moves, String guard, int tiers, String family) {
-            this(model, slot, socket, complexity, cost, stats, abilities, reach, diet, unlock, display, moves, guard, tiers, family, List.of(), false);
+            this(model, slot, socket, complexity, cost, stats, abilities, reach, diet, unlock, display, moves, guard, tiers, family, List.of(), false, List.of());
         }
 
         public PartJson(String model, PartSlot slot, String socket, int complexity, int cost, Stats stats,
@@ -189,13 +190,14 @@ public final class GenomeCodecs {
 
         public PartDefinition toDefinition(String id) {
             return new PartDefinition(id, slot, complexity, cost, stats, Set.copyOf(abilities), reach, diet, unlock, display,
-                    moves, dev.primordia.core.companion.MoveRules.Guard.parse(guard), family, blunt);
+                    moves, dev.primordia.core.companion.MoveRules.Guard.parse(guard), family, blunt,
+                    dev.primordia.core.work.BodyWork.Kind.parse(work));
         }
 
         /** The same file as a tier of its part: tier 1 is this file, higher tiers keep the model and socket. */
         public PartJson asTier(PartDefinition def) {
             return new PartJson(model, slot, socket, def.complexity(), def.cost(), def.stats(), List.copyOf(def.abilities()),
-                    reach, diet, def.unlock(), def.display(), moves, guard, 1, family, chores, blunt);
+                    reach, diet, def.unlock(), def.display(), moves, guard, 1, family, chores, blunt, work);
         }
     }
 
@@ -210,6 +212,16 @@ public final class GenomeCodecs {
                 Codec.STRING.optionalFieldOf("guard", "none").forGetter(Blows::guard),
                 Codec.BOOL.optionalFieldOf("blunt", false).forGetter(Blows::blunt)
         ).apply(i, Blows::new));
+    }
+
+    /** What a part is good for at blocks. One entry of the part file's codec for two of its fields, as {@link Blows} is. */
+    private record Labour(List<String> chores, List<String> work) {
+        static final com.mojang.serialization.MapCodec<Labour> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+                // Chores at vanilla blocks this part lets a Nest's resident do (core/nest/Tending): "kindle" or "water".
+                Codec.STRING.listOf().optionalFieldOf("chores", List.of()).forGetter(Labour::chores),
+                // What a player breaks with it and no tool (core/work/BodyWork): "earth", "wood", "plants" or "stone".
+                Codec.STRING.listOf().optionalFieldOf("work", List.of()).forGetter(Labour::work)
+        ).apply(i, Labour::new));
     }
 
     public static final Codec<PartJson> PART_JSON = RecordCodecBuilder.create(i -> i.group(
@@ -228,9 +240,8 @@ public final class GenomeCodecs {
             Blows.CODEC.forGetter(p -> new Blows(p.guard(), p.blunt())),
             Codec.intRange(1, dev.primordia.core.part.PartTiers.FOUND_MAX).optionalFieldOf("tiers", 1).forGetter(PartJson::tiers),
             Codec.STRING.optionalFieldOf("family", "").forGetter(PartJson::family),
-            // Chores at vanilla blocks this part lets a Nest's resident do (core/nest/Tending): "kindle" or "water".
-            Codec.STRING.listOf().optionalFieldOf("chores", List.of()).forGetter(PartJson::chores)
-    ).apply(i, (model, slot, socket, complexity, cost, stats, abilities, reach, diet, unlock, display, moves, blows, tiers, family, chores) ->
+            Labour.CODEC.forGetter(p -> new Labour(p.chores(), p.work()))
+    ).apply(i, (model, slot, socket, complexity, cost, stats, abilities, reach, diet, unlock, display, moves, blows, tiers, family, labour) ->
             new PartJson(model, slot, socket, complexity, cost, stats, abilities, reach, diet, unlock, display, moves, blows.guard(), tiers, family,
-                    chores, blows.blunt())));
+                    labour.chores(), blows.blunt(), labour.work())));
 }

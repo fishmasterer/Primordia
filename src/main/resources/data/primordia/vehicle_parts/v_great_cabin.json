@@ -1,0 +1,33 @@
+{
+  "kind": "structure",
+  "name": "Great cabin",
+  "description": "Seats 1 body of any size in a closed cabin that mobs can't hit through: it takes the blow.",
+  "mass": 18,
+  "cost": {"minecraft:iron_ingot": 14, "minecraft:glass": 8, "#minecraft:wool": 2},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "limit": 6,
+  "size": [3, 2, 2],
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "seats", "kin": "seat", "hull": 26, "seats": 1, "comfort": "cabin", "ways": "along"},
+  "boxes": [
+    [0, 0, 0, 48, 2, 32, "engine"],
+    [0, 2, 0, 48, 10, 2.4, "hull"],
+    [0, 2, 29.6, 48, 10, 32, "hull"],
+    [0, 2, 2.4, 2.4, 10, 29.6, "hull"],
+    [45.6, 2, 2.4, 48, 10, 29.6, "hull"],
+    [-0.6, 8.6, -0.6, 48.6, 10.6, 32.6, "engine"],
+    [10, 2, 6, 38, 6, 20, "hull"],
+    [11, 6, 7, 37, 7.6, 20, "cloth"],
+    [10, 7, 4, 38, 24, 6.4, "hull"],
+    [1.2, 10, 1.2, 46.8, 30, 30.8, "glass"],
+    [0.4, 10, 0.4, 3.0, 30, 3.0, "engine"],
+    [0.4, 10, 29, 3.0, 30, 31.6, "engine"],
+    [45, 10, 0.4, 47.6, 30, 3.0, "engine"],
+    [45, 10, 29, 47.6, 30, 31.6, "engine"],
+    [-0.8, 30, -0.8, 48.8, 32.4, 32.8, "hull"],
+    [6, 32.4, 4, 42, 34.4, 28, "hull"],
+    [22.8, 10, 30.2, 25.2, 30, 31.6, "engine"],
+    [9, 3.6, 32, 15, 7, 32.8, "glow"],
+    [33, 3.6, 32, 39, 7, 32.8, "glow"]
+  ]
+}

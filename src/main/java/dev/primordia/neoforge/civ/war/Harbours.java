@@ -110,11 +110,6 @@ public final class Harbours {
 
     // ---- the patrol --------------------------------------------------------------------------------------------
 
-    private static VehicleDesign skiff() {
-        return new VehicleDesign("Patrol skiff", VehiclePart.SKIFF, List.of(new VehicleDesign.Fitted(VehiclePart.OARS, Mount.SIDES),
-                new VehicleDesign.Fitted(VehiclePart.IRON_PLATING, Mount.FRONT)), VehicleLooks.DEFAULT);
-    }
-
     /** One second of the patrol: once a night it rows out against the besiegers' boats, and runs into them. */
     static void patrol(ServerLevel level, Sieges.Siege s, RivalCity c, Town t, Sieges.Geo g, Sieges.Night n, long now) {
         Harbour h = s.harbour;
@@ -148,7 +143,7 @@ public final class Harbours {
         Harbour h = s.harbour;
         for (int i = 0; i < crew.size(); i++) {
             BlockPos at = CityGuards.ground(level, Vec3.atCenterOf(cell(g, h.gate(), h.quay() + 1, i == 0 ? -3 : 3)));
-            VehicleEntity skiff = Vehicles.spawn(level, at, skiff(), null, dev.primordia.core.civ.vehicle.CrewOrders.yawTowards(h.gate().dx, h.gate().dz));
+            VehicleEntity skiff = Vehicles.spawn(level, at, dev.primordia.neoforge.civ.rival.CityCraft.boat(level.getServer(), c), null, dev.primordia.core.civ.vehicle.CrewOrders.yawTowards(h.gate().dx, h.gate().dz));
             if (skiff == null) continue;
             skiff.sendOut(s.city);
             n.patrol.put(skiff.getUUID(), 0L);

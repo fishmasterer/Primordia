@@ -55,7 +55,7 @@ import java.util.stream.Collectors;
  */
 public final class TownSheetScreen extends PlaceScreen {
     /** What else can be chosen beside a row's kind. */
-    private static final String MONEY = "money", TOWN = "town", RENAME = "rename", WORK = "work", GOVERNOR = "governor", MARSHAL = "marshal", FOCUS = "focus", FIEF = "fief",
+    private static final String MONEY = "money", TOWN = "town", RENAME = "rename", WORK = "work", GOVERNOR = "governor", MARSHAL = "marshal", FOCUS = "focus", FIEF = "fief", FOLK = "folk",
             RESHAPE = dev.primordia.neoforge.civ.HallNeeds.RESHAPE;
     private static final int LINE = 13, NEEDS = 2;
     /** The least part of the window's height that the governor and the marshal have, and the most they are enlarged for it. */
@@ -100,7 +100,7 @@ public final class TownSheetScreen extends PlaceScreen {
             if (s.picked.equals(RENAME)) s.picked = TOWN;
             if (s.picked.equals(RESHAPE)) s.picked = s.home();
             // The same number of the next city, so that they can be told apart at a glance. What only the town has is left behind.
-            if (!same && (s.own() || s.kind() == null)) s.picked = s.own() ? s.home() : s.rows.isEmpty() ? "" : s.rows.get(0).row().kind().name();
+            if (!same && (s.own() || s.kind() == null && !(s.picked.equals(FOLK) && s.sheet().contains("Folk")))) s.picked = s.own() ? s.home() : s.rows.isEmpty() ? "" : s.rows.get(0).row().kind().name();
             s.rebuildWidgets();
             return;
         }
@@ -661,6 +661,11 @@ public final class TownSheetScreen extends PlaceScreen {
                 if (sheet().getBoolean("Gives") && data.hall().isPresent())
                     acts.add(FinePress.gold(Tidepool.tr("sheet.fief.give"), () -> HeroPickScreen.askFief(person(GOVERNOR).getUUID("Place"))));
             }
+            case FOLK -> { // how a city's people live, and what they like
+                heading = Tidepool.tr("its_people");
+                value = PeopleWords.lives(sheet().getCompound("Folk"));
+                for (String s : PeopleWords.more(sheet().getCompound("Folk"))) bits.add(new Bit(s, SOFT, "", 0, List.of(), false));
+            }
             default -> {}
         }
     }
@@ -838,6 +843,7 @@ public final class TownSheetScreen extends PlaceScreen {
         if (sheet().contains("Held")) leftDown += LINE;
         leftDown += 4;
         for (Shown s : rows) left(word(s.word().isEmpty() ? label(s.row().kind()) + " " + number(s) : label(s.row().kind()), s.row().kind().name()));
+        if (sheet().contains("Folk")) left(word(Tidepool.tr("its_people"), FOLK));
         if (sheet().contains("Governor")) {
             String who = person(GOVERNOR).getString("Name");
             rightDown += sheet().contains("Pays") ? LINE : 0;
@@ -908,13 +914,15 @@ public final class TownSheetScreen extends PlaceScreen {
         }
         if (sheet().contains("Pays")) f.say(Component.literal(Tidepool.tr("sheet.city.pays") + " " + Tidepool.money(sheet().getInt("Pays"))), w - EDGE, titleY(), WHITE, 1);
         y += LINE + 4;
-        double x = EDGE + rows.stream().mapToInt(s -> font.width(label(s.row().kind()) + " " + number(s))).max().orElse(0) + 12;
+        boolean folk = sheet().contains("Folk");
+        double x = EDGE + Math.max(folk ? font.width(Tidepool.tr("its_people")) : 0, rows.stream().mapToInt(s -> font.width(label(s.row().kind()) + " " + number(s))).max().orElse(0)) + 12;
         for (Shown s : rows) {
             boolean rough = !s.word().isEmpty();
             String says = rough ? Tidepool.tr("sheet.rough." + s.word()) : under(s);
             f.say(Component.literal(says), x, y, rough ? SOFT : moves(s), 0);
             y += LINE;
         }
+        if (folk) line(f, PeopleWords.lives(sheet().getCompound("Folk")), x, y, w - EDGE - x, SOFT);
     }
 
     /** What the next day does to a number, or how it stands when nothing moves it. */

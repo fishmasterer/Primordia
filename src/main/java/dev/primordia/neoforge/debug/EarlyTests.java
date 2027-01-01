@@ -3,7 +3,10 @@ package dev.primordia.neoforge.debug;
 import dev.primordia.core.journal.JournalExtras;
 import dev.primordia.core.progress.StageBadges;
 import dev.primordia.neoforge.data.Journals;
+import dev.primordia.core.genome.GenomeEdits;
+import dev.primordia.core.genome.PartPlacement;
 import dev.primordia.core.home.HomeFinds;
+import dev.primordia.core.part.PartSlot;
 import dev.primordia.core.progress.DnaRewards;
 import dev.primordia.core.stage.Stage;
 import dev.primordia.core.tribe.RivalTribe;
@@ -36,6 +39,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.levelgen.Heightmap;
 
@@ -79,6 +83,7 @@ final class EarlyTests {
                 Evolution.set(p, d.addDna(1000));
                 return "Every part is unlocked, and a Nest is beside you";
             });
+            case "body_work" -> then(nest(p), () -> bodyWork(p));
             case "friends" -> then(creature(p, 1), () -> herd(p));
             case "fighting" -> then(nest(p), () -> TestTools.boss(p, "alpha"));
             case "apex" -> then(creature(p, DnaRewards.MAX_LEVEL), () -> {
@@ -258,6 +263,39 @@ final class EarlyTests {
         if (!Stages.isSpawnling(p)) return NO + "only a Spawnling can open them";
         dev.primordia.neoforge.tidepool.PoolFind.showAll(p);
         return "A lump of food, eggs and ice are in the water before you";
+    }
+
+    /** A body that digs, gnaws and breaks stone, in Survival with nothing in hand, and blocks to work on. */
+    private static String bodyWork(ServerPlayer p) {
+        var g = Forms.genome(p).orElseThrow();
+        g = g.withParts(g.parts().stream().map(x -> PartDataLoader.INSTANCE.get(x.partId()).filter(d -> d.slot().is(PartSlot.MOUTH)).isEmpty() ? x
+                : new PartPlacement("primordia:mouth_fangs", x.seg(), x.angleDeg(), x.offset(), x.scale(), x.mirror())).toList());
+        for (String part : List.of("primordia:arm_claw", "primordia:horns_ram"))
+            if (g.parts().stream().noneMatch(x -> x.partId().equals(part))) g = GenomeEdits.addPart(g, PartDataLoader.INSTANCE.get(part).orElseThrow());
+        Forms.set(p, Optional.of(g));
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        give(p, Items.WOODEN_PICKAXE, 1);
+        int free = p.getInventory().getFreeSlot();
+        if (free >= 0 && free < 9) {
+            p.getInventory().selected = free;
+            p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(free));
+        }
+        return "You have claws, fangs and ram horns. " + blocks(p);
+    }
+
+    /** What a body can work on, in a row across the player's way. */
+    static String blocks(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        BlockPos middle = DebugTools.inFront(p, 4);
+        var across = p.getDirection().getClockWise();
+        var row = List.of(Blocks.DIRT, Blocks.DIRT, Blocks.OAK_LOG, Blocks.OAK_LOG, Blocks.STONE, Blocks.IRON_ORE, Blocks.GOLD_ORE);
+        int n = 0;
+        for (int i = 0; i < row.size(); i++) {
+            BlockPos at = middle.relative(across, i - row.size() / 2);
+            for (int up = 0; up < 3 && !level.getBlockState(at).canBeReplaced(); up++) at = at.above();
+            if (level.getBlockState(at).canBeReplaced() && level.setBlockAndUpdate(at, row.get(i).defaultBlockState())) n++;
+        }
+        return n == 0 ? NO + "there is no room for the blocks here" : "Dirt, logs, stone, iron ore and gold ore are in front of you";
     }
 
     /** Three wild creatures of one kind beside a player, in the open if there is any near. */

@@ -59,13 +59,14 @@ import java.util.UUID;
 public final class MarketGameTests {
     private MarketGameTests() {}
 
-    private static final String WHEAT = "minecraft:wheat", CLAY = "minecraft:clay_ball", LEATHER = "minecraft:leather";
+    private static final String WHEAT = "minecraft:wheat", CLAY = "minecraft:clay_ball", LEATHER = "minecraft:leather", WOOL = "minecraft:white_wool";
 
     /** A city with a known board, a Builder, at the test's own place or a way off. */
     private static RivalCity city(MinecraftServer server, UUID id, BlockPos at) {
         RivalCityData data = RivalCityData.get(server);
         data.put(TownGameTests.withTrait(data.get(id).orElseThrow(), RivalTrait.BUILDER).withWants(List.of(WHEAT, "minecraft:sand", LEATHER), CLAY, 0).at(at.getX(), at.getY(), at.getZ()));
         Markets.forTestsForget(server, id);
+        dev.primordia.neoforge.civ.rival.CityPeople.forTestsPlain(id);
         return data.get(id).orElseThrow();
     }
 
@@ -320,6 +321,76 @@ public final class MarketGameTests {
         Sieges.forTestsForget(server, city.id());
         Workshops.sell(p, city);
         Money.forget(server, p.getUUID(), town.id());
+        TownGameTests.cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    /** A town's Workers grow wool on a furred body: it waits while there is no chest, goes into one by the Hall, and is saved while it waits. */
+    @GameTest(template = "floor", batch = "town_body_goods", timeoutTicks = 200)
+    public static void workersGrowAGoodForTheirTown(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = TownGameTests.chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, TownGameTests.hall(helper, p), "Oakmere").orElseThrow();
+        MinecraftServer server = p.server;
+        var tribes = dev.primordia.neoforge.tribe.TribeSavedData.get(server);
+        Tribe now = tribes.get(town.id()).orElseThrow();
+        for (int i = 0; i < 4; i++) {
+            UUID kin = UUID.randomUUID();
+            now = now.join(kin, dev.primordia.core.tribe.TribeMember.Kind.KIN, 100).withRole(kin, i < 3 ? dev.primordia.core.sim.Roles.BUILDER : dev.primordia.core.sim.Roles.GUARD);
+        }
+        int workers = (int) now.members().stream().filter(m -> m.kin() && dev.primordia.core.tribe.JobBodies.Plan.of(m.role()).filter(dev.primordia.core.tribe.JobBodies.Plan.WORKER::equals).isPresent()).count();
+        var chief = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID());
+        tribes.put(now.withCopy(new dev.primordia.core.tribe.ChiefCopy(chief, dev.primordia.core.progress.Diet.OMNIVORE, java.util.Set.of(), dev.primordia.core.progress.StageGoals.Style.KINDRED)));
+        var bodies = dev.primordia.neoforge.tribe.JobBodyData.get(server);
+        helper.assertTrue(dev.primordia.neoforge.civ.BodyGoods.dawn(server, town) == 0 && Markets.Data.get(server).grown(town.id()).isEmpty(), "A bare body grows nothing");
+
+        List<dev.primordia.core.genome.PartPlacement> parts = new java.util.ArrayList<>(chief.parts());
+        parts.add(new dev.primordia.core.genome.PartPlacement("primordia:body_fur", 0, 0, null, 1, false, null));
+        bodies.forTestsPut(town.id(), dev.primordia.core.tribe.JobBodies.NONE.with(dev.primordia.core.tribe.JobBodies.Plan.WORKER, chief.withParts(parts)));
+        BlockPos hall = new BlockPos(town.hall().x(), town.hall().y(), town.hall().z());
+        for (BlockPos b : BlockPos.betweenClosed(hall.offset(-10, -10, -10), hall.offset(10, 10, 10)))
+            if (helper.getLevel().getBlockEntity(b) instanceof net.minecraft.world.level.block.entity.BarrelBlockEntity) helper.getLevel().removeBlock(b.immutable(), false);
+        dev.primordia.neoforge.civ.BodyGoods.dawn(server, town);
+        helper.assertTrue(Markets.Data.get(server).grown(town.id()).equals(java.util.Map.of(WOOL, workers)), "With no chest it waits, one from each of " + workers + ": " + Markets.Data.get(server).grown(town.id()));
+        var registries = helper.getLevel().registryAccess();
+        CompoundTag saved = Markets.Data.get(server).save(new CompoundTag(), registries);
+        helper.assertTrue(Markets.Data.FACTORY.deserializer().apply(saved, registries).grown(town.id()).equals(java.util.Map.of(WOOL, workers)), "And is saved");
+        BlockPos at = hall.offset(2, 0, 2);
+        helper.getLevel().setBlockAndUpdate(at, net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState());
+        int put = dev.primordia.neoforge.civ.BodyGoods.dawn(server, town);
+        int lies = ((net.minecraft.world.Container) helper.getLevel().getBlockEntity(at)).countItem(Items.WHITE_WOOL);
+        helper.assertTrue(put == 2 * workers && lies == put && Markets.Data.get(server).grown(town.id()).isEmpty(), "Then two days of it lie in the barrel: " + lies);
+        helper.getLevel().removeBlock(at, false);
+        dev.primordia.neoforge.tribe.JobBodyData.forget(server, town.id());
+        TownGameTests.cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    /** What a city's people eat and wear moves its prices, and the screen's words say why. */
+    @GameTest(template = "floor", batch = "town_market", timeoutTicks = 200)
+    public static void aCitysPricesGoByItsPeoplesBodies(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = TownGameTests.chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, TownGameTests.hall(helper, p), "Oakmere").orElseThrow();
+        MinecraftServer server = p.server;
+        for (UUID id : RivalCities.ensureRing(server, town)) {
+            RivalCity c = RivalCityData.get(server).get(id).orElseThrow();
+            Markets.forTestsForget(server, id);
+            var who = dev.primordia.neoforge.civ.rival.CityPeople.needs(server, c);
+            helper.assertTrue(who.way() != null, "Its people are known: " + who);
+            for (String good : List.of("minecraft:beef", "minecraft:porkchop")) helper.assertTrue(Markets.stock(server, c, good) > 0, "It has " + good);
+            String liked = who.uses("minecraft:beef") > 1 ? "minecraft:beef" : who.uses(WHEAT) > 1 ? WHEAT : null;
+            if (liked == null) continue;
+            String other = liked.equals(WHEAT) ? "minecraft:beef" : WHEAT;
+            var m = CityMarket.of(server, c, town.id());
+            Markets.forTestsStock(server, c, liked, 5);
+            Markets.forTestsStock(server, c, other, 5);
+            m = CityMarket.of(server, c, town.id());
+            double a = m.pays(liked) / (double) dev.primordia.core.civ.rival.CityGoods.worth(liked), b = m.pays(other) / (double) dev.primordia.core.civ.rival.CityGoods.worth(other);
+            helper.assertTrue(a > 1.8 * b && who.why(liked).isPresent() && m.says(other).contains("little use"), "With as much of both it pays more for what they eat: " + a + " and " + b + " by " + who);
+        }
         TownGameTests.cleanUp(helper, tribe);
         helper.succeed();
     }

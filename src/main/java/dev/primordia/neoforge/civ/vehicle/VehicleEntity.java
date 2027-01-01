@@ -76,6 +76,9 @@ public class VehicleEntity extends LivingEntity implements Decked {
     /** Whether it may climb the banks here ({@link Climbing#wild}). */
     private static final EntityDataAccessor<Boolean> DATA_WILD = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<CompoundTag> DATA_PENNED = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.COMPOUND_TAG);
+    /** How well each of those aboard fits their seat, in hundredths, seven bits each from the first ({@link #fit}), and what those in its harnesses pull more or less than its design counts on. */
+    private static final EntityDataAccessor<Long> DATA_FITS = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Integer> DATA_DRAWN = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.INT);
     /** Entity event: the catapult threw. */
     static final byte EVENT_THROW = 61;
     /** Entity event: the ram struck a gate. */
@@ -378,6 +381,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
         stats = VehicleRules.stats(design);
         size = dev.primordia.core.civ.vehicle.FrameStats.size(design);
         seats = dev.primordia.core.civ.vehicle.FrameStats.seats(design);
+        if (!level().isClientSide) measure();
         hull = dev.primordia.core.civ.vehicle.FrameStats.solid(design);
         flies = design.frame() == null ? null : AirRules.kind(design.frame().layout()).orElse(null);
         railCar = design.frame() != null && design.frame().stats().rail();
@@ -416,6 +420,8 @@ public class VehicleEntity extends LivingEntity implements Decked {
         b.define(DATA_WORKS, false);
         b.define(DATA_WILD, false);
         b.define(DATA_PENNED, new CompoundTag());
+        b.define(DATA_FITS, -1L);
+        b.define(DATA_DRAWN, 0);
     }
 
     @Override
@@ -711,6 +717,9 @@ public class VehicleEntity extends LivingEntity implements Decked {
                     : "civ.aboard.how.galley", net.minecraft.network.chat.Component.keybind("key.primordia.ship_power"));
         else if (getFirstPassenger() == player && Works.how(this) != null)
             Notify.bar(sp, Notify.Tone.NOTE, Works.how(this), jump);
+        else if (dev.primordia.core.craft.CraftRules.cramped(fit(player)))
+            Notify.bar(sp, Notify.Tone.NOTE, getFirstPassenger() == player ? "civ.vehicles.cramped.driver" : "civ.vehicles.cramped");
+        else if (place(player) != null && place(player).pull() > 0) Notify.bar(sp, Notify.Tone.NOTE, "civ.vehicles.harnessed");
         return InteractionResult.CONSUME;
     }
 
@@ -800,6 +809,86 @@ public class VehicleEntity extends LivingEntity implements Decked {
     @Nullable
     public dev.primordia.core.civ.vehicle.FrameStats.Place place(Entity passenger) {
         return seats.isEmpty() ? null : seats.get(Math.min(Math.max(0, getPassengers().indexOf(passenger)), seats.size() - 1));
+    }
+
+    /** Whether a passenger goes on foot: one in a harness is, whatever it pulls. */
+    public boolean walks(Entity passenger) {
+        var at = knockedOut() || !onGround() ? null : place(passenger);
+        return at != null && at.pull() > 0;
+    }
+
+    // ---- built round the bodies aboard (docs/vehicles.md) -----------------------------------------------------
+
+    /** How well somebody aboard fits their seat, as a share of their size: 1 for one that sits whole, or isn't aboard. */
+    public double fit(Entity passenger) {
+        return fit(getPassengers().indexOf(passenger));
+    }
+
+    private double fit(int i) {
+        return i < 0 || i >= 9 ? 1 : Math.min(1, (entityData.get(DATA_FITS) >> 7 * i & 127) / 100.0);
+    }
+
+    /** Server: what the bodies aboard make of their seats and harnesses. */
+    void measure() {
+        long fits = -1L;
+        int drawn = 0;
+        List<Entity> aboard = getPassengers();
+        for (int i = 0; i < seats.size(); i++) {
+            var at = seats.get(i);
+            LivingEntity e = i < aboard.size() && aboard.get(i) instanceof LivingEntity l ? l : null;
+            double tall = e == null ? 0 : Riders.height(e);
+            if (e != null && i < 9) fits = fits & ~(127L << 7 * i) | Math.round(100 * Riders.of(e).share(at, tall)) << 7 * i;
+            // One it can count on only where somebody is in it.
+            if (at.pull() > 0) drawn += e == null ? -at.pull() : (int) Math.round(at.pull() * (dev.primordia.core.craft.CraftRules.pulls(tall) - 1));
+        }
+        entityData.set(DATA_FITS, fits);
+        entityData.set(DATA_DRAWN, drawn);
+    }
+
+    @Override
+    protected void addPassenger(Entity passenger) {
+        super.addPassenger(passenger);
+        if (!level().isClientSide && !seats.isEmpty()) measure();
+    }
+
+    @Override
+    protected void removePassenger(Entity passenger) {
+        super.removePassenger(passenger);
+        if (!level().isClientSide && !seats.isEmpty()) measure();
+    }
+
+    /** What its design does with what is in its harnesses now, and which design and pull that is. */
+    private dev.primordia.core.civ.vehicle.FrameStats pulled;
+    private VehicleDesign pulledOf;
+    private int pulledBy;
+
+    /** Blocks a second on this ground with whoever is in its harnesses. */
+    double speedOn(VehicleRules.Ground g) {
+        int by = entityData.get(DATA_DRAWN);
+        if (by == 0 || design.frame() == null) return VehicleRules.speedOn(design, g);
+        if (pulledOf != design || pulledBy != by) {
+            pulled = dev.primordia.core.civ.vehicle.FrameStats.of(design.frame().layout(), by);
+            pulledOf = design;
+            pulledBy = by;
+        }
+        return pulled.on(g);
+    }
+
+    /** The ticks between two shots: by the best pair of hands for it aboard. */
+    private int reloads(int plain) {
+        double best = 9;
+        List<Entity> aboard = getPassengers();
+        for (int i = 0; i < aboard.size(); i++) if (aboard.get(i) instanceof LivingEntity l) {
+            var r = Riders.of(l);
+            best = Math.min(best, dev.primordia.core.craft.CraftRules.reload(i == 0, r.armed(), r.jobs(), fit(i)));
+        }
+        return best == 9 ? plain : Math.max(1, (int) Math.round(plain * best));
+    }
+
+    /** Whether somebody aboard is shut in by the cabin they sit in, which holds a planet's air off as a room does. */
+    public boolean encloses(Entity passenger) {
+        var at = knockedOut() ? null : place(passenger);
+        return at != null && at.closed();
     }
 
     /** A seat, turned the way it faces and, in a player's own game, tipped as its body lies. */
@@ -910,13 +999,13 @@ public class VehicleEntity extends LivingEntity implements Decked {
         double target = 0;
         if (knockedOut()) target = 0;
         else if (getControllingPassenger() instanceof Player p && VehicleRules.canDrive(design, dev.primordia.neoforge.form.Movement.drawnHeight(p))) {
-            double perTick = VehicleRules.speedOn(design, ground) / 20.0;
+            double perTick = speedOn(ground) / 20.0;
             if (sails()) target = perTick * Handling.underSail(entityData.get(DATA_SAIL), input.z, rowed());
             else if (input.z > 0) target = perTick;
             else if (input.z < 0) target = -perTick * Handling.BACK;
         } else if (!level().isClientSide && crewMode != dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE
                 && driver() instanceof LivingEntity d && !(d instanceof Player) && (pushed || VehicleRules.canDrive(design, dev.primordia.neoforge.form.Movement.drawnHeight(d)))) {
-            target = VehicleRules.speedOn(design, ground) / 20.0 * (1 + skill().speed()) * crewThrottle();
+            target = speedOn(ground) / 20.0 * (1 + skill().speed()) * crewThrottle();
         }
         boolean rolling = rolls() && !isInWater();
         if (rolling && way() != Handling.Way.LEGS) target *= Suspension.pull(climbed / Math.max(0.05, went) * Math.signum(target));
@@ -1349,13 +1438,14 @@ public class VehicleEntity extends LivingEntity implements Decked {
             secondAgo = position();
             record();
         }
+        if (dev.primordia.neoforge.util.Ticks.every(this, 20) && isVehicle()) measure(); // a body may change aboard
         if (dev.primordia.neoforge.util.Ticks.every(this, 20)) Vehicles.secondTick((ServerLevel) level(), this);
         if (stats.catapult() && !knockedOut() && reload == 0 && !getPassengers().isEmpty() && getDeltaMovement().horizontalDistanceSqr() < 0.0025) {
-            if (Vehicles.throwCatapult((ServerLevel) level(), this)) reload = dev.primordia.core.civ.vehicle.SiegeHooks.CATAPULT_RELOAD_TICKS;
+            if (Vehicles.throwCatapult((ServerLevel) level(), this)) reload = reloads(dev.primordia.core.civ.vehicle.SiegeHooks.CATAPULT_RELOAD_TICKS);
             else reload = 20;
         }
         if (stats.boltThrower() && !knockedOut() && reload == 0 && !getPassengers().isEmpty())
-            reload = BoltThrowers.shoot((ServerLevel) level(), this) ? dev.primordia.core.civ.vehicle.SiegeHooks.BOLT_RELOAD_TICKS : 5;
+            reload = BoltThrowers.shoot((ServerLevel) level(), this) ? reloads(dev.primordia.core.civ.vehicle.SiegeHooks.BOLT_RELOAD_TICKS) : 5;
     }
 
     /** Client: tells its moving parts what it is doing. */
@@ -1402,7 +1492,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
 
     /** Degrees a tick it turns, all the way over and at speed. */
     private double turnRate() {
-        return aloft ? design.frame().stats().turn() / 20.0 : design.chassis().heavy() ? 2.5 : 4;
+        return (aloft ? design.frame().stats().turn() / 20.0 : design.chassis().heavy() ? 2.5 : 4) * dev.primordia.core.craft.CraftRules.turn(fit(0)); // whoever steers hunched does it slower
     }
 
     /** Server: whoever has the helm sets the sails, a crew sails under full, and a boat nobody has the helm of is furled. */
@@ -1508,7 +1598,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
         else if (isInWater() && (flies != null || design.chassis().domain == VehiclePart.Domain.SEA)) {
             boolean open = ground == VehicleRules.Ground.OPEN_SEA;
             to = Handling.sea(getX(), getZ(), level().getGameTime() % 72000, Handling.waves(open, level().isRaining(), level().isThundering()),
-                    design.chassis().heavy(), along / Math.max(1, VehicleRules.speedOn(design, ground)), turned);
+                    design.chassis().heavy(), along / Math.max(1, speedOn(ground)), turned);
         }
         var rail = to == Handling.Lie.LEVEL && !steady ? rail().orElse(null) : null;
         if (rail != null && rail.shape().slope()) RailRules.along(rail, -Math.sin(yaw), Math.cos(yaw)).ifPresent(on -> slope = Math.toDegrees(Math.atan(rail.rise(on))));
@@ -1642,9 +1732,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
             return;
         }
         if (!level().isClientSide && !isRemoved() && !dead && !trial) {
-            // Whoever rode one that breaks up in the air comes down softly.
-            if (aloft) for (Entity e : getPassengers()) if (e instanceof LivingEntity l)
-                l.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING, 1200, 0, false, false));
+            Riders.escape((ServerLevel) level(), this);
             Vehicles.wrecked((ServerLevel) level(), this, source);
         }
         super.die(source);

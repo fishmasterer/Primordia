@@ -1,0 +1,23 @@
+{
+  "kind": "structure",
+  "name": "Harness",
+  "description": "Seats 1, who walks ahead and pulls: 14 more weight at full speed, and up to half more again for a tall body.",
+  "mass": 2,
+  "cost": {"#minecraft:planks": 3, "minecraft:leather": 2},
+  "join": ["back"],
+  "limit": 2,
+  "size": [1, 1, 2],
+  "vehicle": {"group": "engines", "kin": "harness", "hull": 1, "seats": 1, "pull": 14, "ways": "ahead", "on": ["land"], "soft": true},
+  "boxes": [
+    [0.4, 7, 0, 2, 8.6, 30, "wood"],
+    [14, 7, 0, 15.6, 8.6, 30, "wood"],
+    [0, 6.4, 0, 2.4, 9.2, 2, "engine"],
+    [13.6, 6.4, 0, 16, 9.2, 2, "engine"],
+    [0.2, 6.6, 20, 2.2, 9, 22, "cloth"],
+    [13.8, 6.6, 20, 15.8, 9, 22, "cloth"],
+    [0.4, 7, 29, 15.6, 8.8, 31, "wood"],
+    [5, 6.4, 28.6, 11, 9.4, 31.4, "cloth"],
+    [0.6, 8.6, 27, 1.8, 11.4, 28.2, "trim"],
+    [14.2, 8.6, 27, 15.4, 11.4, 28.2, "trim"]
+  ]
+}

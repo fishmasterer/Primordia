@@ -147,6 +147,11 @@ public final class JournalScenes {
                     step("A lunge bites what it hits.", "With a bite part.", you(Spot.LEFT), wild(Spot.RIGHT), key("ability1", Spot.ABOVE_LEFT), glyph("ability_lunge", Spot.ABOVE_MID)),
                     step("A roar.", "Intimidate scares enemies away.", you(Spot.LEFT), wild(Spot.RIGHT), key("ability2", Spot.ABOVE_LEFT), glyph("ability_roar", Spot.ABOVE_MID)),
                     step("See all your moves.", "Hold [key:stance] for the Moves page.", you(Spot.MID), key("stance", Spot.ABOVE_MID)))),
+            new Scene("body_work", List.of(
+                    step("Hold no tool.", "Your parts do the work.", you(Spot.MID)),
+                    step("Dig with claws, gnaw with jaws.", "Earth and wood, each by its own part.", you(Spot.LEFT), item("minecraft:dirt", Spot.MID), item("minecraft:oak_log", Spot.RIGHT)),
+                    step("Break stone with horns or a club.", "You get what a stone pickaxe would.", you(Spot.LEFT), item("minecraft:cobblestone", Spot.MID), item("minecraft:raw_iron", Spot.ABOVE_MID)),
+                    step("Craft a pickaxe for the rest.", "Gold and diamonds are too hard for a body.", you(Spot.LEFT), item("minecraft:iron_pickaxe", Spot.ABOVE_LEFT), item("minecraft:diamond", Spot.RIGHT)))),
             new Scene("social", List.of(
                     step("Walk up to a wild creature.", "Not too fast: running scares it.", you(Spot.LEFT), wild(Spot.RIGHT)),
                     step("Press [key:stance] for social stance.", "Your ability keys become displays.", you(Spot.MID), wild(Spot.RIGHT), key("stance", Spot.ABOVE_MID), glyph("stance_social", Spot.ABOVE_LEFT)),
@@ -772,6 +777,10 @@ public final class JournalScenes {
                     step("Take one under Missions.", "Or find it by a relic.", you(Spot.LEFT), item("primordia:journal", Spot.ABOVE_MID)),
                     step("Follow the way to its site.", "The bar says what to do.", you(Spot.LEFT), item("minecraft:compass", Spot.ABOVE_MID), wild(Spot.RIGHT)),
                     step("Finish it together.", "Everyone there is paid.", you(Spot.LEFT), kin(Spot.RIGHT), glyph("gem_dna", Spot.ABOVE_MID)))),
+            new Scene("adventure_ways", List.of(
+                    step("Each way suits a body.", "Chat names all three.", you(Spot.LEFT), item("minecraft:water_bucket", Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("Crouch to push or open.", "Then anybody walks through.", you(Spot.LEFT), item("minecraft:copper_door", Spot.ABOVE_MID)),
+                    step("Bring the body you lack.", "A friend opens it for you.", you(Spot.LEFT), kin(Spot.RIGHT), item("minecraft:copper_door", Spot.ABOVE_MID)))),
             new Scene("gear", List.of(
                     step("Earn a badge on foot.", "It gives a piece of gear.", you(Spot.LEFT), item("primordia:gear_jump_pack", Spot.ABOVE_MID), glyph("gem_dna", Spot.RIGHT)),
                     step("Use it to put it on.", "It sits beside your armour.", you(Spot.LEFT), item("primordia:gear_shield_band", Spot.ABOVE_MID), item("minecraft:iron_chestplate", Spot.RIGHT)),

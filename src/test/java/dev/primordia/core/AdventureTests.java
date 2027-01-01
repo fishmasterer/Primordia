@@ -5,10 +5,18 @@ import dev.primordia.core.voyage.Badges;
 import dev.primordia.core.voyage.adventure.Adventure;
 import dev.primordia.core.voyage.adventure.Adventure.Act;
 import dev.primordia.core.voyage.adventure.Adventure.Goal;
+import dev.primordia.core.voyage.adventure.AdventurePath;
+import dev.primordia.core.voyage.adventure.AdventurePath.Tally;
 import dev.primordia.core.voyage.adventure.AdventureRules;
 import dev.primordia.core.voyage.adventure.AdventureRules.Outcome;
 import dev.primordia.core.voyage.adventure.AdventureRules.Seen;
 import dev.primordia.core.voyage.adventure.AdventureRules.State;
+import dev.primordia.core.voyage.adventure.SitePieces;
+import dev.primordia.core.voyage.adventure.SitePieces.At;
+import dev.primordia.core.voyage.adventure.SitePieces.Cell;
+import dev.primordia.core.voyage.adventure.SitePieces.Mat;
+import dev.primordia.core.voyage.adventure.SitePlan;
+import dev.primordia.core.voyage.adventure.Way;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -28,6 +36,9 @@ public final class AdventureTests {
         waves();
         rewards();
         places();
+        ways();
+        sites();
+        paths();
         System.out.println("Adventure tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -133,6 +144,131 @@ public final class AdventureTests {
         check("a site is never on the landing", far);
         check("and the same party finds it in the same place", same);
         check("two parties' sites are apart", !AdventureRules.apart(0, 0, List.of(new int[]{100, 0}), AdventureRules.APART) && AdventureRules.apart(0, 0, List.of(new int[]{300, 0}), AdventureRules.APART));
+    }
+
+    private static Way.Body body(double height, double jump, double attack, double health, String... abilities) {
+        return new Way.Body(java.util.Set.of(abilities), height, jump, attack, health, 2);
+    }
+
+    static void ways() {
+        Way.Body plain = body(1.8, 0.42, 1, 10);
+        for (Way w : Way.values()) for (int n = 0; n < Way.PIECES; n++) check("a plain body is made for none but the front: " + w, w.easy(plain, n) == (w == Way.GUARDED));
+        check("fins for the water", Way.FLOODED.easy(body(1.8, 0.42, 1, 10, "primordia:swim"), 0));
+        check("wings or a strong jump for the drop", Way.GAP.easy(body(1.8, 0.42, 1, 10, "primordia:glide"), 0) && Way.GAP.easy(body(1.8, 0.7, 1, 10), 0));
+        check("small bodies and diggers for the hole", Way.CRAWL.easy(body(0.9, 0.42, 1, 10), 0) && Way.CRAWL.easy(body(2.4, 0.42, 1, 10, "primordia:dig"), 0));
+        check("each foul air has its own hide", Way.FOUL.easy(body(1, 0.42, 1, 10, "primordia:heatproof"), 0) && !Way.FOUL.easy(body(1, 0.42, 1, 10, "primordia:heatproof"), 1) && Way.FOUL.easy(body(1, 0.42, 1, 10, "primordia:sealed"), 2));
+        Way.Body strong = body(2.4, 0.42, 8, 40);
+        int alone = 0, quick = 0;
+        for (double left = Way.DOOR_WEIGHT; left > 0; alone++) left = AdventureRules.pushed(left, List.of(plain));
+        for (double left = Way.DOOR_WEIGHT; left > 0; quick++) left = AdventureRules.pushed(left, List.of(strong));
+        check("a plain body pushes a door for a while, a strong one a moment: " + alone + " and " + quick, alone > 10 && alone <= 40 && quick <= 3);
+        boolean good = true, varied = true;
+        java.util.Set<Way> met = new java.util.HashSet<>();
+        for (int i = 0; i < 400; i++) {
+            SitePlan p = SitePlan.roll(i * 7919L);
+            good &= SitePlan.read(p.write()).equals(java.util.Optional.of(p));
+            varied &= p.ways().stream().map(SitePlan.Piece::way).distinct().count() == 3;
+            p.ways().forEach(w -> met.add(w.way()));
+        }
+        check("a plan is read as it was written", good);
+        check("three different ways, and every kind turns up", varied && met.size() == Way.values().length);
+        check("one from before there were ways has none", SitePlan.read("").isEmpty() && SitePlan.read("moat.1/0").isEmpty());
+        SitePlan p = SitePlan.roll(5);
+        for (int a = 0; a < SitePlan.ARMS; a++) {
+            int[] in = p.in(a, 12, 2), out = p.in(a, 25, 0);
+            check("arm " + a + " is found by where one stands", p.at(in[0], 0, in[1]) == a && p.at(out[0], 0, out[1]) == SitePlan.OUTSIDE);
+        }
+        check("and so is the heart", p.at(0, 0, 0) == SitePlan.INSIDE && p.at(0, 20, 0) == SitePlan.OUTSIDE);
+    }
+
+    /** What a walker of this height can get to from an arm's mouth: a step up of one, any way down. */
+    private static boolean reaches(Map<At, Cell> site, SitePlan plan, int arm, int tall, boolean swims, boolean flies, boolean digs) {
+        java.util.function.Predicate<At> free = at -> {
+            Cell c = site.get(at);
+            return c == null || c.mat() == Mat.AIR || c.mat() == Mat.LADDER || swims && c.mat() == Mat.WATER || digs && (c.mat() == Mat.EARTH || c.mat() == Mat.ROOTS);
+        };
+        java.util.function.Predicate<At> fits = at -> {
+            for (int h = 0; h < tall; h++) if (!free.test(new At(at.x(), at.y() + h, at.z()))) return false;
+            return true;
+        };
+        int[] m = plan.in(arm, SitePlan.MOUTH + 1, 0);
+        At from = new At(m[0], 0, m[1]);
+        java.util.Set<At> seen = new java.util.HashSet<>(List.of(from));
+        java.util.ArrayDeque<At> next = new java.util.ArrayDeque<>(seen);
+        while (!next.isEmpty()) {
+            At at = next.poll();
+            if (Math.abs(at.x()) < 5 && Math.abs(at.z()) < 5) return true;
+            Cell under = site.get(new At(at.x(), at.y() - 1, at.z()));
+            boolean wet = swims && site.get(at) != null && site.get(at).mat() == Mat.WATER;
+            List<At> on = new ArrayList<>();
+            boolean stands = under != null && under.solid();
+            if (stands || flies || wet) for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                on.add(new At(at.x() + d[0], at.y(), at.z() + d[1]));
+                on.add(new At(at.x() + d[0], at.y() + 1, at.z() + d[1]));
+            }
+            on.add(new At(at.x(), at.y() - 1, at.z()));
+            if (flies || wet) on.add(new At(at.x(), at.y() + 1, at.z()));
+            for (At to : on) {
+                // It stays in its own arm, as far as the heart.
+                int where = plan.at(to.x(), Math.max(0, to.y()), to.z());
+                if (to.y() < -9 || to.y() > 7 || where != arm && where != SitePlan.INSIDE && !to.equals(from) || seen.contains(to) || !fits.test(to)) continue;
+                seen.add(to);
+                next.add(to);
+            }
+        }
+        return false;
+    }
+
+    static void sites() {
+        for (Way w : Way.values()) for (int n = 0; n < Way.PIECES; n++) for (int turn = 0; turn < 4; turn += 3) {
+            boolean front = w == Way.GUARDED;
+            SitePlan plan = new SitePlan(List.of(new SitePlan.Piece(Way.GUARDED, n), new SitePlan.Piece(front ? Way.DOOR : w, n), new SitePlan.Piece(w == Way.DARK ? Way.FOUL : Way.DARK, n)), turn);
+            Map<At, Cell> site = SitePieces.build(Adventure.SITES.get(n * 2 + turn % 2), plan, 31 * n + turn);
+            int arm = front ? 0 : 1;
+            String what = w.id + " " + n + ", turned " + turn + ": ";
+            boolean walks = w == Way.GUARDED || w == Way.DARK || w == Way.FOUL;
+            check(what + "a tall walker gets in only where walking is enough", reaches(site, plan, arm, 2, false, false, false) == walks);
+            boolean made = switch (w) {
+                case FLOODED -> reaches(site, plan, arm, 2, true, false, false);
+                case GAP -> reaches(site, plan, arm, 2, false, true, false);
+                case CRAWL -> reaches(site, plan, arm, 2, false, false, true) && (n == 1 || reaches(site, plan, arm, 1, false, false, false));
+                case DOOR -> !reaches(site, plan, arm, 1, true, true, true);
+                default -> true;
+            };
+            check(what + "the body it is made for gets in, and nobody gets by a shut door", made);
+            check(what + "its water stays in", holds(site));
+            if (front) continue;
+            Map<At, Cell> opened = new java.util.HashMap<>(site);
+            opened.putAll(SitePieces.opened(plan, arm));
+            check(what + "opened, anybody walks through", reaches(opened, plan, arm, 3, false, false, false));
+            check(what + "and its water still stays in", holds(opened));
+            check(what + "all of it is within its bounds", site.keySet().stream().allMatch(at -> Math.hypot(at.x(), at.z()) <= 24 && Math.abs(at.x()) <= SitePlan.RADIUS && Math.abs(at.z()) <= SitePlan.RADIUS));
+        }
+    }
+
+    private static boolean holds(Map<At, Cell> site) {
+        for (var e : site.entrySet()) if (e.getValue().mat() == Mat.WATER) for (int[] d : new int[][]{{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, -1, 0}}) {
+            Cell c = site.get(new At(e.getKey().x() + d[0], e.getKey().y() + d[1], e.getKey().z() + d[2]));
+            if (c == null || c.mat() == Mat.AIR || c.mat() == Mat.LADDER) return false;
+        }
+        return true;
+    }
+
+    static void paths() {
+        Tally none = Tally.NONE;
+        check("only getting there is no path", AdventurePath.of(Act.REACH, none).isEmpty());
+        check("a beast calmed, stunned, killed", is(Act.DEFEAT, none.calm(), AdventurePath.GREEN) && is(Act.DEFEAT, none.stun(), AdventurePath.BLUE) && is(Act.DEFEAT, none.kill(), AdventurePath.RED));
+        check("a defence by roaring, hiding, fighting", is(Act.DEFEND, none.scare().scare().kill(), AdventurePath.GREEN) && is(Act.DEFEND, none.fool(2).kill(), AdventurePath.BLUE) && is(Act.DEFEND, none.kill(), AdventurePath.RED));
+        check("somebody borne, led round, fought for", is(Act.ESCORT, none.went(true), AdventurePath.GREEN) && is(Act.ESCORT, none.went(false), AdventurePath.BLUE) && is(Act.ESCORT, none.went(false).kill(), AdventurePath.RED));
+        check("a thing slipped out, handed on, fought out", is(Act.CARRY, none, AdventurePath.GREEN) && is(Act.CARRY, none.hand().notice(), AdventurePath.BLUE) && is(Act.CARRY, none.notice(), AdventurePath.RED));
+        var h = AdventureRules.Hiding.in(1);
+        check("a hollow is good against one wave", h.hidden() && h.wave().hidden() && !h.wave().wave().hidden() && !AdventureRules.Hiding.STAND.wave().hidden());
+        check("one roar drives off what is no bigger, a giant takes three", AdventureRules.nerve(20, 20) == 1 && AdventureRules.nerve(50, 20) == 2 && AdventureRules.nerve(200, 20) == 3);
+        check("who keeps low is noticed from less far, who has faded hardly", AdventureRules.notices(false, false, 1.8) > 2 * AdventureRules.notices(true, false, 1.8) && AdventureRules.notices(true, true, 1.8) < 3);
+    }
+
+    private static boolean is(Act act, Tally t, AdventurePath path) {
+        return AdventurePath.of(act, t).equals(java.util.Optional.of(path));
     }
 
     private static void check(String what, boolean ok) {

@@ -6,7 +6,7 @@ with `CityPrices` for what a city is going through and `PriceBand` for the keepe
 `neoforge/civ/rival/Markets` (stock, purses, caravans, prices seen), `CityMarket` (one look at a city's prices), `MarketDesk` (a trade) and
 `client/MarketScreen`. Numbers: the `market` part of `civ_tuning.json`, with `crate` and `mark_up` in its `income` part.
 
-A crate is 16 of one item. A market deals in the 21 goods of `RivalCityRules.GOODS`; a route still takes a crate of anything else, at half the usual pay.
+A crate is 16 of one item. A market deals in the 23 goods of `RivalCityRules.GOODS`; a route still takes a crate of anything else, at half the usual pay.
 
 ## Stock
 
@@ -51,6 +51,42 @@ At a city it doesn't hold a delivery fills the Trade bar by Spore's sum instead 
   they find all of it; below that it falls in a straight line to nothing on empty shelves (`Markets.fed`, `CityGoods.shelved`). A town of 24 kept bought out has 13 days until its people
   leave. The city sheet shows it as "Too little food at its market". Only a siege costs a hungry city troops, never this. Lords' parties buy no food below that half (`Markets.forArmies`).
 - A crate of something to eat adds 48 food to the city's store, so a hungry city can be fed.
+
+## Whose body
+
+What a city uses and makes also goes by the bodies of its people ([peoples.md](peoples.md)). Rules: `core/people/BodyNeeds` and `KeeperFear`, tested by `./gradlew civTests` (`PeopleTradeTests`).
+
+| Good | Who uses 1.6 times the usual | Who uses 0.4 times |
+| --- | --- | --- |
+| wheat, pumpkins, sugar cane, honeycomb | who eats only plants | who eats only meat |
+| cod, beef, porkchops | who eats only meat | who eats only plants |
+| wool, leather | the bare-skinned on cold land | who has fur or plates, and all sea people |
+
+- What a city uses changes what it needs, so the price follows by the same sum as ever. Left alone, food its people live on rests at about twice the usual price and what they have no use for at about 0.6. Bare people in the
+  cold pay about three times what furred ones do for wool. More traders come with what is used most (`CityGoods.CALLS`), so nothing rests at over about three times its usual price because of a body.
+- Only what its people eat counts as food at their market and feeds the city. Nothing that happens to a city makes it need what its people have no use for.
+- **How they live** is what they make, on top of what their land gives: a Hunting pack and Hidden hunters beef, porkchops and leather; a Herd wheat and pumpkins, and never meat or leather; a Tank cobblestone and clay; a Wing honeycomb and
+  string; Burrowers clay and coal; Scroungers leather and string. Below the land what a city makes goes by its home alone ([doors.md](doors.md)).
+- **Fear.** Where the people eat no meat, a player whose own body eats only meat pays 2 points more of the keeper's cut each way, and 3 if it can frighten. It fades as the city comes to like their town and is gone at 30 (Friendly).
+  A city the player's own town holds never asks it. Nobody is ever kept out for what they are.
+- The screen says why under the price of a good chosen ("They eat no meat."), and "They fear your kind" under the player's Trading.
+- A city from before this gets beef and porkchops on its shelves the next time anybody looks, and its stock drifts to the new prices over some weeks.
+
+## What your workers grow
+
+A player's town grows one good on its Workers' bodies ([job-bodies.md](job-bodies.md)). Rules: `core/people/BodyGood`; world side: `neoforge/civ/BodyGoods`.
+
+| On the Worker body | Grows |
+| --- | --- |
+| Fur, a fleece or a pelt | white wool |
+| Plates or a shell | leather |
+| A hoglin's mane, a strider's bristles, a fox's brush | string |
+| An ink sac | ink |
+| A bee's stinger | honeycomb |
+
+- Each dawn every grown Worker of the tribe's own line gives as many as the tier of the part, so 1 for a first one and 4 at most, and 64 for a town at most. Two parts don't add up: the best one counts, and the first in this table of two alike.
+- It goes into the chests and barrels at the town's Market, or within 10 blocks of its Town Hall if it has no Market. Never into a Town Chest. What doesn't fit waits, 128 at most.
+- From there it is like any other stack: crews and vehicles sell it, and players use it.
 
 ## The Market screen
 
