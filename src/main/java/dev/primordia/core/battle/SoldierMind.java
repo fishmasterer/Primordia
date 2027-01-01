@@ -31,6 +31,12 @@ final class SoldierMind {
         f.run = straight ? f.run + moved : Math.max(0, f.run - 1.5);
         f.lastX = f.x;
         f.lastZ = f.z;
+        if (f.crosses) { // over or under them: nothing else matters till it is there
+            f.shoots = false;
+            f.foe = null;
+            f.group.pass.move(f, now);
+            return;
+        }
         if (now - f.lookedAt >= 60) {
             // It walked for three seconds and is where it was: out of the corner it is in, and round the other way each time.
             if (f.pace > 0.5 && f.off(f.wasX, f.wasZ) < 1.5 && now - f.lookedAt < 80 && (f.foe == null || !f.reaches(f.foe)) && now >= f.downUntil) {
@@ -50,7 +56,7 @@ final class SoldierMind {
             f.run = 0;
             return;
         }
-        if (f.foe != null && !f.foe.up()) f.foe = null;
+        if (f.foe != null && (!f.foe.up() || f.foe.out(f))) f.foe = null;
         if (f.pinned(now)) {
             if (f.foe != null) face(f, f.foe);
             return;
@@ -81,7 +87,7 @@ final class SoldierMind {
         if (f.foe == null || !f.foe.up() || now % 10 == f.thinkAt) {
             f.foe = null;
             double least = 1e9;
-            for (Fighter e : f.army.enemy.fighters) if (e.up() && f.off(e) < least) {
+            for (Fighter e : f.army.enemy.fighters) if (e.up() && !e.out(f) && f.off(e) < least) {
                 least = f.off(e);
                 f.foe = e;
             }
@@ -235,7 +241,7 @@ final class SoldierMind {
             if (e.off(f.x, f.z) > far + 26) continue;
             if (range > 0 && !f.army.sight.of(e).now) continue;
             for (Fighter o : e.all) {
-                if (!o.up()) continue;
+                if (!o.up() || o.out(f)) continue;
                 double d = f.off(o);
                 if (d > far) continue;
                 double c = d;
@@ -346,7 +352,7 @@ final class SoldierMind {
         if (now % 5 == 0 || f.foe != null && !f.foe.up()) {
             f.foe = null;
             double least = c.met && f.health > f.whole * 0.4 && !f.breed.is(dev.primordia.core.people.WayOfLife.HERD) ? 15 : 6; // into it when the lines meet, and out again when hurt. A herd needs its leader: that one stays back
-            for (Fighter e : f.army.enemy.fighters) if (e.up() && f.off(e) < least) {
+            for (Fighter e : f.army.enemy.fighters) if (e.up() && !e.out(f) && f.off(e) < least) {
                 least = f.off(e);
                 f.foe = e;
             }

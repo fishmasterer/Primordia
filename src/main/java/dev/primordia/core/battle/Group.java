@@ -70,6 +70,8 @@ public final class Group {
     /** Its way round: 0 going out, 1 waiting for the moment, 2 in. */
     int round;
     int roundSince;
+    /** How it crosses over or under the enemy, if it has wings or digging claws. */
+    Passage pass;
     /** For riders of tier III and up: until when they ride clear after a charge. */
     int clearUntil = -1, chargedAt = -1;
     /** The post its plan gives it. */

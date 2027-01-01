@@ -301,6 +301,28 @@ Nobody in their way, 4 of them take a palisade gate in 16 seconds and a stone on
 
 All of these numbers are in `civ_tuning.json`, section `sieges`. They are ours, and none has been playtested.
 
+### Over the wall and under it
+
+Troops of the flier and digger lines ([battle-ai.md](battle-ai.md), "Fliers, diggers and swimmers") need no place at the wall. Once the troops are sent in, and at once if they are a quarter of them, each goes
+by itself from within 34 blocks (`Crossers`, rules in `WallCross`), and inside opens the gate for the others as climbers do. They count as climbers on the siege screen and in a lord's sums.
+
+- **Fliers** cross 5 blocks over whatever is below and come down behind the gate. They don't take off in rain.
+- **Diggers** take 12 seconds to get down, and come up behind the gate. Nobody sees or strikes them on the way. They need earth all the way, 2 blocks down: a seam of rock, a cellar or a moat stops them. They try again after 20 seconds.
+
+What a city does about wings goes by its people's way of life:
+
+| People | Against wings | Against diggers |
+| --- | --- | --- |
+| Wing | Its guards within 12 blocks fly up and strike, each once in 6 seconds | |
+| Burrower | Roofs over its streets: fliers come down on the wall, beat the guards there and only then get in | Feel them: every guard within 12 blocks goes for the one who comes up |
+| All others | Each guard on the wall throws a net up to 10 blocks, once in 6 seconds. Whoever it holds falls where they are and is slow for 4 seconds | |
+
+Nets and winged guards do nothing while the city's watch is dark.
+
+**You** may fly in on your body's own wings while the assault is on, and meet the same answer: a net shuts your wings for 4 seconds, and roofs push you back out. An elytra never opens there, and outside an assault your own wings don't either.
+
+The numbers `dig_seconds`, `net_seconds` and `net_reach` are in the same section. None has been playtested.
+
 ### How a defender fights
 
 - Up close a defender fights as a wild creature does. It winds up every blow, uses the moves its parts give it, and only two at a time
@@ -345,7 +367,8 @@ for the besiegers, for whoever holds the city and for anyone else (`core/civ/war
 | Buckets, by hand | poured and filled anywhere: a claim never stopped them | refused. A claim refuses them too now, siege or not |
 | Water and lava spreading, pistons | worked | nothing new flows, nothing is pushed |
 | TNT, crystals, beds, anchors | went off, claimed blocks stood | don't go off. Other blasts leave every block standing |
-| Elytra and a creature's own wings | flew over the wall | close at the edge; an elytra's fall outside the wall doesn't hurt |
+| Elytra | flew over the wall | closes at the edge; a fall outside the wall doesn't hurt |
+| A creature's own wings | flew over the wall | stay shut until the assault, and then meet the city's answer ("Over the wall and under it") |
 | Balloons and planes | kept off the wall, but not the holder's own | can't enter the sky over the locked ground, whoever's they are; one inside may leave |
 | A boring wagon | stopped at the city's land | stopped at the locked ground |
 | Ender pearls, chorus fruit across the wall | crossed it | a pearl lands at the wall's foot on the side it came from, the fruit does nothing |
@@ -430,6 +453,6 @@ A siege from before begins with whole walls and full food. A siege saved in the 
 
 ## Not built yet
 
-Wings that carry a body over the wall, bodies that burrow under it, and towers and catapults that are creatures too. Wars between towns keep their rams on wheels.
+Towers and catapults that are creatures too. A player who digs under the wall: the locked ground holds for them. Wars between towns keep their rams on wheels.
 A levy of citizens and agreeing on terms. A siege of a player's town that starves it, and a player's town that is taken, come later.
 Troops of a city that is not yours can't be upgraded by you, and its governor is not one of your heroes.

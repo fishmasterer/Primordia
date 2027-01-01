@@ -31,6 +31,7 @@ import dev.primordia.neoforge.civ.vehicle.Vehicles;
 import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.civ.war.CityEngines;
 import dev.primordia.neoforge.civ.war.Climbs;
+import dev.primordia.neoforge.civ.war.Crossers;
 import dev.primordia.neoforge.civ.war.Garrisons;
 import dev.primordia.neoforge.civ.war.RivalArmies;
 import dev.primordia.neoforge.civ.war.GuardPostBlock;
@@ -1438,6 +1439,84 @@ public final class SiegeGameTests {
         }).thenSucceed();
     }
 
+    /** Fliers cross the wall through the air and come down inside, diggers come up there, and both open the city for the others. */
+    @GameTest(template = "floor", batch = "siege_fliers", timeoutTicks = 1200)
+    public static void fliersCrossTheWall(GameTestHelper helper) {
+        crossing(helper, 70600, "swoopers", null, false);
+    }
+
+    @GameTest(template = "floor", batch = "siege_diggers", timeoutTicks = 1200)
+    public static void diggersGoUnderTheWall(GameTestHelper helper) {
+        crossing(helper, 58600, "delvers", null, false);
+    }
+
+    /** With roofs over its streets a city lets fliers on to its wall first, from where they get in. */
+    @GameTest(template = "floor", batch = "siege_roofs", timeoutTicks = 1200)
+    public static void roofsSendFliersToTheWall(GameTestHelper helper) {
+        crossing(helper, 60600, "swoopers", dev.primordia.core.people.WayOfLife.BURROWER, false);
+    }
+
+    /** A guard on the wall brings one down with a net. */
+    @GameTest(template = "floor", batch = "siege_nets", timeoutTicks = 1200)
+    public static void aNetBringsAFlierDown(GameTestHelper helper) {
+        crossing(helper, 62600, "swoopers", dev.primordia.core.people.WayOfLife.HERD, true);
+    }
+
+    private static void crossing(GameTestHelper helper, int away, String troop, @javax.annotation.Nullable dev.primordia.core.people.WayOfLife people, boolean nets) {
+        Field f = Field.of(helper, away);
+        boolean digs = troop.equals("delvers");
+        BlockPos[] at = {null};
+        boolean[] on = {false};
+        java.util.Set<CreatureEntity> went = new java.util.HashSet<>(), over = new java.util.HashSet<>(), netted = new java.util.HashSet<>(), top = new java.util.HashSet<>();
+        helper.onEachTick(() -> {
+            if (!on[0]) return;
+            if (helper.getTick() % 20 == 0) {
+                Sieges.forTestsShut(f.server, f.city);
+                f.night();
+            }
+            for (CreatureEntity c : Sieges.forTestsStormers(f.city)) {
+                boolean crosses = digs ? c.isInvisible() : c.noPhysics && c.getY() > at[0].getY() + 2;
+                if (crosses) went.add(c);
+                else if (went.contains(c) && !c.noPhysics && !c.isNoGravity()) {
+                    if (c.getZ() > at[0].getZ() + 2) over.add(c);
+                    if (c.getZ() >= at[0].getZ() - 0.5 && c.getZ() < at[0].getZ() + 2 && c.getY() > at[0].getY() + 3) top.add(c);
+                    if (c.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN)) netted.add(c);
+                }
+            }
+        });
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            Crossers.forTestsPeople(f.city, people == null ? dev.primordia.core.people.WayOfLife.HERD : people);
+            f.level.setWeatherParameters(100_000, 0, false, false);
+            at[0] = wall(f, true, LONG);
+            if (digs) for (BlockPos b : BlockPos.betweenClosed(f.centre.offset(-20, -4, -RING - 36), f.centre.offset(20, -1, -RING + 14))) f.level.setBlock(b, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState(), 2);
+            f.p.moveTo(Vec3.atBottomCenterOf(at[0].north(20)));
+            f.night();
+            f.night();
+            var guards = Sieges.forTestsDefenders(f.level, f.city);
+            guards.forEach(e -> { // out of reach, as where troops climb
+                e.setNoAi(true);
+                e.setNoGravity(true);
+                e.moveTo(Vec3.atBottomCenterOf(f.centre.offset(e.getId() % 8 * 2 - 8, 40, e.getId() / 8 % 8 * 2 - 8)));
+            });
+            if (nets) for (int i = 0; i < Math.min(5, guards.size()); i++) {
+                guards.get(i).moveTo(Vec3.atBottomCenterOf(new BlockPos(f.centre.getX() + i * 3 - 6, at[0].getY() + 5, at[0].getZ())));
+                guards.get(i).setOnGround(true);
+                Climbs.forTestsGuard(guards.get(i));
+            }
+            party(f, 8, "", troop);
+            on[0] = true;
+        }).thenWaitUntil(() -> {
+            String seen = went.size() + " went, " + over.size() + " are in, " + top.size() + " on the wall, " + netted.size() + " in nets " + where(f, at[0]);
+            if (nets) helper.assertTrue(!netted.isEmpty(), "A net holds one: " + seen);
+            else helper.assertTrue(over.size() >= 3 && (people == null || !top.isEmpty()), "They cross: " + seen);
+        }).thenExecute(() -> {
+            on[0] = false;
+            f.timeUp();
+            f.done();
+            wall(f, at[0], false, LONG);
+        }).thenSucceed();
+    }
+
     private static String where(Field f, BlockPos wall) {
         return Sieges.forTestsStormers(f.city).stream().map(c -> { Vec3 v = c.position().subtract(Vec3.atBottomCenterOf(wall)); return (int) v.x + " " + (int) v.y + " " + (int) v.z; }).toList() + ", places and on them " + java.util.Arrays.toString(Climbs.forTestsSeen(f.server, f.city));
     }
@@ -1630,8 +1709,12 @@ public final class SiegeGameTests {
 
     /** Gives the besiegers' leader a party of this many beside them. */
     private static dev.primordia.core.civ.war.Squad soldiers(Field f, int n, dev.primordia.core.genome.Genome body) {
+        return soldiers(f, n, body, null);
+    }
+
+    private static dev.primordia.core.civ.war.Squad soldiers(Field f, int n, dev.primordia.core.genome.Genome body, @javax.annotation.Nullable String line) {
         Garrisons.look(f.server, body);
-        var troop = dev.primordia.core.civ.war.Troop.all().stream().filter(t -> t.tier() == 2 && !t.elite()).findFirst().orElseThrow();
+        var troop = dev.primordia.core.civ.war.Troop.all().stream().filter(t -> line == null ? t.tier() == 2 && !t.elite() : t.id().equals(line)).findFirst().orElseThrow();
         return dev.primordia.core.civ.war.Squad.trained(UUID.randomUUID(), dev.primordia.core.civ.war.Squad.Rank.GUARD, java.util.Optional.of(troop), n, body.id(),
                 new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, f.town.id()));
     }
@@ -1642,7 +1725,12 @@ public final class SiegeGameTests {
 
     /** The same of a species with one part more: see {@link #body}. */
     static void party(Field f, int n, String part) {
-        var squad = soldiers(f, n, body(part));
+        party(f, n, part, null);
+    }
+
+    /** The same of one line of troops. */
+    private static void party(Field f, int n, String part, @javax.annotation.Nullable String line) {
+        var squad = soldiers(f, n, body(part), line);
         Armies.forTestsPut(f.server, new dev.primordia.core.civ.war.Party(UUID.randomUUID(), f.town.id(), dev.primordia.core.civ.war.Party.Leader.player(f.p.getUUID()), new dev.primordia.core.civ.war.Roster(List.of(squad)),
                 dev.primordia.core.civ.war.Party.State.MARCH, f.level.dimension().location().toString(), f.p.getX(), f.p.getZ(), 100, 0, 0, dev.primordia.core.civ.war.Captives.NONE));
     }

@@ -98,6 +98,14 @@ public final class Fighter {
     int slipsUntil;
     /** A tank's that has no courage left: it doesn't run, but its blows are weaker. */
     boolean worn;
+    /** Whether its body can't do what its line does, such as a hero without wings among fliers. */
+    public boolean grounded;
+    /** Kept by {@link Passage}: whether it is on its way over or under the enemy, from when, and where to; and whether it is in the air or underground now. */
+    boolean crosses, aloft, under;
+    int crossAt;
+    double landX, landZ;
+    /** Whether somebody who came from the sky or the ground has startled it before. */
+    boolean startled;
     /** Whether a roar has frightened it before. */
     boolean frightened;
     /** What its blows are worth just now beside what they are on dry ground and in good heart. */
@@ -194,6 +202,31 @@ public final class Fighter {
     /** Whether it holds somebody fast. */
     public boolean holding(int now) {
         return holds != null && now < holdUntil;
+    }
+
+    /** Whether it is in the air now, out of reach of blows. */
+    public boolean aloft() {
+        return aloft;
+    }
+
+    /** Whether it is underground now, where nobody reaches or sees it. */
+    public boolean under() {
+        return under;
+    }
+
+    /** Whether it gets ready to fly or to dig, or does. */
+    public boolean crosses() {
+        return crosses;
+    }
+
+    /** How many blocks it still has to go over or under the enemy. */
+    public double left() {
+        return off(landX, landZ);
+    }
+
+    /** Whether another can do nothing to it where it is. */
+    boolean out(Fighter by) {
+        return under || aloft && by.range() <= 0;
     }
 
     /** Whether it has set itself against a shove. */

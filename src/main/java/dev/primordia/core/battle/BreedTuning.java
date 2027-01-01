@@ -44,7 +44,15 @@ public final class BreedTuning {
         /** What a loss costs one of a school in water, and on land. */
         SCHOOL_WATER(0.7, 0, 5), SCHOOL_DRY(1.2, 0, 5),
         /** What the first roar costs each foe who hears it, if its body is as big as the one that roars. */
-        ROAR(8, 0, 100);
+        ROAR(8, 0, 100),
+        /** Fliers: from how far off they cross, how fast beside their walk, how many seconds to take off and to rest after, and what a shot does to one in the air beside one on the ground. */
+        FLY_FAR(56, 5, 200), FLY_PACE(3, 0.5, 6), FLY_READY(0.6, 0, 20), FLY_REST(30, 0, 1000), FLY_SHOT(1.25, 0.1, 10),
+        /** The same for diggers, who are slower at it and can't be shot. They go down before the lines meet, so a slow one comes up after its own line needs it. */
+        DIG_FAR(34, 5, 200), DIG_PACE(1.6, 0.1, 6), DIG_READY(1.5, 0, 20), DIG_REST(45, 0, 1000),
+        /** What it costs one in courage when somebody comes down or up within four blocks of it, once. */
+        STARTLES(6, 0, 100),
+        /** What a swimmer's blow is worth from the water, and how far off it is seen when it lies in deep water. */
+        SWIM_STRIKES(1.25, 0.1, 10), SWIM_SEEN(8, 0, 96);
 
         final double usual, least, most;
 

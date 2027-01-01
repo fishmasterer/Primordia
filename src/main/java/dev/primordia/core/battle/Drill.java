@@ -143,6 +143,19 @@ final class Drill {
                     g.round = 0;
                     g.roundSince = now;
                 }
+                if (g.round == 0 && g.pass != null && g.pass.open(now, t)) { // straight up to them, and over or under
+                    double d = Math.max(0.1, g.off(x(t), z(t))), stands = g.pass.far() * 0.85;
+                    fx = (x(t) - g.x) / d;
+                    fz = (z(t) - g.z) / d;
+                    if (g.pass.may(now, t) && (!g.pass.over || g.told != null || g.army.commander.met || t.engaged(now) || t.shooters() && d < stands)) {
+                        g.pass.start(now, t);
+                        return;
+                    }
+                    if (d > stands) aim(x(t) - fx * stands * 0.95, z(t) - fz * stands * 0.95);
+                    g.stance = Group.Stance.HOLD;
+                    pace = 1.35;
+                    break;
+                }
                 round(now, t, hand);
                 double d = Math.max(0.1, g.off(x(t), z(t)));
                 fx = (x(t) - g.x) / d;

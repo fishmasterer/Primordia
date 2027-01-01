@@ -857,7 +857,7 @@ public final class JournalGuide {
             new Page("battle_peoples", "Peoples in a battle", List.of(
                     "Before a battle the talk tells you the ground, the hour and how the other people holds. If they don't suit you, turn away and meet them at a better hour or place.",
                     "Most peoples are awake by day. Those with night eyes wake at night, and hidden hunters at dusk and dawn. Out of their hours troops see half as far and lose heart sooner.",
-                    "Water slows whoever can't swim and weakens their blows. Mud slows big heavy bodies most. Small ones are hard to see in a wood.",
+                    "Water slows whoever can't swim, and mud heavy bodies. Fliers told to go round cross over the foe, but not in rain or under trees. Diggers go under, but not through stone. Swimmers strike harder from water and hide in it, so send them there.",
                     "Each people breaks in its own way. A Herd runs when its leader falls, but never at home. A Hunting pack tires of a long even fight. Tanks never run, but strike weaker once worn down.",
                     "Your troops go for whoever you strike, and round to its back. If your body can frighten, your roar also scares foes near you, the smaller the more.",
                     "Try this: bring a Herd's leader down first, and fight a people of the day at night.")),
@@ -881,7 +881,7 @@ public final class JournalGuide {
                     "Bodies open a city. Grasping arms, clawed feet or six legs climb its wall. Horns, tusks, clubs or a big heavy body ram its gate. Bring both kinds of creature, and they go to their work by themselves. Anyone who loses heart runs.",
                     "A walled city has siege engines: ballistae on its gatehouses and corners, and in a full city catapults behind the wall and fire pots over the gates. Each falls silent if its crew goes down. Siege vehicles says how to break them.",
                     "A city with open water by a gate has a harbour there: a chain, two ballistae and patrol skiffs. A boat with a ram on the chain opens the gate. Get off a barge at the quay and your party steps onto the docks.",
-                    "While a War Banner stands, nobody breaks, places, burns or blows up blocks in the city or within 24 blocks of it. Nobody glides or flies over it either. The way in is over the wall, through a gate or up a siege tower.")),
+                    "While a banner stands, nobody changes the land within 24 blocks. Fliers cross the wall and Diggers go under. Most cities throw nets, winged ones fly up at you, and Burrowers have roofs. Your own wings open once the assault is on.")),
             new Page("siege_orders", "Leading an assault", List.of(
                     "With troops you both form up first, for up to a minute, and nobody shoots. Hold [key:orders] and press B to blow the horn and begin at once.",
                     "Your troops go in by themselves. To lead them, hold [key:orders]: 1 to 7 pick a kind of troop and 0 everyone, then left click sends them where you look. Q is follow me, E charge, R hold and F fall back.",
