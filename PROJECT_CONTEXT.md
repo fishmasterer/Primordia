@@ -109,6 +109,8 @@ The Journal's Your records page has numbers of every stage (`docs/records.md`, `
 The Journal's Catalogue (`docs/catalogue.md`) reads what the other systems keep and writes down only what they
 don't: ships, vehicles, outfits and buildings a player came near.
 
+What a body is to the seat it sits in (fit, hands, senses, wrecks), for vehicles and ships alike: `core/craft`, described in `docs/vehicles.md` and `docs/shipyard.md`, "Built around your body".
+
 Ties to vanilla Minecraft (menu setting, c: tags, smelting, redstone, chest finds, the wandering trader, ship keys): `docs/vanilla-ties.md`.
 Bridges borrowed from other mods (vanilla prey, wolves and foxes, grazing, c: biome tags, and more as they are built): `docs/vanilla-bridges.md`.
 

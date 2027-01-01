@@ -2,6 +2,8 @@ package dev.primordia.neoforge.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import dev.primordia.core.anim.Seated;
+import dev.primordia.core.civ.vehicle.FrameStats.Place;
 import dev.primordia.core.civ.vehicle.Handling;
 import dev.primordia.core.civ.vehicle.VehiclePart;
 import dev.primordia.neoforge.Primordia;
@@ -113,14 +115,39 @@ public final class VehicleFeel {
     @javax.annotation.Nullable
     static dev.primordia.core.anim.Seated.Sitting seated(Entity e, dev.primordia.core.anim.CreatureRig rig, dev.primordia.core.anim.CreatureRig.Motion motion, float scale,
                                                            dev.primordia.core.genome.Genome g, float partial) {
-        if (!(e.getVehicle() instanceof VehicleEntity v) || v.knockedOut()) return null;
-        var at = v.place(e);
-        return at == null || at.stands() ? null : dev.primordia.core.anim.Seated.sit(rig, motion,
-                new dev.primordia.core.anim.Seated.Seat(edge(e), at.floor(), at.room(), at.wide()), scale, ride(e, partial), g, CreatureRenderer.PARTS);
+        if (shown == null && (!(e.getVehicle() instanceof VehicleEntity v) || v.knockedOut())) return null;
+        Place at = place(e);
+        return at == null || at.stands() ? null : Seated.sit(rig, motion, at.seat(), scale, ride(e, partial), g, CreatureRenderer.PARTS);
+    }
+
+    /** The place whoever is drawn next sits in, in the editor, where there is no vehicle yet: its own middle is where they are drawn. */
+    private record Shown(Place at, boolean steers) {}
+
+    @javax.annotation.Nullable
+    private static Shown shown;
+
+    /** Draws a body on a seat of a vehicle that is still a drawing. The pose stands at the seat's middle, in blocks. */
+    static void show(Place at, boolean steers, Runnable draw) {
+        shown = new Shown(at, steers);
+        try {
+            draw.run();
+        } finally {
+            shown = null;
+        }
+    }
+
+    private static Place place(Entity e) {
+        return shown != null ? shown.at : ((VehicleEntity) e.getVehicle()).place(e);
+    }
+
+    /** Where the seat is from where its rider stands. */
+    static Vec3 seat(Entity e) {
+        return shown != null ? Vec3.ZERO : e.getVehicleAttachmentPoint(e.getVehicle());
     }
 
     /** What someone does on their seat: the first aboard steers, and all of them feel the turns, the blows and the end of the way. */
     static dev.primordia.core.anim.Seated.Ride ride(Entity e, float partial) {
+        if (shown != null) return new Seated.Ride(shown.steers, 0, 0, 0);
         VehicleEntity v = (VehicleEntity) e.getVehicle();
         double turn = v.turns(partial), on = v.place(e).turn() == 0 ? 1 : 0; // one that sits sideways isn't tipped over its side
         double brace = v.hurtTime > 0 ? Math.min(1, (v.hurtTime - partial) / 6) : 0;
@@ -140,18 +167,35 @@ public final class VehicleFeel {
                 dev.primordia.core.civ.vehicle.VehicleMesh.Role.WOOD, 0, 0, h.turn()), -1, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
     }
 
-    /** How far the front edge of a seat is from its middle, in cells. */
-    private static final double EDGE = 0.28;
-
-    /** The same in blocks, for the seat someone has. */
+    /** How far the front edge of the seat someone has is from its middle, in blocks. */
     static double edge(Entity e) {
-        return EDGE * ((VehicleEntity) e.getVehicle()).size();
+        return place(e).edge();
     }
 
     /** The way the seat faces that someone has, degrees: a body sits square on it, whichever way its head looks. */
     static float faces(Entity e, float partial) {
+        if (shown != null) return 90 * shown.at.turn();
         VehicleEntity v = (VehicleEntity) e.getVehicle();
         return Mth.rotLerp(partial, v.yRotO, v.getYRot()) + 90 * v.place(e).turn();
+    }
+
+    /** How much of the height of the picture is dark at the top and at the bottom for whoever fits worst. */
+    private static final double DARK = 0.2;
+
+    /** Whoever sits hunched sees less: the roof and the rim of their seat stand in the view, softly, from the inside only. */
+    @SubscribeEvent
+    public static void hunched(net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Post e) {
+        if (!e.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CAMERA_OVERLAYS)) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.getCameraEntity() != mc.player || !mc.options.getCameraType().isFirstPerson()) return;
+        double fits = mc.player.getVehicle() instanceof VehicleEntity v && !v.knockedOut() ? v.fit(mc.player)
+                : mc.player.getVehicle() instanceof dev.primordia.neoforge.voyage.ShipEntity s && s.getControllingPassenger() == mc.player ? s.pilotFit() : 1;
+        double worse = dev.primordia.core.craft.CraftRules.squeeze(fits);
+        if (worse <= 0) return;
+        var g = e.getGuiGraphics();
+        int w = g.guiWidth(), h = g.guiHeight(), deep = (int) Math.round(h * DARK * (0.4 + 0.6 * worse)), dark = 0xD0080A0C;
+        g.fillGradient(0, 0, w, deep, dark, 0x00080A0C);
+        g.fillGradient(0, h - deep, w, h, 0x00080A0C, dark);
     }
 
     /** Vanilla's mobs and models aboard; a creature, and a player drawn as theirs, do the same in {@link CreatureRenderer} and {@link PlayerFormClient}. */

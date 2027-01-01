@@ -27,9 +27,9 @@ public final class Seated {
     /** Legs this near the hindmost along the spine hang over the edge with them. */
     private static final double HIND = 0.12;
     /** The least a body is shrunk to fit, whatever its seat. */
-    static final double LEAST = 0.35;
-    /** How far before the middle of its seat a body may reach, in blocks: into the back of the one ahead no further than this. */
-    private static final double AHEAD = 1.05;
+    public static final double LEAST = 0.35;
+    /** How far before the middle of a plain seat a body may reach, in blocks: into the back of the one ahead no further than this. */
+    public static final double AHEAD = 1.05;
 
     /**
      * A seat, in blocks.
@@ -38,8 +38,14 @@ public final class Seated {
      * @param floor how far under it the floor is
      * @param room  how high whoever sits on it may be: a cabin has a roof
      * @param wide  how wide they may be, beside the next one
+     * @param ahead how far before its middle they may reach
      */
-    public record Seat(double edge, double floor, double room, double wide) {}
+    public record Seat(double edge, double floor, double room, double wide, double ahead) {
+        /** A seat one cell big. */
+        public Seat(double edge, double floor, double room, double wide) {
+            this(edge, floor, room, wide, AHEAD);
+        }
+    }
 
     /**
      * What a body does on its seat.
@@ -104,10 +110,15 @@ public final class Seated {
         return sit(rig, motion, seat, scale, Ride.REST, null, null);
     }
 
-    /** As above, doing what {@code ride} says. The body's parts are asked only where it steers. */
-    public static Sitting sit(CreatureRig rig, CreatureRig.Motion motion, Seat seat, double scale, Ride ride, Genome g, PartLookup parts) {
-        CreatureRig.Pose stands = rig.pose(new CreatureRig.Motion(0, motion.timeSeconds(), 0, 0), CreatureRig.FLAT);
-        List<Vec3> spine = raised(rig, stands, 0); // it is as big as it is at rest, whatever it does
+    /**
+     * How big a body sits on a seat, as a share of its size: 1 where the seat holds all of it, never under {@link #LEAST}. It is the
+     * size {@link #sit} draws it at, so who looks hunched is who is cramped ({@code core.craft.CraftRules}).
+     */
+    public static double share(CreatureRig rig, Seat seat, double scale) {
+        return share(rig, raised(rig, rig.pose(new CreatureRig.Motion(0, 0, 0, 0), CreatureRig.FLAT), 0), seat, scale);
+    }
+
+    private static double share(CreatureRig rig, List<Vec3> spine, Seat seat, double scale) {
         double top = 0, wide = 0, far = 0.1, reach = rig.plan().legs().stream().mapToDouble(l -> l.leg().reach()).max().orElse(0);
         for (int i = 0; i < spine.size(); i++) {
             double r = rig.radiusAt(i / (double) (spine.size() - 1));
@@ -115,7 +126,14 @@ public final class Seated {
             wide = Math.max(wide, 1.8 * r + 0.7 * reach); // its legs stand out on both sides, the more the longer they are
             far = Math.max(far, spine.get(i).z() + r);
         }
-        double size = Math.max(LEAST, Math.min(1, Math.min(AHEAD / (far * scale), Math.min(seat.room() / (top * scale), seat.wide() / (wide * scale)))));
+        return Math.max(LEAST, Math.min(1, Math.min(seat.ahead() / (far * scale), Math.min(seat.room() / (top * scale), seat.wide() / (wide * scale)))));
+    }
+
+    /** As above, doing what {@code ride} says. The body's parts are asked only where it steers. */
+    public static Sitting sit(CreatureRig rig, CreatureRig.Motion motion, Seat seat, double scale, Ride ride, Genome g, PartLookup parts) {
+        CreatureRig.Pose stands = rig.pose(new CreatureRig.Motion(0, motion.timeSeconds(), 0, 0), CreatureRig.FLAT);
+        List<Vec3> spine = raised(rig, stands, 0); // it is as big as it is at rest, whatever it does
+        double size = share(rig, spine, seat, scale);
         double k = 1 / (scale * size); // from blocks to the body's own
         // A slim one sits back in the seat, against what is behind it.
         double back = Math.max(0, seat.edge() * k - rig.radiusAt(rump(rig, spine.size() - 1) / (double) (spine.size() - 1)));
@@ -129,7 +147,7 @@ public final class Seated {
         if (ride.holds()) {
             boolean armed = armed(g, parts);
             List<CreatureRig.LegPose> at = legs(rig, stands, rest, edge, floor, 0); // the bar stays where it is, however the body leans
-            helm = helm(rig, rest, at, edge, floor, AHEAD * k, ride.turn(), armed ? BodyMesher.holdPoint(g, parts, rig, new CreatureRig.Pose(rest, at, base),
+            helm = helm(rig, rest, at, edge, floor, seat.ahead() * k, ride.turn(), armed ? BodyMesher.holdPoint(g, parts, rig, new CreatureRig.Pose(rest, at, base),
                     still(motion, new Ride(true, 0, 0, 0)), 0).at() : null);
             if (!armed) legs = held(rig, legs, helm, ride.cheer());
         }
