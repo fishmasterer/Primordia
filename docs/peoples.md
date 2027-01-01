@@ -7,7 +7,6 @@ when they are awake ([scouting](scouting.md#who-notices-you)), and what a city a
 Wars and standing don't yet.
 
 Rules: `core/people/People`, `WayOfLife` and `Contest`, tested by `./gradlew civTests` (`PeopleTests`). World side: `neoforge/civ/rival/CityPeople`.
-Minecraft's villagers are a people of their own ([villagers.md](villagers.md)).
 Nothing is saved: it is worked out from the body each time, and the same body always gives the same answer.
 
 ## The way of life
@@ -77,3 +76,4 @@ doesn't send it, and a line says that it isn't known yet.
 
 - **Battles**: how each people holds and breaks, and its hours ([battle-ai.md](battle-ai.md), "Bodies, ground and hour").
 - **What a city asks for**: a people asks for what its home, senses and way of life keep it from doing itself (`docs/city-missions.md`, "What its own people can't do").
+- **Villagers**: Minecraft's villagers are a people of their own, a herd that judges a body by the food chain ([villagers.md](villagers.md)).
