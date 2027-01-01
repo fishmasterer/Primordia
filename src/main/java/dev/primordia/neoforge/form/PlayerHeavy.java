@@ -58,7 +58,8 @@ public final class PlayerHeavy {
     /** The ability slot the client sends for the Heavy key. */
     public static final int SLOT = 9;
 
-    private record Windup(Kind kind, float yaw, long strikeAt, Weapon tail, boolean giant, Grade grade) {}
+    /** @param at the block it was aimed at, which the move's part may do its work on; or null */
+    private record Windup(Kind kind, float yaw, long strikeAt, Weapon tail, boolean giant, Grade grade, @org.jetbrains.annotations.Nullable net.minecraft.core.BlockPos at) {}
 
     /** The second of two swipes, still to come: whom a giant's first one {@code met} isn't knocked down again. */
     private record Second(float yaw, long strikeAt, boolean giant, Grade grade, java.util.Set<UUID> met) {}
@@ -99,6 +100,13 @@ public final class PlayerHeavy {
         return HeavyMoves.of(body, somethingBehind(p, body), Stuns.holdsBack(p), Techniques.has(p, Talent.SKID_SLAM));
     }
 
+    /** Out of a fight a block is worked on by the part that is for it: the first of the body's Heavy moves that does, and otherwise the usual one. */
+    private static Kind onBlock(ServerPlayer p, Kind usual, @org.jetbrains.annotations.Nullable net.minecraft.core.BlockPos at) {
+        if (at == null || usual == null || !dev.primordia.neoforge.apexmove.ApexPowers.calm(p) || WorkStrikes.fits(p, usual, at)) return usual;
+        var body = Forms.fight(p);
+        return HeavyMoves.ORDER.stream().filter(k -> body.has(k) && WorkStrikes.fits(p, k, at)).findFirst().orElse(usual);
+    }
+
     /** The parts that give this player the move; as with a pair of tier I when none of theirs does. */
     private static Grade grade(ServerPlayer p, Kind k) {
         return Forms.genome(p).map(g -> MovePower.grade(g, PartDataLoader.INSTANCE, k)).filter(g -> g.count() > 0).orElse(Grade.ONE);
@@ -131,7 +139,8 @@ public final class PlayerHeavy {
         Kind next = follows(p, now);
         boolean linked = next != null;
         if (!linked && charging.get().containsKey(id)) return false;
-        Kind k = linked ? next : moveFor(p);
+        var at = linked ? null : WorkStrikes.aim(p); // a link is part of a fight, and no work on a block
+        Kind k = linked ? next : onBlock(p, moveFor(p), at);
         if (k == null) {
             p.displayClientMessage(Notify.text("form.player_heavy.body_has_no_heavy"), true);
             return false;
@@ -170,7 +179,7 @@ public final class PlayerHeavy {
             readyAt.get().put(id, now + recharge);
             Net.send(p, new CombatFeedbackPayload(0, SLOT, recharge));
         }
-        windups.get().put(id, new Windup(k, yaw, now + windup, tail, GiantBones.awake(p) && GiantBone.carries(k), grade));
+        windups.get().put(id, new Windup(k, yaw, now + windup, tail, GiantBones.awake(p) && GiantBone.carries(k), grade, at));
         p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, windup, 3, false, false));
         dev.primordia.neoforge.voice.Voices.say(p, dev.primordia.core.voice.Voice.Utterance.GROWL);
         Stealth.reveal(p, dev.primordia.core.companion.StealthRules.Reveal.ABILITY);
@@ -205,6 +214,7 @@ public final class PlayerHeavy {
         }
         windups.get().remove(id);
         if (w.giant()) GiantBones.spend(p);
+        WorkStrikes.land(p, d -> d.moves().contains(w.kind().id()), w.at());
         if (w.kind() == Kind.CHARGE) {
             charging.get().put(id, new Run((int) Math.round(HeavyMoves.CHARGE_TICKS * MovePower.run(w.grade().tier()) * (w.giant() ? GiantBone.RUN : 1)), w.yaw(), w.giant(), w.grade()));
             p.playSound(PrimordiaSounds.CHARGE_PAW.get(), 1.0f, 1.0f);

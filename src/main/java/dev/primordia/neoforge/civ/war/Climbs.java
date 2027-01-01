@@ -490,6 +490,11 @@ public final class Climbs {
         CityGuards.forTestsOnWall(guard);
     }
 
+    /** Makes one of tonight's guards one of those on the wall, wherever it is. */
+    public static void forTestsGuard(CreatureEntity guard) {
+        CityGuards.forTestsOnWall(guard);
+    }
+
     /** One look for players at a wall. */
     public static void forTestsPlayers(ServerLevel level, UUID city) {
         Sieges.Siege s = Sieges.on(level.getServer(), city).orElseThrow();

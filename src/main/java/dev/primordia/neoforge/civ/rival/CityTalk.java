@@ -308,10 +308,11 @@ public final class CityTalk {
     private static List<CityTalkPayload.Action> asks(ServerPlayer p, RivalCity c, Town t) {
         Optional<dev.primordia.core.civ.rival.CityMissions.Mission> on = CityAsks.doing(p.server, c, t);
         if (on.isPresent()) {
-            if (on.get().kind() != dev.primordia.core.civ.rival.CityMissions.Kind.DELIVER) return List.of();
+            int wants = CityAsks.wants(on.get());
+            if (wants == 0) return List.of();
             int have = CityAsks.carried(p, on.get());
-            String item = RivalCityWorld.itemName(on.get().target());
-            return List.of(new CityTalkPayload.Action(ASK_GIVE, "Hand over " + TradeRoute.CRATE + " " + item, have >= TradeRoute.CRATE ? "This is what it asked for." : "You carry " + have + ".", have >= TradeRoute.CRATE));
+            String item = RivalCityWorld.itemName(dev.primordia.core.civ.rival.CityNeeds.item(on.get().target()));
+            return List.of(new CityTalkPayload.Action(ASK_GIVE, "Hand over " + wants + " " + item, have >= wants ? "This is what it asked for." : "You carry " + have + ".", have >= wants));
         }
         return CityAsks.offer(p.server, c, t).isEmpty() ? List.of() : List.of(new CityTalkPayload.Action(ASK, "Hear its ask", c.name() + " wants something of " + t.name() + ".", true));
     }
@@ -323,7 +324,9 @@ public final class CityTalk {
                 Optional<dev.primordia.core.civ.rival.CityMissions.Ask> a = CityAsks.offer(p.server, c, t);
                 if (a.isEmpty()) break;
                 Optional<Component> rank = Dealings.may(p, t) ? Optional.empty() : Optional.of(Notify.text("civ.dealings.rank", t.name()));
-                page(p, c, e, CityAsks.asks(p.server, c, t, a.get()).getString(), CityAsks.terms(p.server, c, t, a.get()).getString(), List.of(
+                List<Component> notes = new ArrayList<>(GapAsks.notes(p, c, t, a.get()));
+                notes.add(0, CityAsks.terms(p.server, c, t, a.get()));
+                choices(p, c, e, CityAsks.asks(p.server, c, t, a.get()).getString(), notes, List.of(
                         new CityTalkPayload.Action(ASK_YES, "Take it on", "For all of " + t.name() + ". Any member can do it.", true),
                         action(ASK_NO, "Turn it down", "It asks again another day.", rank)));
                 return true;
@@ -363,9 +366,13 @@ public final class CityTalk {
 
     /** A page of choices under one dealing, with a way back. */
     private static void page(ServerPlayer p, RivalCity c, Entity speaker, String said, String note, List<CityTalkPayload.Action> choices) {
+        choices(p, c, speaker, said, List.of(Component.literal(note)), choices);
+    }
+
+    private static void choices(ServerPlayer p, RivalCity c, Entity speaker, String said, List<Component> notes, List<CityTalkPayload.Action> choices) {
         List<CityTalkPayload.Action> acts = new ArrayList<>(choices);
         acts.add(new CityTalkPayload.Action(BACK, "Not now", "Back to what you were saying.", true));
-        chief(p, c, speaker, said, List.of(Component.literal(note)), acts);
+        chief(p, c, speaker, said, notes, acts);
     }
 
     /** The way to the troops it offers, which every city and village has. */

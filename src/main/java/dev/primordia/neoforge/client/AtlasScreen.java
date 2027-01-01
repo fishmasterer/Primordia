@@ -879,6 +879,7 @@ public class AtlasScreen extends Screen implements Slides {
         if (g == null) return;
         for (Thing t : things) {
             var p = party(t);
+            if (p != null && p.kind() == WorldSight.Kind.CIRCLE && lit(t)) circle(f, l, g, p);
             if (p == null || !p.way() || !lit(t)) continue;
             double[] from = spot(t);
             double x0 = from[0] / l.wide(), z0 = from[1] / l.wide(), x1 = p.toX() / l.wide(), z1 = p.toZ() / l.wide(), all = Math.hypot(x1 - x0, z1 - z0);
@@ -894,6 +895,19 @@ public class AtlasScreen extends Screen implements Slides {
             }
             marks.way(f, line, p.colour());
         }
+    }
+
+    /** A dotted circle on the land: what is looked for is somewhere in it. */
+    private void circle(Fine f, Lens l, Ground g, WorldSight.Seen p) {
+        double wide = p.toX() - p.x();
+        List<double[]> line = new ArrayList<>();
+        for (int i = 0; i <= 48; i++) {
+            double a = i * Math.PI / 24, px = (p.x() + Math.cos(a) * wide) / l.wide(), pz = (p.z() + Math.sin(a) * wide) / l.wide();
+            double[] at = l.project(px, g.high(l.level(), px, pz) + 0.2, pz, midX(), midY(), height);
+            if (at[2] < 1) return; // behind the viewer
+            line.add(new double[]{Fine.from(at[0]), Fine.from(at[1])});
+        }
+        marks.way(f, line, p.colour());
     }
 
     /** The dotted way of the chosen nation's move, from the city it sets out from to its target. */
@@ -925,7 +939,7 @@ public class AtlasScreen extends Screen implements Slides {
                 case MEMBER -> Models.Token.MEMBER;
                 case BAND -> Models.Token.TENT;
                 case SIEGE -> Models.Token.SIEGE;
-                case PARTY -> switch (party.kind()) { case LORD, PATROL -> Models.Token.LORD; case ARMY -> Models.Token.ARMY; case ROBBERS -> Models.Token.ROBBERS; case CARAVAN -> Models.Token.CARAVAN; case TRACKS -> Models.Token.STOP; case HIDEOUT -> Models.Token.TENT; case HEARD -> Models.Token.RING; };
+                case PARTY -> switch (party.kind()) { case LORD, PATROL -> Models.Token.LORD; case ARMY -> Models.Token.ARMY; case ROBBERS -> Models.Token.ROBBERS; case CARAVAN -> Models.Token.CARAVAN; case TRACKS -> Models.Token.STOP; case HIDEOUT -> Models.Token.TENT; case HEARD, CIRCLE -> Models.Token.RING; case ASKED -> Models.Token.PLAN; };
                 default -> Models.Token.STOP;
             };
             int colour = switch (t.is()) {
@@ -937,7 +951,7 @@ public class AtlasScreen extends Screen implements Slides {
                 default -> WAR;
             };
             // Whoever is on the road looks where they go; robbers sit by their fire.
-            boolean goes = party != null && party.kind() != WorldSight.Kind.ROBBERS && Math.hypot(party.toX() - t.x(), party.toZ() - t.z()) > 8;
+            boolean goes = party != null && party.kind() != WorldSight.Kind.ROBBERS && party.kind() != WorldSight.Kind.CIRCLE && Math.hypot(party.toX() - t.x(), party.toZ() - t.z()) > 8;
             float yaw = goes ? (float) Math.toDegrees(Math.atan2(party.toX() - t.x(), t.z() - party.toZ())) : 0;
             out.add(new AtlasLandView.Token(what, colour, at[0], at[1], yaw, 1));
         }

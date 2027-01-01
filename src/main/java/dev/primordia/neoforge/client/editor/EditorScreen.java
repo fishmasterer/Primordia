@@ -2392,7 +2392,7 @@ public class EditorScreen extends Screen implements Slides {
             if (over(mouseX, mouseY, x, ry - 2, w, rh))
                 pendingTip = lookedAt != null ? r.text() : r.text() + (i < stats.length ? "\n" + Tidepool.tr("stat." + STAT_NAMES[stats[i]]) + statSources(stats[i], STAT_FORMAT[stats[i]])
                         + (i == 0 ? "\n" + Tidepool.tr("stat.armour") + statSources(3, STAT_FORMAT[3]) + night(is) : "")
-                        : i > stats.length ? "\n" + Tidepool.tr("editor.plays.work.tip")
+                        : i > stats.length ? "\n" + Plays.workTip(r)
                         : "\n" + work(is.of()) + (feelsElements() && !wide ? "\n" + home(is) : ""));
         }
         if (homes) {

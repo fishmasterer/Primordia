@@ -532,6 +532,59 @@ public final class FieldGameTests {
         }).thenSucceed();
     }
 
+    /** Fliers sent round go over the enemy through the air and come down behind them. */
+    @GameTest(template = "floor", batch = "battlefields_fliers", timeoutTicks = PATIENCE)
+    public static void fliersCrossOverTheEnemy(GameTestHelper helper) {
+        crossing(helper, "swoopers", c -> c.isNoGravity() && c.getY() > c.level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, c.getBlockX(), c.getBlockZ()) + 2.5 && !c.isInvisible());
+    }
+
+    /** Diggers sent round go under the enemy out of sight and come up behind them. */
+    @GameTest(template = "floor", batch = "battlefields_diggers", timeoutTicks = PATIENCE)
+    public static void diggersCrossUnderTheEnemy(GameTestHelper helper) {
+        crossing(helper, "delvers", CreatureEntity::isInvisible);
+    }
+
+    private static void crossing(GameTestHelper helper, String troop, java.util.function.Predicate<CreatureEntity> crosses) {
+        ServerPlayer p = visitor(helper);
+        var own = new java.util.ArrayList<CreatureEntity>();
+        java.util.Set<Integer> went = new java.util.HashSet<>(), behind = new java.util.HashSet<>();
+        boolean[] struck = {false};
+        helper.assertTrue(Fields.fight(p, FieldLand.DESERT, FieldForce.forTests(body(), troop(troop), 12), FieldForce.forTests(body(), troop("frillneck"), 12)) == Fields.Answer.COMING, "They may go");
+        helper.onEachTick(() -> {
+            for (CreatureEntity c : own) if (c.isAlive() && !c.isRemoved()) {
+                if (crosses.test(c)) {
+                    went.add(c.getId());
+                    if (!struck[0]) {
+                        struck[0] = true;
+                        float had = c.getHealth();
+                        c.invulnerableTime = 0;
+                        helper.assertTrue(!c.hurt(c.damageSources().mobAttack(c), 5) && c.getHealth() == had, "No blow reaches it on its way");
+                    }
+                } else if (went.contains(c.getId()) && !c.noPhysics && !c.isNoGravity() && !c.isInvisible()) behind.add(c.getId());
+            }
+        });
+        helper.startSequence().thenWaitUntil(() -> there(helper, p)).thenExecuteAfter(20, () -> {
+            for (var e : ((FieldLevel) p.level()).getAllEntities()) if (e instanceof CreatureEntity c && !Fields.foes(p, c).orElse(true)) own.add(c);
+            helper.assertTrue(own.size() == 12, "They stand ready: " + own.size());
+            Fields.soundHorn(p);
+            say(p, FieldCommand.Say.ROUND_LEFT, FieldCommand.ALL, -1);
+        }).thenWaitUntil(() -> helper.assertTrue(went.size() >= 8 || Fields.decided(p), "They cross: " + went.size()))
+        .thenExecute(() -> helper.assertTrue(went.size() >= 8, "They crossed before it was over: " + went.size()))
+        .thenWaitUntil(() -> helper.assertTrue(behind.size() >= 6 || Fields.decided(p), "and are on the ground again: " + behind.size()))
+        .thenExecute(() -> {
+            helper.assertTrue(behind.size() >= 6, "They are bodies like any other again: " + behind.size());
+            Fields.leave(p);
+        }).thenSucceed();
+    }
+
+    private static dev.primordia.core.genome.Genome body() {
+        return Presets.ALL.get("starter").apply(java.util.UUID.randomUUID());
+    }
+
+    private static dev.primordia.core.civ.war.Troop troop(String id) {
+        return dev.primordia.core.civ.war.Troop.byId(id).orElseThrow();
+    }
+
     private static void say(ServerPlayer p, FieldCommand.Say what, int who, int target) {
         Fields.order(p, new FieldOrderPayload(what, who, p.getX(), p.getZ(), 0, 1, 0, Shape.LINE, target));
     }

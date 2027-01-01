@@ -138,6 +138,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Stamina | What Evade runs on; shown as a bar during a fight | energy, endurance |
 | Winded | Out of stamina: no Evade for a second and a half | exhausted, tired |
 | Place | Where a companion stands around a boss, set by its fighting word: Bruiser in front, Striker at the side, Runner circling, Flier behind, Shooter at range; a Healer far out | position, formation, role |
+| Fliers, diggers and swimmers (troops) | The three lines of troops that cross over a line or a wall, go under it, or fight from water. Not the companion role Flier | air unit, sapper, navy |
 | Fight command | What you tell the pack in a fight, on the order wheel: Focus, All in or Fall back. It ends with the fight | stance, tactic |
 | Outfit | The four Hide pieces (Headdress, Mantle, Kilt, Wraps), the cheap early armour, worn in the armour slots by you, your kin or a companion | clothes, costume, gear |
 | Bead | Threaded on any armour, Hide or not, at a Smithing Table: Fang (Prowess), Feather (Charisma), Seed (Gathering) or Stone (Hardiness), grade I to III | charm, trim, gem |
@@ -299,7 +300,9 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Defences; Field Stakes, Barricade | What is laid by hand before a battle. In code works, but the Works is a town building | field works, fortifications |
 | Civic object; Fountain, Statue, Garden, Bone Arch, World Garden | A small decoration on a plot that keeps 5 citizens content, a World Garden 25 | ornament, monument |
 | Protest, riot | Unhappy citizens standing in the square with signs; a riot is what follows three days of it | strike, revolt |
-| Ask (of a city) | What a rival city's governor, or a town's own unhappy citizens, want of the town: a delivery, an escort, a festival, a war. In code a mission; on the goal tracker "Asked of you" | quest, mission |
+| Ask (of a city) | What a rival city's governor, or a town's own unhappy citizens, want of the town: a delivery, an escort, a festival, a war, or what its own people's body can't do: to fetch, to find, to drive off. In code a mission; on the goal tracker "Asked of you" | quest, mission |
+| The lost one; the hunter | Whom a city asks you to find, one of its own people; what it asks you to drive off, an alpha | missing person, target, bounty |
+| Suits (of an ask) | What of a body makes an ask quicker, with a tick for what you or a creature beside you has. Never needed | requires, recommended |
 | Trader (of a city) | The one a city sends to your Hall, for you to see there safely | merchant, envoy |
 | Scene; Scene Stand | A few citizens acting something out for a moment; the block that has one played where you like | vignette, skit |
 | Anthem; Anthem Stand | A town's or city's own tune of 8 to 16 notes; the block where it is played in on note blocks | jingle, song (a Song is a festival) |

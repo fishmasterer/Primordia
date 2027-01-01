@@ -40,14 +40,15 @@ public record TroopTree(String land, Map<Troop, Double> rows, int depth) {
     private static TroopTree of(String land, List<Troop> first) {
         Map<Troop, Double> rows = new LinkedHashMap<>();
         int[] next = {0};
-        for (Troop t : first) place(t, rows, next);
+        for (Troop t : first) place(t, rows, next, land);
         return new TroopTree(land, rows, next[0]);
     }
 
-    private static double place(Troop t, Map<Troop, Double> rows, int[] next) {
+    private static double place(Troop t, Map<Troop, Double> rows, int[] next, String land) {
         Double there = rows.get(t);
         if (there != null) return there;
-        double row = t.next().isEmpty() ? next[0]++ : t.next().stream().mapToDouble(n -> place(n, rows, next)).average().orElseThrow();
+        List<Troop> into = t.next().stream().filter(n -> land.isEmpty() || n.lands().contains(land)).toList(); // fliers, diggers and swimmers are of every land, and have a tree of their own
+        double row = into.isEmpty() ? next[0]++ : into.stream().mapToDouble(n -> place(n, rows, next, land)).average().orElseThrow();
         rows.put(t, row);
         return row;
     }

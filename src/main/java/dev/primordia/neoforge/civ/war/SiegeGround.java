@@ -63,7 +63,7 @@ import java.util.UUID;
 /**
  * The siege lock (docs/sieges.md, "The locked ground"; geometry in {@link SiegeLock}). While a War Banner stands before a
  * city, the land there stays as it was when the banner went up, for both sides, whoever holds the city: no blocks broken or
- * placed, no buckets, pistons, fire or explosions, no flight over the wall and no pearl through it. What the siege itself
+ * placed, no buckets, pistons, fire or explosions, no flight over the wall and no pearl through it; only a body's own wings open there once the assault is on. What the siege itself
  * puts up (ladders, engines, gates) is set by its own code and asks nobody. {@code claim.Claims} already kept outsiders from
  * most of this on the city's own land; this adds the ground round it, the people who hold the city, and the ways through the air.
  */
@@ -71,7 +71,7 @@ public final class SiegeGround {
     private SiegeGround() {}
 
     private static final int LOOK = 5;
-    /** Players on locked ground now, who have been told their wings don't carry them. */
+    /** Players whose wings are shut there now, and who have been told so. */
     private static final ServerScoped<Set<UUID>> on = ServerScoped.perPlayer(HashSet::new); // memory-only: worked out again within five ticks
 
     /** Who was brought down off an elytra and hasn't landed yet. */
@@ -257,13 +257,33 @@ public final class SiegeGround {
         if (e.getEntityLiving() instanceof ServerPlayer p && !p.gameMode.isCreative() && foot(p.serverLevel(), p.position(), e.getTarget()).isPresent()) e.setCanceled(true);
     }
 
-    /** Gliding ends at the edge of the locked ground, on an elytra or on a creature's own wings. */
+    /** Until when somebody's own wings are shut, whom a net or a roof stopped. */
+    private static final ServerScoped<java.util.Map<UUID, Long>> folded = ServerScoped.perPlayer(java.util.HashMap::new); // memory-only: a few seconds
+
+    /** A creature's own wings open over a siege only while the assault is on, when the city answers them ({@link Crossers}). */
+    private static boolean shut(ServerPlayer p) {
+        if (p.level().getGameTime() < folded.get().getOrDefault(p.getUUID(), 0L)) return true;
+        return at(p.level(), p.getX(), p.getZ()).filter(c -> !(Sieges.nights().containsKey(c.id()) && Sieges.on(p.server, c.id()).filter(s -> s.fighting() && Storm.on(p.server, s)).isPresent())).isPresent();
+    }
+
+    /** Shuts a player's own wings for some ticks and pushes them. */
+    static void foldWings(ServerPlayer p, int ticks, Vec3 push) {
+        folded.get().put(p.getUUID(), p.level().getGameTime() + ticks);
+        if (on.get().add(p.getUUID())) Net.send(p, new SiegeGroundPayload(true));
+        dev.primordia.neoforge.form.Wings.act(p, dev.primordia.neoforge.form.Wings.FOLD);
+        p.setDeltaMovement(push);
+        p.hurtMarked = true;
+        dropped.get().add(p.getUUID());
+    }
+
+    /** An elytra closes at the edge of the locked ground, and so do a creature's own wings until the assault. */
     private static void flight(PlayerTickEvent.Post e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || p.tickCount % LOOK != 0 && !p.isFallFlying()) return;
         bar(p);
         if (p.onGround()) dropped.get().remove(p.getUUID());
         boolean here = !p.gameMode.isCreative() && !p.isSpectator() && at(p.level(), p.getX(), p.getZ()).isPresent();
-        if (here ? on.get().add(p.getUUID()) : on.get().remove(p.getUUID())) Net.send(p, new SiegeGroundPayload(here));
+        boolean shut = here && shut(p);
+        if (shut ? on.get().add(p.getUUID()) : on.get().remove(p.getUUID())) Net.send(p, new SiegeGroundPayload(shut));
         if (!here || !p.isFallFlying()) return;
         p.stopFallFlying();
         p.setDeltaMovement(0, Math.min(0, p.getDeltaMovement().y), 0);

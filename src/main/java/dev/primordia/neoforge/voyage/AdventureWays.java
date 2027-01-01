@@ -369,19 +369,30 @@ final class AdventureWays {
     /** A step towards a part the planet's hunter wears: one already begun if it wears that, else the rarest the player hasn't got. */
     static void step(ServerPlayer p, PlanetLevel level, int serial) {
         Genome beast = Finds.guardianDesign(level, serial);
-        if (beast == null || !Forms.isEvolved(p)) return;
+        if (beast != null) step(p, beast, "voyage.adventure.part");
+    }
+
+    /** The part of a body that somebody would learn next from it, or null if there is nothing in it for them. */
+    @Nullable
+    static String next(ServerPlayer p, Genome beast) {
+        if (!Forms.isEvolved(p)) return null;
         var have = Evolution.get(p).unlockedParts();
-        var d = Adventures.Data.get(p.server);
-        Map<String, Integer> begun = d.get().learned(p.getUUID()).parts();
-        String part = beast.parts().stream().map(x -> PartTiers.baseOf(x.partId())).distinct().filter(id -> !have.contains(id) && PartTiers.worthFinding(id, have, PartDataLoader.INSTANCE))
+        Map<String, Integer> begun = Adventures.Data.get(p.server).get().learned(p.getUUID()).parts();
+        return beast.parts().stream().map(x -> PartTiers.baseOf(x.partId())).distinct().filter(id -> !have.contains(id) && PartTiers.worthFinding(id, have, PartDataLoader.INSTANCE))
                 .filter(id -> !dev.primordia.core.progress.MobParts.isMobs(id, PartDataLoader.INSTANCE) && !dev.primordia.core.look.ApexLook.is(id))
                 .max(java.util.Comparator.comparingInt((String id) -> begun.getOrDefault(id, 0)).thenComparing(id -> PartDataLoader.INSTANCE.get(id).filter(SurveyRules::apexOnly).isPresent())
                         .thenComparingInt(id -> PartDataLoader.INSTANCE.get(id).map(x -> x.cost()).orElse(0)).thenComparing(id -> id)).orElse(null);
+    }
+
+    /** One step towards {@link #next}; {@code says} is the line that tells of it. */
+    static void step(ServerPlayer p, Genome beast, String says) {
+        String part = next(p, beast);
         if (part == null) return;
-        int now = AdventureRules.step(begun.getOrDefault(part, 0));
+        var d = Adventures.Data.get(p.server);
+        int now = AdventureRules.step(d.get().learned(p.getUUID()).parts().getOrDefault(part, 0));
         d.update(b -> b.learned(p.getUUID(), b.learned(p.getUUID()).part(part, now >= AdventureRules.PART_STEPS ? 0 : now)));
         if (now >= AdventureRules.PART_STEPS) Samples.give(p, part, null);
-        else Notify.chat(p, Notify.Tone.NEWS, "voyage.adventure.part", Progression.prettyPart(part), now, AdventureRules.PART_STEPS);
+        else Notify.chat(p, Notify.Tone.NEWS, says, Progression.prettyPart(part), now, AdventureRules.PART_STEPS);
     }
 
     // ---- old stone ---------------------------------------------------------------------------------------------

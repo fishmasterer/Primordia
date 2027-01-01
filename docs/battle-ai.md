@@ -180,6 +180,32 @@ Before a battle on a battlefield, the talk says what the ground is, how awake bo
 
 Numbers still count for more: a herd of 42 in its hours and at home wins 46% against 48 out of theirs, and 36 win 10%.
 
+## Fliers, diggers and swimmers
+
+Three lines of troops that any land's levies can become if the body has the part: wings for fliers, digging claws for diggers, fins or gills for swimmers (`troops.json`, roles `flier`, `digger`
+and `swimmer`). A town whose own body lacks it can still hire from a people that has it. Their numbers are in the `peoples` section of `civ_tuning.json`.
+
+- **Fliers** (Fledglings, Swoopers, Skyfallers, Stormwings, Skylords) fight among the Runners. Within 56 blocks, told to go round or by their captain's own wits, they fly over at 3 times a walk and
+  come down behind whom they are after, as from a charge. In the air only shots reach them, and do a quarter more. They rest 30 seconds before the next. Rain and trees keep them on the ground.
+- **Diggers** (Scrabblers, Delvers, Underminers, Groundbreakers, Deepquakes) fight among the Shock troops. Within 34 blocks they take 1.5 seconds to dig in, go under and come up right behind the last
+  rank, all at once. Nothing reaches them on the way, and nobody but diggers and Burrowers feels where they are. They rest 45 seconds. They need earth or sand all the way: no stone, road, mud or water.
+- **Swimmers** (Dabblers, Lurkers, Riptides, Undertows, Maelstroms) keep their full pace in water and strike a quarter harder from it. Lying still in deep water they are seen from 8 blocks only.
+- Whoever one comes down or up beside loses 6 courage. A hero among them whose own body can't do it stays on the ground.
+
+The way over or under is `core/battle/Passage`, the bodies on a real field `neoforge/civ/field/Crossings`. What fliers and diggers do at a city's wall: [sieges.md](sieges.md), "Over the wall and under it".
+
+**What they are worth**, 16 of them among 44, against 44 without (`battleTables` with `-Ptables="kinds"`), 4 to 5 points either way being chance:
+
+| | Open ground | Woods | Rain | Marsh |
+|---|---|---|---|---|
+| Swoopers | 63% | 57% | 43% | |
+| Stormwings | 59% | 66% | 43% | |
+| Delvers | 51% | 39% | | 50% |
+| Underminers | 59% | 41% | | 43% |
+
+A handful of them gains little. Lurkers win about as often as any (47%) on a whole field, as captains seldom bring the fight into a river. Sixteen against sixteen in the water itself they win every time.
+Woods don't ground fliers there as much as they should: armies meet in the clearings.
+
 ## Skill
 
 How well a soldier fights goes by one number, its level, as in Bannerlord (`Skill`; the `skill` section of `civ_tuning.json`).

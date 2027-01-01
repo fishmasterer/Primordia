@@ -47,8 +47,10 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -63,8 +65,8 @@ import java.util.UUID;
 public final class Tracks {
     private Tracks() {}
 
-    /** One hour's stretch of a party's way. {@code yaw} is where it went, as an entity turns. */
-    private record Track(UUID id, Roamer who, int size, String dim, double x, double z, float yaw, double pace, long made, long until) {}
+    /** One hour's stretch of a party's way, or of somebody's who is lost and no party ({@code who} is null). {@code yaw} is where it went, as an entity turns. */
+    private record Track(UUID id, @Nullable Roamer who, int size, String dim, double x, double z, float yaw, double pace, long made, long until) {}
 
     /** What a player read from one: what it is drawn as, prints or a scent, and what they made of it. */
     private record Read(Track track, int scent, int colour, String name, String line) {}
@@ -119,7 +121,7 @@ public final class Tracks {
     }
 
     /** Whether rain falls there. Where the land isn't loaded, it does if it rains at all. */
-    private static boolean rains(ServerLevel level, double x, double z) {
+    public static boolean rains(ServerLevel level, double x, double z) {
         if (!level.isRaining()) return false;
         BlockPos at = BlockPos.containing(x, level.getSeaLevel(), z);
         if (!level.isLoaded(at)) return true;
@@ -285,8 +287,35 @@ public final class Tracks {
 
     /** What a party smells of: what its people eat. */
     private static int scent(MinecraftServer server, Roamer r) {
-        Diet d = SpeciesRegistry.get(server).find(CityPeople.species(server, r)).map(s -> Diet.of(s.body(), PartDataLoader.INSTANCE)).orElse(Diet.OMNIVORE);
+        return scent(server, CityPeople.species(server, r));
+    }
+
+    private static int scent(MinecraftServer server, UUID species) {
+        Diet d = SpeciesRegistry.get(server).find(species).map(s -> Diet.of(s.body(), PartDataLoader.INSTANCE)).orElse(Diet.OMNIVORE);
         return d == Diet.CARNIVORE ? TracksPayload.MEAT : d == Diet.OMNIVORE ? TracksPayload.BOTH : TracksPayload.PLANTS;
+    }
+
+    // ---- the scent of one who is lost (GapAsks) ---------------------------------------------------------------------
+
+    /**
+     * Somebody with a nose comes on a stretch of the scent of one who went this way alone. It is drawn, marked and forgotten as any other scent is.
+     * False if they had it already.
+     */
+    public static boolean smell(ServerPlayer p, UUID id, double x, double z, float yaw, UUID species, String line) {
+        Map<UUID, Read> read = ROAD.get().read.computeIfAbsent(p.getUUID(), k -> new LinkedHashMap<>());
+        if (read.containsKey(id)) return false;
+        long now = WorldClock.now(p.server);
+        read.put(id, new Read(new Track(id, null, 1, dim(p), x, z, yaw, PartyRules.WALK, now, now + ScoutRules.LONGEST), scent(p.server, species), 0x3E5A32, word("scent"), line));
+        send(p);
+        return true;
+    }
+
+    /** These stretches lead nowhere any more. */
+    public static void fade(MinecraftServer server, Collection<UUID> ids) {
+        for (var e : ROAD.get().read.entrySet()) {
+            ServerPlayer p = e.getValue().keySet().removeAll(ids) ? server.getPlayerList().getPlayer(e.getKey()) : null;
+            if (p != null) send(p);
+        }
     }
 
     private static String word(String key, Object... with) {

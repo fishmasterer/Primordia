@@ -177,11 +177,12 @@ public final class JournalGuide {
                     "A Quill back looses a fan of quills, best up close, and an Acid sac lobs acid that leaves a pool. Every shot heats the part. Too many in a row and it overheats, so give it a breath now and then.",
                     "Each active ability has a short cooldown. The Status link on the journal's You page shows your stats and abilities.")),
             new Page("body_work", "Working without tools", List.of(
-                    "Some parts do a tool's work while you hold no tool. Claws and talons dig earth, jaws that bite gnaw wood, blades cut plants, and horns, tusks, clubs and stone fists break stone.",
+                    "Some parts do a tool's work while you hold no tool. Claws and talons dig earth, jaws that bite gnaw wood, blades cut plants, and horns, tusks, clubs and stone fists break stone. A body 2 blocks tall also takes the block above.",
                     "A tier I part works as fast as a wooden tool, tier II as a stone one, and tier III or IV as an iron one. Claws that dig start at stone. Your best part for the work counts. The panel in the editor says what your body can do.",
                     "Break stone with your body and you get what a stone pickaxe would: cobblestone, coal, copper and iron ore. Gold, redstone, diamonds and obsidian still need a pickaxe you craft.",
-                    "It is hungry work: each block costs five times the hunger it would with a tool.",
-                    "Hold a tool and the tool does the work. Without arms you use it in your jaws, about a third slower.")),
+                    "Use a part's move on a block its part works on. A Lunge with biting jaws fells 4 to 16 logs of a tree. A Heavy move with horns or a club cracks 3 to 7 blocks of one stone. One with blades reaps 3 to 7 ripe crops in a row and replants them.",
+                    "With a grazing mouth, a muzzle, a horned beak or mammoth tusks you can eat the land when hungry. Hold right-click on grass, ferns or leaves with an empty hand. It is thin food: it won't last long and pays no DNA.",
+                    "Hold a tool and the tool does the work. Without arms you use it in your jaws, about a third slower. Bare work is hungry work: each block costs five times the hunger it would with a tool.")),
             new Page("social", "Social stance", List.of(
                     "Press [key:stance] until the social stance is out. Your keys become displays: [key:ability1] Call, [key:ability2] Dance, [key:ability3] Flare and [key:display4] Glow.",
                     "Stand still near a wild creature until its body shows a mood. A bow asks for a Dance, rearing up for a Flare, a song for a Call, a swelling light for a Glow, sniffing for food. If shy, crouch and keep still. Right answers bring it closer.",
@@ -856,7 +857,7 @@ public final class JournalGuide {
             new Page("battle_peoples", "Peoples in a battle", List.of(
                     "Before a battle the talk tells you the ground, the hour and how the other people holds. If they don't suit you, turn away and meet them at a better hour or place.",
                     "Most peoples are awake by day. Those with night eyes wake at night, and hidden hunters at dusk and dawn. Out of their hours troops see half as far and lose heart sooner.",
-                    "Water slows whoever can't swim and weakens their blows. Mud slows big heavy bodies most. Small ones are hard to see in a wood.",
+                    "Water slows whoever can't swim, and mud heavy bodies. Fliers told to go round cross over the foe, but not in rain or under trees. Diggers go under, but not through stone. Swimmers strike harder from water and hide in it, so send them there.",
                     "Each people breaks in its own way. A Herd runs when its leader falls, but never at home. A Hunting pack tires of a long even fight. Tanks never run, but strike weaker once worn down.",
                     "Your troops go for whoever you strike, and round to its back. If your body can frighten, your roar also scares foes near you, the smaller the more.",
                     "Try this: bring a Herd's leader down first, and fight a people of the day at night.")),
@@ -880,7 +881,7 @@ public final class JournalGuide {
                     "Bodies open a city. Grasping arms, clawed feet or six legs climb its wall. Horns, tusks, clubs or a big heavy body ram its gate. Bring both kinds of creature, and they go to their work by themselves. Anyone who loses heart runs.",
                     "A walled city has siege engines: ballistae on its gatehouses and corners, and in a full city catapults behind the wall and fire pots over the gates. Each falls silent if its crew goes down. Siege vehicles says how to break them.",
                     "A city with open water by a gate has a harbour there: a chain, two ballistae and patrol skiffs. A boat with a ram on the chain opens the gate. Get off a barge at the quay and your party steps onto the docks.",
-                    "While a War Banner stands, nobody breaks, places, burns or blows up blocks in the city or within 24 blocks of it. Nobody glides or flies over it either. The way in is over the wall, through a gate or up a siege tower.")),
+                    "While a banner stands, nobody changes the land within 24 blocks. Fliers cross the wall and Diggers go under. Most cities throw nets, winged ones fly up at you, and Burrowers have roofs. Your own wings open once the assault is on.")),
             new Page("siege_orders", "Leading an assault", List.of(
                     "With troops you both form up first, for up to a minute, and nobody shoots. Hold [key:orders] and press B to blow the horn and begin at once.",
                     "Your troops go in by themselves. To lead them, hold [key:orders]: 1 to 7 pick a kind of troop and 0 everyone, then left click sends them where you look. Q is follow me, E charge, R hold and F fall back.",

@@ -227,6 +227,14 @@ final class Fear {
         }
     }
 
+    /** Somebody came down from the sky or up from the ground beside one. */
+    void startle(Fighter f) {
+        if (!feels(f) || f.startled) return;
+        f.startled = true;
+        f.nerve -= BreedTuning.now(Key.STARTLES) * costs(f) / resists(f);
+        empties(f);
+    }
+
     /** A pack tires of a fight that goes neither way. */
     private void tires(Army a) {
         a.tired = false;
