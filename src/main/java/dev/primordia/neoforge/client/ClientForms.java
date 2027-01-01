@@ -141,6 +141,12 @@ public final class ClientForms {
         return t == null || now >= t.to || now < t.from ? dev.primordia.core.anim.BodyTalk.NONE : t.what;
     }
 
+    /** For how many ticks it has said that. */
+    static int talkTicks(Player p) {
+        Talk t = talking.get(p.getId());
+        return t == null ? 0 : (int) Math.max(0, p.level().getGameTime() - t.from);
+    }
+
     /**
      * The life-layer cues for a player's body: flinch when hurt, head down and chewing while eating food, lying down
      * in a bed or curled up to travel. Players never get self-driven idles (their head is theirs to point).

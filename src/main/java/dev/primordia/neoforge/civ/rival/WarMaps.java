@@ -260,6 +260,7 @@ public final class WarMaps {
         war += dev.primordia.neoforge.civ.war.RealmPacts.ally(server, c.capital()).map(a -> "Its ally is " + dev.primordia.neoforge.civ.war.RealmWars.name(server, a) + ". ").orElse("");
         List<String> partners = TradeAgreements.names(server, dev.primordia.neoforge.civ.war.RealmWars.side(server, c.capital()));
         if (!partners.isEmpty()) war += "It has a trade agreement with " + String.join(" and ", partners) + ". ";
+        if (!met.isEmpty()) war += Notify.text("civ.war_map.way." + CityChain.way(server, met.get(0)).id()).getString() + " ";
         return war + toTown(server, c, met, ruler, t);
     }
 

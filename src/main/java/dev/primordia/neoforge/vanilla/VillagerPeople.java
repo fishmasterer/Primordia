@@ -5,7 +5,7 @@ import dev.primordia.core.people.Villagers.NightWatch;
 import dev.primordia.core.progress.MobParts;
 import dev.primordia.core.social.Reputation.Band;
 import dev.primordia.neoforge.PrimordiaConfig;
-import dev.primordia.neoforge.civ.rival.AskWork;
+import dev.primordia.neoforge.civ.rival.GapAsks;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.form.Evade;
 import dev.primordia.neoforge.form.Forms;
@@ -146,7 +146,7 @@ public final class VillagerPeople {
 
     /** The villagers of the place a player is at. */
     public static List<Villager> around(ServerPlayer p) {
-        return p.serverLevel().getEntitiesOfClass(Villager.class, p.getBoundingBox().inflate(Villagers.PLACE), v -> v.isAlive() && !AskWork.isAsked(v) && v.distanceTo(p) <= Villagers.PLACE);
+        return p.serverLevel().getEntitiesOfClass(Villager.class, p.getBoundingBox().inflate(Villagers.PLACE), v -> v.isAlive() && !GapAsks.isAsked(v) && v.distanceTo(p) <= Villagers.PLACE);
     }
 
     /** How a place stands with a player: the average of its villagers, 0 where there are none. */

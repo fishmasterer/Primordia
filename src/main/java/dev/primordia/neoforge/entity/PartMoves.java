@@ -9,6 +9,10 @@ import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.fx.ApexFx;
 import dev.primordia.core.fx.Dye;
+import dev.primordia.core.skill.Talent;
+import dev.primordia.core.skill.TechniqueRules;
+import dev.primordia.neoforge.civ.hero.Heroes;
+import dev.primordia.neoforge.form.PlayerHeavy;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -240,21 +244,24 @@ final class PartMoves {
         double yaw = c.combat().lockedYaw(), r = c.getBbWidth() / 2;
         playStrikeSound(k);
         shakes(k, c.position(), r + most.reach());
+        double shake = TechniqueRules.SHAKES.contains(k) && Heroes.knows(c, Talent.GROUND_SHAKE) ? TechniqueRules.SHAKE_REACH : 0;
         boolean any = false, wall = k == Kind.TAIL_WAVE && c.isGiant() && c.isInWater(); // whoever is in the box over and under it is in its way
-        var source = tail == null ? Stuns.blow(c.damageSources().mobAttack(c), k) : new Stuns.Slam(c.damageSources().mobAttack(c), tail);
-        for (LivingEntity e : c.level().getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(r + most.reach() + 1, wall ? dev.primordia.core.progress.GiantRules.WAVE_TALL : 2, r + most.reach() + 1), this::isFoe)) {
+        var source = tail == null ? Stuns.creatureBlow(c, k) : new Stuns.Slam(c.damageSources().mobAttack(c), tail);
+        for (LivingEntity e : c.level().getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(r + most.reach() + shake + 1, wall ? dev.primordia.core.progress.GiantRules.WAVE_TALL : 2, r + most.reach() + shake + 1), this::isFoe)) {
             if (spared.test(e) || !reaches(e)) continue;
             var shape = tail == null ? giant ? shape(k) : most : dev.primordia.neoforge.weapon.TailBlows.shape(tail, e);
             if (giant) shape = dev.primordia.neoforge.weapon.GiantBones.shape(shape, e);
             double attack = c.getAttributeValue(Attributes.ATTACK_DAMAGE) * shape.damage() * harder;
             double dx = e.getX() - c.getX(), dz = e.getZ() - c.getZ();
-            if (!MoveRules.hits(shape, k, yaw, dx, dz, wall ? 0 : e.getY() - c.getY(), r, e.getBbWidth() / 2, e.onGround())) continue;
+            boolean near = MoveRules.hits(shape, k, yaw, dx, dz, wall ? 0 : e.getY() - c.getY(), r, e.getBbWidth() / 2, e.onGround());
+            if (!near && (shake == 0 || !MoveRules.hits(PlayerHeavy.further(shape, shake), k, yaw, dx, dz, e.getY() - c.getY(), r, e.getBbWidth() / 2, e.onGround()))) continue;
             if ((k == Kind.STOMP || k == Kind.AVALANCHE || k == Kind.SHELL_DROP || k == Kind.HEAVY_STOMP || k == Kind.LANDSLIDE || k == Kind.SAND_SCYTHE) && ringTo(dx, dz) < 1) continue; // behind a ridge or a pillar
             if (shape.breaksShield() && e instanceof Player p && p.isBlocking()) p.disableShield();
             if (!e.hurt(source, (float) attack)) continue;
             any = true;
             hit.add(e);
             push(e, k, shape);
+            if (!near) Stuns.slow(e, TechniqueRules.SHAKE_SLOW_TICKS);
             if (c.isApex()) c.brain().kit().threw(e, k);
             if (tail != null) dev.primordia.neoforge.weapon.TailBlows.landed(tail, e, false);
             if (giant) dev.primordia.neoforge.weapon.GiantBones.landed(e);

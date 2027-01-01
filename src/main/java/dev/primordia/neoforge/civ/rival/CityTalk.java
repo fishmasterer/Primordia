@@ -61,7 +61,7 @@ public final class CityTalk {
 
     // ---- the chief --------------------------------------------------------------------------------------------------
 
-    static void chief(ServerPlayer p, RivalCity c, Entity speaker, Optional<Town> town, List<String> lines) {
+    static void chief(ServerPlayer p, RivalCity c, Entity speaker, Optional<Town> town, List<String> lines, Optional<Component> greeted) {
         dev.primordia.neoforge.civ.CivLessons.heard(p, c.id());
         List<Component> notes = new ArrayList<>();
         boolean deals = town.isPresent() && Dealings.open(p.server, c, town.get());
@@ -79,6 +79,7 @@ public final class CityTalk {
         });
         if (deals) acts.addAll(dealings(p, c, town.get(), speaker));
         town.flatMap(t -> TownNames.lord(p.server, c, t)).ifPresent(n -> notes.add(0, n));
+        greeted.ifPresent(n -> notes.add(0, n));
         chief(p, c, speaker, lines.isEmpty() ? "" : lines.get(0), notes, acts);
     }
 
@@ -179,11 +180,15 @@ public final class CityTalk {
     private static CityTalkPayload.Seat seat(net.minecraft.server.MinecraftServer server, RivalCity c) {
         int cities = Civilizations.of(server, c.id()).map(n -> (int) n.cities().stream().filter(id -> RivalCities.holder(server, id).isEmpty()).count()).orElse(1);
         String about = c.size().displayName + ", level " + c.level() + ".";
-        return new CityTalkPayload.Seat(speaks(server, c), Civilizations.rulerIn(server, c) ? "Ruler" : "Governor", c.name(), cities > 1 ? about + " Its nation holds " + cities + " cities." : about);
+        return new CityTalkPayload.Seat(leads(server, c), Civilizations.rulerIn(server, c) ? "Ruler" : "Governor", c.name(), cities > 1 ? about + " Its nation holds " + cities + " cities." : about);
     }
 
     /** The name of whoever leads the city, if it is they who stand by its bell. */
-    private static String speaks(net.minecraft.server.MinecraftServer server, RivalCity c) {
+    static Component speaks(net.minecraft.server.MinecraftServer server, RivalCity c) {
+        return Component.literal(leads(server, c));
+    }
+
+    private static String leads(net.minecraft.server.MinecraftServer server, RivalCity c) {
         String name = Civilizations.rulerIn(server, c) || !Civilizations.isSeat(server, c.id()) ? dev.primordia.neoforge.civ.war.Leaders.name(server, c.id()) : "";
         return name.isEmpty() ? Civilizations.chief(server, c) : name;
     }
@@ -203,6 +208,11 @@ public final class CityTalk {
                     "Give " + Money.number(gifts.get(i)), can));
         }
         return out;
+    }
+
+    /** What they would rather be given than money, as far as the town knows, after a space. */
+    private static String loves(ServerPlayer p, RivalCity c, Town t) {
+        return CityPeople.favourite(p.server, c, t).map(f -> " " + Notify.text("civ.dealings.loves", RivalCityWorld.itemName(f)).getString()).orElse("");
     }
 
     /** How the city feels about the player's town, for the face under the speaker. */
@@ -230,7 +240,7 @@ public final class CityTalk {
         }
         if (speaker != null) acts.add(action(BARGAIN, "Bargain", sum > 0 ? "Pay what it wants in goods as well as credits." : "Lay credits and goods on the table, and ask for a war, an end to trade or goods of its own.",
                 rank.isPresent() ? rank : Bargains.open(p, c, t) ? Optional.empty() : Optional.of(Notify.text("civ.bargain.rested", c.name()))));
-        acts.add(action(GIFT, "Gift", "One a day from " + t.name() + ", from your own purse. It has " + sum(Money.balance(p)) + ".",
+        acts.add(action(GIFT, "Gift", "One a day from " + t.name() + ", from your own purse. It has " + sum(Money.balance(p)) + "." + loves(p, c, t),
                 Demands.noGifts(server, c, t) ? Optional.of(Notify.text("civ.dealings.no_gifts", c.name())) : Dealings.gaveToday(server, c.id(), t.id()) ? Optional.of(Notify.text("civ.dealings.gave_today", c.name())) : Optional.empty()));
         Optional<Component> word = rank.isPresent() ? rank
                 : Dealings.spokeToday(server, c.id(), t.id()) ? Optional.of(Notify.text("civ.dealings.spoke_today", c.name())) : Optional.empty();
@@ -494,6 +504,10 @@ public final class CityTalk {
 
     /** A button on the chief's screen. */
     private static void chiefAct(ServerPlayer p, RivalCity c, Town t, Entity e, String action) {
+        if (e != null && Greetings.is(action)) {
+            RivalCityWorld.chiefUsed(p, c.id(), e, Greetings.answer(p, c, Greetings.CITY, e, action));
+            return;
+        }
         if (e != null && askAct(p, c, t, e, action)) return;
         if (action.equals(PEOPLE)) {
             if (e != null) page(p, c, e, Notify.text("civ.ransom.said").getString(), Notify.text("civ.ransom.note", c.name()).getString(), List.of(hires(c),
@@ -532,7 +546,7 @@ public final class CityTalk {
                     sizes.add(new CityTalkPayload.Action(GIFT + ":" + i, sum(gifts.get(i)), can ? "Standing +" + CityDealings.giftRelation(i, treaty) + "."
                             : "You have " + sum(Money.balance(p)) + ".", can));
                 }
-                page(p, c, e, "A gift, from " + t.name() + "?", "It comes from your own purse. " + (treaty ? "A city under treaty with you expects gifts, so it counts for less." : "It counts for all of " + t.name() + "."), sizes);
+                page(p, c, e, "A gift, from " + t.name() + "?", "It comes from your own purse. " + (treaty ? "A city under treaty with you expects gifts, so it counts for less." : "It counts for all of " + t.name() + ".") + loves(p, c, t), sizes);
                 return;
             }
             case KIND -> r = Dealings.word(p, c, t, true);
@@ -716,7 +730,7 @@ public final class CityTalk {
         boolean sold = answer != null && answer.sold;
         // Too little money is told at each sum. Anything else holds for them all.
         String no = sold ? "" : TradeDeals.offerRefusal(p, c, t, offers.getFirst()).filter(r -> r != CityPrice.Refusal.MONEY).map(r -> TradeDeals.words(r, c, t, 0).getString()).orElse("");
-        String name = RivalCityWorld.CHIEF.equals(speaker.getPersistentData().getString(RivalCityWorld.TAG_ROLE)) ? speaks(server, c) : keeperName(speaker, c).getString();
+        String name = RivalCityWorld.CHIEF.equals(speaker.getPersistentData().getString(RivalCityWorld.TAG_ROLE)) ? leads(server, c) : keeperName(speaker, c).getString();
         String said = answer == null ? "So " + t.name() + " would buy all of " + c.name() + ". What will you give for it?" : answer(answer, c, t);
         return new CityOfferPayload(speaker.getId(), name, c.name(), Money.fund(server, t.id()), Money.balance(p), Money.reach(p, t.id()), offers, TradeDeals.refused(server, c.id(), t.id()),
                 sold ? -1 : TradeDeals.hint(server, c, t), dev.primordia.core.civ.rival.MoveTuning.now().after(), said,

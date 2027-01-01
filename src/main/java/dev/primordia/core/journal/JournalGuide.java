@@ -657,7 +657,7 @@ public final class JournalGuide {
                     "An attribute point goes into Strength, Toughness, Cunning, Charm or Wits. It does the same for all three skills that hang from it, but less for each.",
                     "There are never enough for everything, so choose what you want to be good at. The stages behind you gave you your first points, by the way you played them.",
                     "Heroes have levels too. They place their own points, unless you say on their page that you will.",
-                    "Every 50 points a skill offers two talents, and one last talent at 300. The first helps you, the second your people. Pick the skill, press Choose a talent and take one, for good.")),
+                    "Every 50 points a skill offers two talents, and a last one at 300: one for you or one for your people, for good. Tail and horns offers techniques instead, which change what its moves do. Pick the skill, then press the gold button.")),
             new Page("tracks", "Tracks", List.of(
                     "Lords, robbers and traders leave tracks on their way. A party with a good scout finds them, and only you see what yours has found.",
                     "They show as footprints on the ground, or as a ribbon of scent if your nose found them, and on the Atlas. Stand by them to read what they tell: more with every 25 points, and sooner with the sense for it.",
@@ -780,7 +780,7 @@ public final class JournalGuide {
                     "To raise one of your kin, open People at your Hall, pick someone you hatched and press Hero. It costs nothing. In a city, the tavern keeper at the Playhouse knows who is for hire.",
                     "Leading, Scouting and the way they fight grow on the road: with days beside your party, blows struck and the way walked. Leading makes room for more troops.",
                     "Trading grows when you trade with them beside you, Providing when they lead a crew or the garrison, and Healing when they work as a Healer or troops are hurt.",
-                    "At 50, 100, 150, 200 and 250 a skill offers two talents. Choose one, for good. Press [key:party] and click a hero to see their page: a gold skill has a choice waiting.",
+                    "At 50, 100, 150, 200 and 250 a skill offers two talents, or two techniques for Tail and horns. Choose one, for good. Press [key:party] and click a hero to see their page: a gold skill has a choice waiting.",
                     "A hero who is knocked out and gets no help is hurt for a day, then comes back to your Nest, your town or Storage. A hired one wants pay each dawn and leaves after 3 without.")),
             new Page("captains", "Captains and governors", List.of(
                     "One of your heroes can lead a party of their own. Press [key:party], click them, press Give a duty and choose Lead a party. Then move some of your troops over to them. How many they can lead grows with their Leading.",
@@ -891,7 +891,7 @@ public final class JournalGuide {
                     "Try this: if your own body climbs, walk into the wall during the assault and go up. If it rams, sprint at the gate and strike.")),
             new Page("siege_ends", "Assault, hunger or a sally", List.of(
                     "The defenders are its real garrison. Up to 100 fight at a time, and others step in as they fall. Use your War Banner twice to call an assault off. If one fails, those you beat are missing next time.",
-                    "Hunger wears them down. Each day that somebody keeps your camp, the city eats a day of its food, 4 to 8 in all. With none left, a tenth of its troops grow too weak to fight each dawn. The gates stay shut, so you still have to assault it.",
+                    "Each day somebody keeps your camp, the city eats a day of its food. Grazers hold out long and meat-eaters don't. Burrowers bring food in by a tunnel until somebody in your camp digs. With none left, a tenth of them weaken each dawn.",
                     "All of the garrison comes out for your banner when it is more than twice as strong as your camp, or half as strong again while a lord of its side fights you. Send some troops away to draw it out, then meet it in the field.",
                     "Catapults at your camp throw a stone a minute at the walls and the nearest gate while somebody is there. Walls that are down to nothing break open beside that gate, and later on its other side. Everyone can walk in there.",
                     "Lift the siege on the siege screen calls it all off. The breach is closed at once, but the walls take 25 days to mend all the way. The troops you beat are gone until the city has hired others.",
@@ -942,7 +942,8 @@ public final class JournalGuide {
                     "Defenders who lose heart run to the Hall. If a tenth of the garrison got there, their governor leads them in a last fight there. You go in with up to 11 of yours, against 16 at the most. Beat them all and the city is yours.",
                     "Their governor fights among them, and yields when beaten. The fight goes on until the others are beaten too. If a minute passes without a blow, the city has held out.",
                     "In a war between towns, a held city's governor fights by the bell instead, as a champion. Vehicles only shake it there. Throw two stones at it and it comes for your catapult.",
-                    "If enough of them ran, the last fight decides the assault. Lose it and the siege goes back to your camp. Those you beat at the walls are still gone. If too few ran, the city falls at the walls.")),
+                    "If enough of them ran, the last fight decides the assault. Lose it and the siege goes back to your camp. Those you beat at the walls are still gone. If too few ran, the city falls at the walls.",
+                    "Each people holds in its own way. A herd never runs from its own city and a tank never runs at all, though a worn one hits less hard. A pack tires of an even fight. Wings lose heart under roofs, and everyone does in the hours they sleep.")),
             new Page("endings", "How it ends", List.of(
                     "The Civilization stage can end in three ways. From 6 cities on, your town among them, see them side by side: press How will it end? on the Towns page, or use the Spire Stone. The first one you finish is the one.",
                     "Every city: win each city left by Force, Influence or Trade, then raise the last banner at the Unity Spire. In space, each city sends goods to your Launch Pad at every dawn.",
@@ -1116,7 +1117,8 @@ public final class JournalGuide {
                     "A city remembers what your team did. It greets a stranger's ship with a crowd. Hover low over it or use a ship's tool there and it panics. Hurt it and its wall engines shoot at your ship for three days.",
                     "Cities of different colours trade by cart or go to war. War parties march by day and storm a gate at night. When one people holds every city, they start work on reaching space.",
                     "Buy a Monolith from a Scholar or Builder empire. Set it down within 48 blocks of a camp or city, or use it in your ship to let it down. A camp reaches space in 13 dawns, a city in 7, each with one of your town there. They become allies.",
-                    "When every camp or city of a planet's people is Allied with your town, they bring you their star too, if nobody holds it. You need no colony there, and it stays yours while they live there.")),
+                    "When every camp or city of a planet's people is Allied with your town, they bring you their star too, if nobody holds it. You need no colony there, and it stays yours while they live there.",
+                    "A camp asks for what its own people can't do: a thing from deep water or a dark cave, a lost young one, a beast driven off. Its chief says where, and which bodies it suits. The first of each kind teaches a step to a part they wear.")),
             new Page("sickness", "Sick planets", List.of(
                     "Once your town has an outpost, or you have landed on 3 planets, one in your reach may fall sick: one of its species turns ill. The galaxy map marks its star. You have 4 days to cure it, counting only days someone of your town plays.",
                     "Fly there and destroy 6 sick creatures with the ship's weapons. They roam in herds, named Sick and coughing green. One taken up in the Lift beam counts too, but it dies in the beam. Kill more than 4 healthy ones and it fails.",

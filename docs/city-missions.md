@@ -5,7 +5,7 @@ a town's own citizens ask when they are unhappy. Players read "Hear its ask" and
 
 Rules: `core/civ/rival/CityMissions` and, for what a people can't do itself, `CityNeeds` (pure). World side:
 `neoforge/civ/rival/CityAsks`, `TraderEscort` for the trader on the road, and `GapAsks` for the thing, the lost one and the hunter.
-Gathering, scents, guarding and carrying are in `AskWork`, which what Minecraft's villagers ask goes by too ([villagers.md](villagers.md), "What they ask"). Saved in world data `primordia_missions`. Server setting `cityMissions`. Numbers: the `missions` section of
+What Minecraft's villagers ask goes by the gathering, scents, guarding and carrying in `GapAsks` too ([villagers.md](villagers.md), "What they ask"). Saved in world data `primordia_missions`. Server setting `cityMissions`. Numbers: the `missions` section of
 `data/primordia/civ_tuning.json`, all of them ours: Spore's own pay for these was not read.
 
 ## What a governor asks
@@ -34,7 +34,8 @@ world has no hostile events, none do.
 
 ## What its own people can't do
 
-A city's people are a species (`docs/peoples.md`), and what their body can't do they ask of you. When a city asks at all, it is one of
+A city's people are a species (`docs/peoples.md`), and what their body can't do they ask of you. The camps of other planets ask by the same rule
+(`docs/planet-peoples.md`, "Needs"). When a city asks at all, it is one of
 the four above half the time and one of these three the other half; if its people lack nothing of these, or the land has no place for
 it, one of the four. Which one goes by the ids and the window too. A city a town holds asks as it did.
 

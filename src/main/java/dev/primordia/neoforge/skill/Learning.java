@@ -50,6 +50,7 @@ public final class Learning {
         });
         BodySkills.register();
         Talents.register();
+        Techniques.register();
         MinecraftActs.register();
         Tracks.register();
         NeoForge.EVENT_BUS.addListener((CityEvent.Met e) -> TownSavedData.get(e.getServer()).get(e.getTown())

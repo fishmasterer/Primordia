@@ -37,6 +37,16 @@ public final class CityPeople {
         return SpeciesRegistry.get(server).find(c.species()).map(s -> People.of(s.body(), PartDataLoader.INSTANCE, c.dwelling()));
     }
 
+    /** When its people are awake. Empty for nobody in particular. */
+    public static Optional<dev.primordia.core.wild.spawn.Niche.Rhythm> waking(MinecraftServer server, RivalCity c) {
+        return PLAIN.get().contains(c.id()) ? Optional.empty() : of(server, c).map(People::waking);
+    }
+
+    /** Its people as its garrison's courage goes by them. Empty for nobody in particular. */
+    public static Optional<People> holds(MinecraftServer server, RivalCity c) {
+        return PLAIN.get().contains(c.id()) ? Optional.empty() : of(server, c);
+    }
+
     private record Needs(UUID species, Dwelling home, int x, int z, long day, BodyNeeds needs) {}
 
     private static final ServerScoped<Map<UUID, Needs>> NEEDS = ServerScoped.of(HashMap::new); // memory-only: worked out again from each city's species and land, once a day
@@ -100,11 +110,32 @@ public final class CityPeople {
         return ScoutRules.rival(k.people.waking(), WorldClock.dayTime(server), WorldClock.isNight(server));
     }
 
+    /** What a good counts for as a gift to its people, of what it is worth ({@link dev.primordia.core.people.GiftFood}). */
+    static double gift(MinecraftServer server, RivalCity c, String item) {
+        return CityChain.counts(server, c.id()) ? SpeciesRegistry.get(server).find(c.species()).map(s -> dev.primordia.core.people.GiftFood.counts(item, People.Body.of(s.body(), PartDataLoader.INSTANCE).diet(),
+                People.of(s.body(), PartDataLoader.INSTANCE, c.dwelling()).taste())).orElse(1.0) : 1;
+    }
+
+    /** The favourite food of its people, if the town knows the city well enough to have heard. */
+    static Optional<String> favourite(MinecraftServer server, RivalCity c, dev.primordia.core.civ.Town t) {
+        int relation = RivalCities.relation(server, c, t);
+        long online = dev.primordia.neoforge.civ.TownSavedData.get(server).onlineDays(t.id());
+        boolean known = RivalCityData.get(server).existing(c.id(), t.id()).filter(s -> dev.primordia.core.civ.rival.CitySheet.known(s, relation, online)).isPresent();
+        return known && CityChain.counts(server, c.id()) ? of(server, c).map(p -> p.taste().food()) : Optional.empty();
+    }
+
     /**
      * For the Atlas and the city sheet of a town that has met the city: how its people live, what they respect and when they are awake. What they
      * like goes with it only if the town knows the city ({@code known}, CitySheet.known). Empty if there is nothing to tell.
      */
-    static CompoundTag tag(MinecraftServer server, RivalCity c, boolean known) {
+    static CompoundTag tag(MinecraftServer server, RivalCity c, dev.primordia.core.civ.Town t, boolean known) {
+        CompoundTag tag = tag(server, c, known);
+        dev.primordia.core.people.Chain.Link link = CityChain.link(server, c, t);
+        if (!tag.isEmpty() && link != dev.primordia.core.people.Chain.Link.NONE) tag.putString("Chain", link.id());
+        return tag;
+    }
+
+    private static CompoundTag tag(MinecraftServer server, RivalCity c, boolean known) {
         CompoundTag tag = new CompoundTag();
         of(server, c).ifPresent(p -> {
             tag.putString("Way", p.way().id());

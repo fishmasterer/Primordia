@@ -2374,6 +2374,8 @@ public class CreatureEntity extends TamableAnimal {
     private void chargeRunTick(LivingEntity t) {
         int ran = chargeRun - chargeLeft;
         chargeLeft--;
+        if (isTame() && t != null && dev.primordia.neoforge.civ.hero.Heroes.knows(this, dev.primordia.core.skill.Talent.TURNING_CHARGE)) // a hero's own technique
+            combat.heads(dev.primordia.core.skill.TechniqueRules.turned(combat.lockedYaw(), (float) dev.primordia.core.companion.MoveRules.yawToward(t.getX() - getX(), t.getZ() - getZ())));
         double yaw = Math.toRadians(combat.lockedYaw()), fx = -Math.sin(yaw), fz = Math.cos(yaw);
         double v = rush.speed();
         if (bossUnstick.ledgeAhead(fx * v, fz * v)) { // it digs in at the edge, spent
@@ -2432,6 +2434,9 @@ public class CreatureEntity extends TamableAnimal {
     }
 
     public boolean isCharging() { return chargeLeft > 0; }
+
+    /** Whether a step this way would take it over an edge it couldn't climb back from, where it minds that (server). */
+    public boolean ledgeAhead(double dx, double dz) { return bossUnstick.ledgeAhead(dx, dz); }
 
     @Override
     public void remove(RemovalReason reason) {
@@ -2884,6 +2889,12 @@ public class CreatureEntity extends TamableAnimal {
     void startAllyCharge() {
         chargeLeft = chargeRun = dev.primordia.core.progress.StageGoals.CHARGE_TICKS;
         dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.ROAR);
+    }
+
+    /** Test hook: the first so many ticks of its signature charge at its target. */
+    public void chargeForTest(int ticks) {
+        startAllyCharge();
+        for (int i = 0; i < ticks && isCharging(); i++) chargeRunTick(getTarget());
     }
 
     /** For a moment after a tail slam its rear is soft, armoured or not (server). */

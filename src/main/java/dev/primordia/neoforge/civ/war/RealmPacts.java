@@ -113,7 +113,7 @@ public final class RealmPacts {
             if (!e.made()) continue;
             RealmBench.note("alliances made", 1);
             Set<UUID> feared = new HashSet<>();
-            for (Pacts.Side s : sides) if (s.id().equals(e.a()) || s.id().equals(e.b())) Pacts.feared(s, sides, w::border).ifPresent(f -> feared.add(f.by()));
+            for (Pacts.Side s : sides) if (s.id().equals(e.a()) || s.id().equals(e.b())) Pacts.feared(s, sides, w::border, w::fear).ifPresent(f -> feared.add(f.by()));
             for (UUID f : feared) TownSides.of(server, f).ifPresent(s -> s.towns().forEach(t ->
                     RivalActs.tell(server, t, Notify.text("civ.alliance.fear", RealmWars.name(server, e.a()), RealmWars.name(server, e.b()), t.name()).withStyle(ChatFormatting.RED))));
         }

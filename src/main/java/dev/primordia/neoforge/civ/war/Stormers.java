@@ -390,8 +390,11 @@ final class Stormers {
     void feel(ServerLevel level, dev.primordia.core.battle.Nerves nerves, java.util.Set<UUID> known) {
         for (Body b : bodies.values()) {
             UUID id = b.creature.getUUID();
-            if (b.runs < 0 && known.add(id)) nerves.join(id, true, b.stack.rank().tier(), false, dev.primordia.core.civ.war.RosterRules.morale(Armies.morale(level.getServer(), b.party)));
+            if (b.runs < 0 && known.add(id)) nerves.join(id, true, b.stack.rank().tier(), false, dev.primordia.core.civ.war.RosterRules.morale(Armies.morale(level.getServer(), b.party)),
+                    Hearts.of(level.getServer(), b.stack, b.creature));
             nerves.at(id, b.way, b.creature.getX(), b.creature.getY(), b.creature.getZ());
+            Hearts.under(nerves, b.creature);
+            Hearts.worn(nerves, b.creature);
         }
     }
 

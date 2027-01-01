@@ -57,6 +57,7 @@ import dev.primordia.core.civ.war.AssaultEnd;
 import dev.primordia.core.civ.war.AssaultLanes;
 import dev.primordia.core.civ.war.AssaultRules;
 import dev.primordia.core.civ.war.BlockadeRules;
+import dev.primordia.core.civ.war.Larder;
 import dev.primordia.core.civ.war.CampWork;
 import dev.primordia.core.civ.war.CityDefence;
 import dev.primordia.core.civ.war.SiegeTuning;
@@ -191,6 +192,7 @@ public final class CivTests {
         AnthemTests.run();
         CityMissionTests.run();
         HeroTests.run();
+        TechniqueTests.run();
         CaravanTests.run();
         RoamTests.run();
         RoadNetTests.run();
@@ -203,6 +205,7 @@ public final class CivTests {
         CarryTests.run();
         MarchTests.run();
         PactTests.run();
+        ChainTests.run();
         PeopleTests.run();
         ScoutTests.run();
         TradePactTests.run();
@@ -263,6 +266,7 @@ public final class CivTests {
         assaultRules();
         assaultLanes();
         assaultEnd();
+        assaultHearts();
         lordSieges();
         campWork();
         squads();
@@ -3247,6 +3251,23 @@ public final class CivTests {
         check("goods alone are spoils", !new dev.primordia.core.civ.war.FieldSpoils(List.of(), "", 0, 0, List.of(new dev.primordia.core.civ.war.FieldSpoils.Pile("minecraft:brick", 1))).isEmpty());
     }
 
+    /** What a besieged city eats says how long it holds out, and a people of the night dares more in the dark. */
+    private static void larders() {
+        var any = dev.primordia.core.people.BodyNeeds.ANYBODY;
+        java.util.function.BiFunction<dev.primordia.core.progress.Diet, dev.primordia.core.people.WayOfLife, dev.primordia.core.people.BodyNeeds> of = (d, w) -> new dev.primordia.core.people.BodyNeeds(d, false, false, any.home(), w);
+        var herd = of.apply(dev.primordia.core.progress.Diet.HERBIVORE, dev.primordia.core.people.WayOfLife.HERD);
+        var cold = new dev.primordia.core.people.BodyNeeds(herd.diet(), true, true, herd.home(), herd.way());
+        Larder graze = Larder.of(herd), meat = Larder.of(of.apply(dev.primordia.core.progress.Diet.CARNIVORE, dev.primordia.core.people.WayOfLife.PACK)), dig = Larder.of(of.apply(dev.primordia.core.progress.Diet.CARNIVORE, dev.primordia.core.people.WayOfLife.BURROWER));
+        check("grazers have pasture but not in the cold, meat-eaters meat, and burrowers a tunnel whatever they eat", graze == Larder.PASTURE && Larder.of(cold) == Larder.STORES && meat == Larder.MEAT && dig == Larder.TUNNEL && Larder.of(any) == Larder.STORES);
+        check("stores for 4 and 8 days are 6 and 12 on pasture, and 2 and 5 of meat", graze.days(4) == 6 && graze.days(8) == 12 && meat.days(4) == 2 && meat.days(8) == 5 && dig.days(4) == 4);
+        for (Larder l : Larder.values()) check(l + " is saved by name", Larder.parse(l.id()) == l);
+        check("a siege from before this has plain stores", Larder.parse("") == Larder.STORES);
+        var night = dev.primordia.core.wild.spawn.Niche.Rhythm.NOCTURNAL;
+        check("a people of the night comes out in the dark against a camp it leaves alone by day", BlockadeRules.sally(12, 20, 12, false, Larder.dares(night, dev.primordia.core.battle.Hour.NIGHT)) && !BlockadeRules.sally(12, 20, 12, false)
+                && !BlockadeRules.sally(12, 28, 12, false, Larder.dares(night, dev.primordia.core.battle.Hour.DAY)));
+        check("others take no notice of the hour", Larder.dares(dev.primordia.core.wild.spawn.Niche.Rhythm.DIURNAL, dev.primordia.core.battle.Hour.NIGHT) == 1);
+    }
+
     private static void marches() {
         var home = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, new java.util.UUID(0, 1));
         java.util.function.Function<String, Squad> of = role -> Squad.levies(new java.util.UUID(0, role.hashCode()), 8, new java.util.UUID(0, 2), home)
@@ -3496,33 +3517,76 @@ public final class CivTests {
     }
 
     /** One assault: how many defenders ran, how many fell, and how many had fallen before the first ran (all of them if none did). */
-    private static int[] fought(int defend, int attack, int seed) {
+    static int[] fought(int defend, int attack, int seed) {
+        return fought(defend, attack, seed, dev.primordia.core.battle.Breed.NONE, dev.primordia.core.battle.Breed.NONE);
+    }
+
+    private static dev.primordia.core.battle.Breed holds(dev.primordia.core.people.WayOfLife way) {
+        return new dev.primordia.core.battle.Breed(way, dev.primordia.core.wild.spawn.Niche.Rhythm.DIURNAL, false, false, false);
+    }
+
+    /** The same numbers fought out by each people, on the walls and before them. */
+    static void assaultHearts() {
+        var none = dev.primordia.core.battle.Breed.NONE;
+        for (var way : dev.primordia.core.people.WayOfLife.values()) {
+            double ran = 0, won = 0, off = 0, took = 0;
+            for (int seed = 0; seed < 60; seed++) {
+                int[] in = fought(60, 75, seed, holds(way), none), out = fought(60, 75, seed, none, holds(way));
+                ran += in[0] / 60.0;
+                won += in[3] / 60.0;
+                off += out[4] / 60.0;
+                took += 1.0 / 60 * (1 - out[3]);
+            }
+            System.out.printf("  %s: 60 on the walls, %.1f run and they hold %.0f%%; 75 before them, %.1f run and they take it %.0f%%%n", way, ran, 100 * won, off, 100 * took);
+            check("a herd at home and a tank never run from the walls, and the others may: " + way, (way == dev.primordia.core.people.WayOfLife.HERD || way == dev.primordia.core.people.WayOfLife.TANK) == (ran == 0));
+            check("before a wall only a tank never runs: " + way, (way == dev.primordia.core.people.WayOfLife.TANK) == (off == 0));
+        }
+        var tank = new dev.primordia.core.battle.Nerves(1, 8, 8, 8, 8);
+        var one = tank.join(new java.util.UUID(1, 0), true, 1, false, 50, holds(dev.primordia.core.people.WayOfLife.TANK));
+        for (int i = 1; i < 8; i++) tank.join(new java.util.UUID(1, i), true, 1, false, 50);
+        check("a tank comes with its heart whole", !one.worn());
+        for (int i = 1; i < 8; i++) tank.fell(new java.util.UUID(1, i), null, false);
+        tank.second();
+        check("and is worn down when its friends are gone, but stays", one.worn() && !one.runs());
+    }
+
+    private static int[] fought(int defend, int attack, int seed, dev.primordia.core.battle.Breed walls, dev.primordia.core.battle.Breed camp) {
         var luck = new java.util.SplittableRandom(seed);
         var nerves = new dev.primordia.core.battle.Nerves(seed, attack, attack, defend, defend);
         List<java.util.UUID> a = new java.util.ArrayList<>(), d = new java.util.ArrayList<>();
         for (int i = 0; i < attack; i++) a.add(new java.util.UUID(1, i));
         for (int i = 0; i < defend; i++) d.add(new java.util.UUID(2, i));
-        for (var id : a) nerves.join(id, true, 1 + luck.nextInt(3), false, 50);
-        for (var id : d) nerves.join(id, false, 1 + luck.nextInt(3), false, 50);
+        for (var id : a) nerves.join(id, true, 1 + luck.nextInt(3), false, 50, camp);
+        for (var id : d) nerves.join(id, false, 1 + luck.nextInt(3), false, 50, walls);
         for (var id : a) nerves.at(id, "way" + id.getLeastSignificantBits() % 3, 0, 0, 1000 * (id.getLeastSignificantBits() % 3) + id.getLeastSignificantBits());
         for (var id : d) nerves.at(id, "way" + id.getLeastSignificantBits() % 3, 0, 0, 1000 * (id.getLeastSignificantBits() % 3) + id.getLeastSignificantBits());
-        int ran = 0, fell = 0, first = -1;
+        for (var id : a) nerves.under(id, true, false, false);
+        for (var id : d) nerves.under(id, true, false, false);
+        int ran = 0, fell = 0, first = -1, left = 0;
         for (int t = 0; t < 5000 && !a.isEmpty() && !d.isEmpty(); t++) {
             int by = Math.min(20, a.size()), back = Math.min(20, d.size());
-            for (int i = 0; i < by && !d.isEmpty(); i++) if (luck.nextInt(24) == 0) {
+            for (int i = 0; i < by && !d.isEmpty(); i++) if (strikes(nerves, a, luck)) {
                 nerves.fell(d.remove(luck.nextInt(d.size())), a.get(luck.nextInt(a.size())), false);
                 fell++;
             }
-            for (int i = 0; i < back && !a.isEmpty() && !d.isEmpty(); i++) if (luck.nextInt(24) == 0) nerves.fell(a.remove(luck.nextInt(a.size())), d.get(luck.nextInt(d.size())), false);
+            for (int i = 0; i < back && !a.isEmpty() && !d.isEmpty(); i++) if (strikes(nerves, d, luck)) nerves.fell(a.remove(luck.nextInt(a.size())), d.get(luck.nextInt(d.size())), false);
             for (var s : nerves.second()) {
                 (s.attacks ? a : d).remove(s.id);
                 nerves.left(s.id);
-                if (s.attacks) continue;
+                if (s.attacks) {
+                    left++;
+                    continue;
+                }
                 ran++;
                 if (first < 0) first = fell;
             }
         }
-        return new int[]{ran, fell, first < 0 ? defend : first};
+        return new int[]{ran, fell, first < 0 ? defend : first, d.isEmpty() ? 0 : 1, left};
+    }
+
+    /** One blow in 24 fells, and fewer of a worn tank's. */
+    private static boolean strikes(dev.primordia.core.battle.Nerves nerves, List<java.util.UUID> by, java.util.SplittableRandom luck) {
+        return luck.nextInt(24) == 0 && (!nerves.of(by.get(luck.nextInt(by.size()))).worn() || luck.nextDouble() < 0.65);
     }
 
     static void assaultRules() {
@@ -3606,6 +3670,7 @@ public final class CivTests {
         java.util.function.IntFunction<List<Integer>> holds = level -> java.util.stream.LongStream.of(0, 500, 1000).mapToObj(food -> dev.primordia.core.civ.war.BlockadeRules.store(
                 city(level, RivalTrait.MERCHANT).withStock(Stockpile.EMPTY.add(Resource.FOOD, food)))).toList();
         check("a village has food for 4 days as a siege begins, and a great city for 4 to 8: " + holds.apply(5), holds.apply(1).equals(List.of(4, 4, 4)) && holds.apply(5).equals(List.of(4, 6, 8)));
+        larders();
         check("with its store empty a tenth of a garrison falls out each dawn", BlockadeRules.fallOut(30) == 3 && BlockadeRules.fallOut(4) == 1 && BlockadeRules.fallOut(0) == 0);
         RivalCity weak = shut.mustered();
         int fit = weak.guards(10);

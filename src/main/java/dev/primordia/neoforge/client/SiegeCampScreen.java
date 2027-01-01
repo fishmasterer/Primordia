@@ -476,11 +476,22 @@ public class SiegeCampScreen extends WordsScreen {
                 else out.add(new Said(Tidepool.tr(nobody ? "siege.send.nobody" : "siege.send.then"), nobody ? BAD : SOFT));
                 yield out;
             }
-            case "starve" -> List.of(new Said(Tidepool.tr("siege.starve.how"), WHITE), new Said((s.food() > 0 ? Tidepool.tr("siege.starve.left", s.food()) : Tidepool.tr("siege.starve.now")) + " " + Tidepool.tr("siege.starve.then"), SOFT));
-            case "sally" -> List.of(new Said(Tidepool.tr("siege.sally.how") + " " + Tidepool.tr(s.sally() ? "siege.sally.sure" : "siege.sally.none"), WHITE), new Said(Tidepool.tr("siege.sally.then"), SOFT));
+            case "starve" -> List.of(new Said(Tidepool.tr("siege.starve.how") + eats(s), WHITE), new Said((s.food() > 0 ? Tidepool.tr("siege.starve.left", s.food()) : Tidepool.tr("siege.starve.now")) + " " + Tidepool.tr("siege.starve.then"), SOFT));
+            case "sally" -> List.of(new Said(Tidepool.tr("siege.sally.how") + " " + Tidepool.tr(s.sally() ? "siege.sally.sure" : "siege.sally.none") + (s.night() ? " " + Tidepool.tr("siege.sally.night") : ""), WHITE), new Said(Tidepool.tr("siege.sally.then"), SOFT));
             case "lift" -> List.of(new Said(Tidepool.tr("siege.lift.how"), WHITE), new Said(Tidepool.tr("siege.lift.then"), SOFT));
             case "dusk" -> List.of(new Said(Tidepool.tr("siege.dusk.what"), WHITE));
             default -> List.of(new Said(Tidepool.tr("siege." + picked + ".tip"), WHITE)); // the walls, the gate and those inside
+        };
+    }
+
+    /** What the city lives on, where that changes how long it holds out. */
+    private static String eats(SiegeCamp.State s) {
+        var l = dev.primordia.core.civ.war.Larder.values()[Math.floorMod(s.eats(), dev.primordia.core.civ.war.Larder.values().length)];
+        return switch (l) {
+            case STORES -> "";
+            case PASTURE -> " " + Tidepool.tr("siege.eats.pasture");
+            case MEAT -> " " + Tidepool.tr("siege.eats.meat");
+            case TUNNEL -> " " + Tidepool.tr(s.tunnel() ? "siege.eats.tunnel" : "siege.eats.tunnel_found");
         };
     }
 

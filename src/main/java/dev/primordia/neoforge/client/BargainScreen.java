@@ -101,7 +101,7 @@ public final class BargainScreen extends Screen implements Slides {
     private int most(boolean theirs, String what) {
         if (what.equals(CREDITS)) return theirs ? CityBargain.most(deal.purse(), promised()) : deal.fund();
         if (promise(what).isPresent()) return 1;
-        return row(what).map(r -> theirs ? good(r).whole() : r.mine()).orElse(0);
+        return row(what).map(r -> !theirs ? r.mine() : r.given() ? 0 : good(r).whole()).orElse(0);
     }
 
     /** What the ruler counts the town's own cities on the table as. */
@@ -117,9 +117,28 @@ public final class BargainScreen extends Screen implements Slides {
         long sum = 0;
         for (var e : (theirs ? gets : gives).entrySet()) {
             var r = row(e.getKey());
-            if (r.isPresent()) sum += theirs ? good(r.get()).asksFor(e.getValue()) : good(r.get()).paysFor(e.getValue());
+            if (r.isPresent()) sum += theirs ? good(r.get()).asksFor(e.getValue()) : pays(r.get(), e.getValue());
         }
         return (int) Math.min(Integer.MAX_VALUE, sum);
+    }
+
+    private long pays(BargainPayload.Row r, int crates) {
+        return r.given() ? (long) r.usual() * crates : good(r).paysFor(crates);
+    }
+
+    /** What a gift does to the standing: their favourite food counts for more than it is worth, and what they can't eat for nothing. */
+    private int thinks(CityBargain.Deal d) {
+        double goods = 0;
+        for (var e : gives.entrySet()) {
+            var r = row(e.getKey());
+            if (r.isPresent()) goods += pays(r.get(), e.getValue()) * r.get().gift();
+        }
+        return CityDealings.giftRelation(CityBargain.sum(new CityBargain.Deal(d.pays(), goods, 0, 0, 0, 0)), deal.treaty());
+    }
+
+    /** The goods the town lays down that pass a test, by name. */
+    private String named(java.util.function.Predicate<BargainPayload.Row> which) {
+        return String.join(", ", gives.keySet().stream().flatMap(k -> row(k).stream()).filter(which).map(r -> name(r.item())).toList());
     }
 
     private CityBargain.Deal sum() {
@@ -138,6 +157,7 @@ public final class BargainScreen extends Screen implements Slides {
     private Optional<String[]> stops(CityBargain.Deal d) {
         if (deal.demands() > 0) return Optional.empty();
         if (!gets.isEmpty() && !deal.asks()) return Optional.of(new String[]{tr("said.rested"), tr("note.rested")});
+        if (!d.gift() && !named(BargainPayload.Row::given).isEmpty()) return Optional.of(new String[]{tr("said.only_gift"), tr("note.only_gift", named(BargainPayload.Row::given))});
         if (cities() > 0 && gets.isEmpty()) return Optional.of(new String[]{tr("said.for_what"), tr("note.for_what")});
         if (d.asks() > most(true, CREDITS)) return Optional.of(new String[]{tr("said.purse"), tr("note.purse", Money.number(most(true, CREDITS)))});
         if (d.gift() && !deal.gift()) return Optional.of(new String[]{tr("said.no_gift"), tr("note.no_gift")});
@@ -251,7 +271,7 @@ public final class BargainScreen extends Screen implements Slides {
             case ADD -> {
                 if (!gives.containsKey(CREDITS) && deal.fund() > 0) out.add(new Choice(org.apache.commons.lang3.StringUtils.capitalize(Tidepool.tr("money.name")), tr("fund", Money.number(deal.fund())), () -> lay(false, CREDITS)));
                 if (can(Kind.OURS)) out.add(new Choice(tr("city"), tr("ours.note"), () -> show(Open.OURS)));
-                for (BargainPayload.Row r : deal.rows()) if (r.mine() > 0 && !gives.containsKey(r.item()) && !gets.containsKey(r.item())) out.add(new Choice(name(r.item()), tr("have", r.mine()), () -> lay(false, r.item())));
+                for (BargainPayload.Row r : deal.rows()) if (r.mine() > 0 && (!r.given() || deal.gift() && deal.demands() <= 0) && !gives.containsKey(r.item()) && !gets.containsKey(r.item())) out.add(new Choice(name(r.item()), tr("have", r.mine()), () -> lay(false, r.item())));
             }
             case ASK -> {
                 if (!gets.containsKey(CREDITS) && most(true, CREDITS) > 0) out.add(new Choice(org.apache.commons.lang3.StringUtils.capitalize(Tidepool.tr("money.name")), tr("purse", Money.number(most(true, CREDITS))), () -> lay(true, CREDITS)));
@@ -261,7 +281,7 @@ public final class BargainScreen extends Screen implements Slides {
                 if (can(Kind.CITY)) out.add(new Choice(tr("city"), tr("city.note"), () -> show(Open.CITY)));
             }
             case GOODS -> {
-                for (BargainPayload.Row r : deal.rows()) if (good(r).whole() > 0 && !gets.containsKey(r.item()) && !gives.containsKey(r.item())) out.add(new Choice(name(r.item()), tr("have", good(r).whole()), () -> lay(true, r.item())));
+                for (BargainPayload.Row r : deal.rows()) if (!r.given() && good(r).whole() > 0 && !gets.containsKey(r.item()) && !gives.containsKey(r.item())) out.add(new Choice(name(r.item()), tr("have", good(r).whole()), () -> lay(true, r.item())));
             }
             case CITY, OURS -> {
                 for (BargainPayload.Promise p : deal.promises()) if (p.kind() == Kind.valueOf(open.name()) && !gets.containsKey(p.id()) && !gives.containsKey(p.id())) out.add(new Choice(p.with(), Money.number(p.price()), () -> lay(theirs, p.id())));
@@ -362,10 +382,19 @@ public final class BargainScreen extends Screen implements Slides {
     private String[] words(CityBargain.Deal d) {
         boolean yes = CityBargain.accepts(d);
         if (deal.demands() > 0) return new String[]{tr(yes ? "said.paid" : "said.unpaid"), yes ? tr("note.spared") : tr("note.wants", Money.number(deal.demands()))};
+        if (empty() && deal.gift()) {
+            Optional<BargainPayload.Row> loved = deal.rows().stream().filter(r -> r.gift() > 1).findFirst();
+            if (loved.isPresent()) return new String[]{tr(deal.asks() ? "said.open" : "said.rested"), tr("note.loves", name(loved.get().item()))};
+        }
         if (empty()) return new String[]{tr(deal.asks() ? "said.open" : "said.rested"), deal.asks() ? "" : tr("note.rested")};
         Optional<String[]> stops = stops(d);
         if (stops.isPresent()) return stops.get();
-        if (d.gift()) return new String[]{tr("said.gift"), tr("note.gift", CityDealings.giftRelation(CityBargain.sum(d), deal.treaty()))};
+        if (d.gift()) {
+            String bad = named(r -> r.gift() <= 0), loved = named(r -> r.gift() > 1);
+            if (!bad.isEmpty()) return new String[]{tr("said.inedible"), tr("note.inedible", bad, thinks(d))};
+            if (!loved.isEmpty()) return new String[]{tr("said.loved"), tr("note.loved", loved, thinks(d))};
+            return new String[]{tr("said.gift"), tr("note.gift", thinks(d))};
+        }
         double b = CityBargain.balance(d);
         if (!yes) return new String[]{tr(b < -0.4 ? "said.far" : "said.near"), tr("note.refuses")};
         int thanks = CityBargain.thanks(d);

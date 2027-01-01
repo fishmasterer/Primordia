@@ -3,7 +3,6 @@ package dev.primordia.neoforge.vanilla;
 import dev.primordia.core.civ.rival.CityMissions;
 import dev.primordia.core.civ.rival.CityNeeds;
 import dev.primordia.core.civ.rival.CityNeeds.Reach;
-import dev.primordia.core.civ.rival.CityNeeds.Suit;
 import dev.primordia.core.people.VillagerNeeds;
 import dev.primordia.core.people.VillagerNeeds.Ask;
 import dev.primordia.core.people.VillagerNeeds.Kind;
@@ -11,7 +10,8 @@ import dev.primordia.core.people.Villagers;
 import dev.primordia.core.people.Villagers.NightWatch;
 import dev.primordia.core.progress.CreatureGoals;
 import dev.primordia.core.progress.MobParts;
-import dev.primordia.neoforge.civ.rival.AskWork;
+import dev.primordia.neoforge.civ.rival.GapAsks;
+import dev.primordia.neoforge.civ.rival.TraderEscort;
 import dev.primordia.neoforge.claim.Claims;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.data.Evolution;
@@ -22,7 +22,6 @@ import dev.primordia.neoforge.skill.Tracks;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import dev.primordia.neoforge.voyage.Adventures;
-import dev.primordia.neoforge.wild.Settled;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -42,7 +41,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.behavior.BehaviorUtils;
@@ -57,7 +55,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -78,7 +75,7 @@ import java.util.UUID;
 
 /**
  * What Minecraft's villagers ask of a player ({@code docs/villagers.md}, "What they ask"), in the world. The rules are in {@link VillagerNeeds}, and
- * what is gathered and who is lost is seen to as for a city ({@link AskWork}). A place that asks goes by its bell, which is where it is heard, taken
+ * what is gathered and who is lost is seen to as for a city ({@link GapAsks}). A place that asks goes by its bell, which is where it is heard, taken
  * on and brought back to. Each player does an ask for themselves. Everything is kept in memory only.
  */
 public final class VillagerAsks {
@@ -120,7 +117,14 @@ public final class VillagerAsks {
         /** The thing was gathered, or the lost one found. */
         boolean sprung;
         final NightWatch night = new NightWatch();
-        AskWork.Live live = new AskWork.Live();
+        /** What stands in the world for it now: the thing, or the lost one and how they walk. */
+        @Nullable Entity thing;
+        @Nullable TraderEscort.Steps walk;
+        /** How long it has been seen to, in seconds of an ordinary body, or how long the lost one has been guarded. */
+        double work;
+        int steps;
+        boolean settled;
+        final Map<UUID, Integer> crouch = new HashMap<>();
 
         Doing(Place place, Ask ask, BlockPos at, long left) {
             this.place = place;
@@ -130,6 +134,12 @@ public final class VillagerAsks {
         }
 
         Kind kind() { return ask.kind(); }
+
+        void putAway() {
+            if (thing != null) GapAsks.unshow(thing);
+            thing = null;
+            walk = null;
+        }
     }
 
     private record Answer(GlobalPos bell, long window) {}
@@ -147,18 +157,18 @@ public final class VillagerAsks {
     private static final ServerScoped<Map<UUID, List<Word>>> WORDS = ServerScoped.of(HashMap::new); // memory-only: until the player is back there
 
     static void register() {
-        WorldClock.every(AskWork.STEP, VillagerAsks::tick);
+        WorldClock.every(GapAsks.STEP, VillagerAsks::tick);
         NeoForge.EVENT_BUS.addListener(VillagerAsks::use);
         NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post e) -> {
             if (e.getEntity() instanceof Villager v && e.getNewDamage() > 0 && v.level() instanceof ServerLevel level) hurt(level, v, e.getSource().getEntity());
         });
         // A lost one is not failed by a stray swing.
         NeoForge.EVENT_BUS.addListener((LivingIncomingDamageEvent e) -> {
-            if (e.getEntity() instanceof Villager v && e.getSource().getEntity() instanceof Player && AskWork.isAsked(v)) e.setCanceled(true);
+            if (e.getEntity() instanceof Villager v && e.getSource().getEntity() instanceof Player && GapAsks.isAsked(v)) e.setCanceled(true);
         });
         NeoForge.EVENT_BUS.addListener((LivingDeathEvent e) -> {
-            if (!(e.getEntity() instanceof Villager v) || v.getServer() == null || !AskWork.isAsked(v)) return;
-            for (var x : Map.copyOf(DOING.get()).entrySet()) if (x.getValue().live.thing == v) fail(v.getServer(), x.getKey(), x.getValue(), "lost_died");
+            if (!(e.getEntity() instanceof Villager v) || v.getServer() == null || !GapAsks.isAsked(v)) return;
+            for (var x : Map.copyOf(DOING.get()).entrySet()) if (x.getValue().thing == v) fail(v.getServer(), x.getKey(), x.getValue(), "lost_died");
         });
     }
 
@@ -187,7 +197,7 @@ public final class VillagerAsks {
 
     private static List<Villager> villagers(ServerLevel level, BlockPos bell) {
         Vec3 at = Vec3.atCenterOf(bell);
-        return level.getEntitiesOfClass(Villager.class, new AABB(bell).inflate(Villagers.PLACE), v -> v.isAlive() && !AskWork.isAsked(v) && v.position().distanceTo(at) <= Villagers.PLACE);
+        return level.getEntitiesOfClass(Villager.class, new AABB(bell).inflate(Villagers.PLACE), v -> v.isAlive() && !GapAsks.isAsked(v) && v.position().distanceTo(at) <= Villagers.PLACE);
     }
 
     private static boolean same(GlobalPos a, GlobalPos b) {
@@ -232,8 +242,8 @@ public final class VillagerAsks {
     }
 
     private static Optional<BlockPos> look(ServerLevel level, Place x, Ask a, long window, CityMissions.Kind as, int[] ring) {
-        return AskWork.look(AskWork.land(level), as, a.target(), false, x.pos().getX(), x.pos().getZ(), VillagerNeeds.seed(x.id, window, a.kind()), ring[0], ring[1],
-                (bx, bz) -> level.getWorldBorder().isWithinBounds(bx, bz) && Claims.ownerAt(level.getServer(), level.dimension(), new BlockPos(bx, 0, bz)).isEmpty() && !Settled.near(level, bx, bz, 16));
+        return GapAsks.look(level, as, a.target(), false, x.pos().getX(), x.pos().getZ(), VillagerNeeds.seed(x.id, window, a.kind()), ring[0], ring[1],
+                (bx, bz) -> Claims.ownerAt(level.getServer(), level.dimension(), new BlockPos(bx, 0, bz)).isEmpty());
     }
 
     /** Whether these villagers have something to ask this player now. */
@@ -304,15 +314,7 @@ public final class VillagerAsks {
     private static void say(ServerPlayer p, Place x) {
         Ask a = x.ask;
         Notify.chat(p, Notify.Tone.NEWS, "vanilla.villager_asks.ask." + a.kind().id() + (a.kind() == Kind.FETCH ? "." + CityNeeds.reach(a.target()).id() : ""), CityNeeds.AMOUNT, item(a).getHoverName());
-        List<LivingEntity> here = new ArrayList<>(AskWork.friends(p.serverLevel(), List.of(p), p.position(), 16));
-        here.add(p);
-        MutableComponent marks = Component.empty();
-        for (Suit s : VillagerNeeds.suits(a)) {
-            Component name = Notify.text("civ.missions.suit." + s.id());
-            if (!marks.getSiblings().isEmpty()) marks.append(", ");
-            marks.append(here.stream().anyMatch(e -> s.of(AskWork.build(e))) ? Notify.text("civ.missions.suits.have", name) : name);
-        }
-        Notify.chat(p, Notify.Tone.NOTE, "civ.missions.suits", marks);
+        p.sendSystemMessage(GapAsks.suits(p, VillagerNeeds.suits(a)).copy().withStyle(Notify.Tone.NOTE.colour));
         Notify.chat(p, Notify.Tone.NOTE, "vanilla.villager_asks.terms", a.kind().emeralds, minutes(time(p.serverLevel(), x, a, x.at)));
         if (a.kind() == Kind.FIND) Notify.chat(p, Notify.Tone.NOTE, "vanilla.villager_asks.terms.guarded", CityNeeds.GUARD / 60, VillagerNeeds.guarded(a.kind().emeralds));
         if (teaches(p, a.kind())) Notify.chat(p, Notify.Tone.NOTE, "civ.missions.terms.part", Progression.prettyPart(MobParts.allied(MobParts.VILLAGER)));
@@ -400,8 +402,8 @@ public final class VillagerAsks {
             Notify.news(p, Notify.Tone.NOTE, "vanilla.villager_asks.gone");
             return;
         }
-        d.live.steps++;
-        if (d.live.thing != null && d.live.thing.isRemoved()) AskWork.putAway(d.live); // unloaded with its chunk
+        d.steps++;
+        if (d.thing != null && d.thing.isRemoved()) d.putAway(); // unloaded with its chunk
         switch (d.kind()) {
             case WATCH -> watch(p, level, d, time);
             case FETCH -> fetch(p, level, d);
@@ -413,7 +415,7 @@ public final class VillagerAsks {
 
     /** Whether nobody is left to do it for, or to take it to, as far as anybody can see now. */
     private static boolean gone(ServerLevel level, Doing d) {
-        if (d.live.steps % (5 * AskWork.A_SECOND) != 0) return false;
+        if (d.steps % (5 * GapAsks.A_SECOND) != 0) return false;
         BlockPos home = d.place.pos(), to = d.kind() == Kind.PARCEL ? d.at : home;
         return there(level, home) && bell(level, home).isEmpty() || there(level, to) && (bell(level, to).isEmpty() || d.kind() == Kind.WATCH && villagers(level, to).size() < Villagers.A_FEW);
     }
@@ -436,11 +438,11 @@ public final class VillagerAsks {
             return;
         }
         if (was != d.night.on()) Notify.news(p, was ? Notify.Tone.NOTE : Notify.Tone.HINT, was ? "vanilla.villager_asks.watch.broken" : "vanilla.villager_asks.watch.begins");
-        if (!d.night.on() || d.live.steps % (VillagerNeeds.WARNS * AskWork.A_SECOND) != 0 || !VillagerNeeds.suits(d.ask, AskWork.build(p))) return;
+        if (!d.night.on() || d.steps % (VillagerNeeds.WARNS * GapAsks.A_SECOND) != 0 || !VillagerNeeds.suits(d.ask, GapAsks.build(p))) return;
         level.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(VillagerNeeds.MAKES_OUT), m -> m instanceof Enemy && m.isAlive() && m.distanceTo(p) <= VillagerNeeds.MAKES_OUT
                         && there.stream().anyMatch(v -> v.distanceTo(m) <= VillagerNeeds.COMES)).stream()
                 .min(Comparator.comparingDouble(m -> there.stream().mapToDouble(v -> v.distanceToSqr(m)).min().orElse(0)))
-                .ifPresent(m -> Notify.bar(p, Notify.Tone.DANGER, "vanilla.villager_asks.watch.comes", m.getName(), AskWork.compass(m.getX() - p.getX(), m.getZ() - p.getZ()), AskWork.round(m.distanceTo(p))));
+                .ifPresent(m -> Notify.bar(p, Notify.Tone.DANGER, "vanilla.villager_asks.watch.comes", m.getName(), GapAsks.compass(m.getX() - p.getX(), m.getZ() - p.getZ()), GapAsks.round(m.distanceTo(p))));
     }
 
     /** Whether a player keeps watch now because these villagers asked for it. */
@@ -450,7 +452,7 @@ public final class VillagerAsks {
 
     /** A villager was hurt: whoever was asked to watch over them let it happen, if a monster or they themselves did it. */
     private static void hurt(ServerLevel level, Villager v, @Nullable Entity by) {
-        if (DOING.get().isEmpty() || AskWork.isAsked(v)) return;
+        if (DOING.get().isEmpty() || GapAsks.isAsked(v)) return;
         for (var x : Map.copyOf(DOING.get()).entrySet()) {
             Doing d = x.getValue();
             if (d.kind() != Kind.WATCH || !d.night.on() || !d.place.bell.dimension().equals(level.dimension()) || Math.sqrt(d.place.pos().distToCenterSqr(v.position())) > Villagers.PLACE) continue;
@@ -464,18 +466,23 @@ public final class VillagerAsks {
         if (d.sprung) return;
         Reach r = CityNeeds.reach(d.ask.target());
         double near = p.level() == level ? Math.hypot(p.getX() - d.at.getX(), p.getZ() - d.at.getZ()) : Double.MAX_VALUE;
-        if (near > AskWork.HIDE && d.live.thing != null) AskWork.putAway(d.live);
-        if (near > AskWork.HIDE || !level.isLoaded(d.at)) return;
-        d.at = AskWork.settled(level, d.live, r, d.at, near);
+        if (near > GapAsks.HIDE) d.putAway();
+        if (near > GapAsks.HIDE || !level.isLoaded(d.at)) return;
+        if (near <= GapAsks.SHOW && !d.settled) {
+            d.settled = true;
+            d.at = GapAsks.settle(level, r, d.at);
+        }
         Vec3 middle = Vec3.atBottomCenterOf(d.at);
         ItemStack what = item(d.ask);
-        AskWork.hang(level, d.live, middle, what, near);
-        List<CreatureEntity> friends = AskWork.friends(level, List.of(p), middle, CityNeeds.NEAR);
-        boolean friend = friends.stream().anyMatch(f -> VillagerNeeds.suits(d.ask, AskWork.build(f))), by = p.position().distanceTo(middle) <= CityNeeds.NEAR;
+        if (near <= GapAsks.SHOW && d.thing == null) d.thing = GapAsks.show(level, middle, what);
+        if (d.thing != null) GapAsks.shines(level, middle);
+        List<CreatureEntity> friends = GapAsks.friends(level, List.of(p), middle, CityNeeds.NEAR);
+        boolean friend = friends.stream().anyMatch(f -> VillagerNeeds.suits(d.ask, GapAsks.build(f))), by = p.position().distanceTo(middle) <= CityNeeds.NEAR;
         if (!by && !friend) return;
-        if (!AskWork.gather(level, d.live, d.at, by ? List.of(p) : List.of(), true, CityNeeds.pace(by && VillagerNeeds.suits(d.ask, AskWork.build(p)), friend), what)) return;
+        d.work = GapAsks.gathered(level, d.at, d.work, CityNeeds.pace(by && VillagerNeeds.suits(d.ask, GapAsks.build(p)), friend), what, by ? List.of(p) : List.of());
+        if (d.work < CityNeeds.TAKES) return;
         d.sprung = true;
-        AskWork.putAway(d.live);
+        d.putAway();
         Component name = what.getHoverName();
         give(p, what);
         Notify.event(p, "creature", "vanilla.villager_asks.fetched", CityNeeds.AMOUNT, name);
@@ -484,23 +491,24 @@ public final class VillagerAsks {
     // ---- finding ----------------------------------------------------------------------------------------------------
 
     private static void find(ServerPlayer p, ServerLevel level, Doing d) {
-        AskWork.Live l = d.live;
         List<ServerPlayer> who = List.of(p);
-        Villager e = l.thing instanceof Villager v ? v : null;
+        Villager e = d.thing instanceof Villager v ? v : null;
         double x = e == null ? d.at.getX() + 0.5 : e.getX(), z = e == null ? d.at.getZ() + 0.5 : e.getZ(), far = p.level() == level ? Math.hypot(p.getX() - x, p.getZ() - z) : Double.MAX_VALUE;
-        if (!d.sprung) AskWork.smell(level, who, d.lost, scent(d), d.id, Notify.text("vanilla.villager_asks.scent"));
+        if (!d.sprung) GapAsks.smell(level, who, d.lost, scent(d), d.id, Notify.text("vanilla.villager_asks.scent"));
         if (e == null) {
-            if (far > AskWork.SHOW || !level.isLoaded(d.at)) return;
+            if (far > GapAsks.SHOW || !level.isLoaded(d.at)) return;
             e = lost(level, d);
             if (e == null) return;
-            l.thing = e;
+            d.thing = e;
+            d.walk = new TraderEscort.Steps(e, PACE);
         }
-        l.work = Math.max(0, l.work);
         if (!d.sprung) {
             e.getNavigation().stop();
-            if (AskWork.finds(who, e).isEmpty()) {
-                if (AskWork.sense(level, who, e, l)) call(e);
-                if (far > AskWork.HIDE) AskWork.putAway(l);
+            if (GapAsks.finds(who, e).isEmpty()) {
+                boolean calls = d.steps % (CityNeeds.CALLS * GapAsks.A_SECOND) == 0;
+                GapAsks.sense(level, who, e, calls, d.steps % (5 * GapAsks.A_SECOND) == 0);
+                if (calls) call(e);
+                if (far > GapAsks.HIDE) d.putAway();
                 return;
             }
             d.sprung = true;
@@ -510,8 +518,8 @@ public final class VillagerAsks {
             Notify.event(p, "creature", "vanilla.villager_asks.found", CityNeeds.GUARD / 60);
         }
         d.at = e.blockPosition();
-        if (far > AskWork.HIDE && !e.isPassenger()) {
-            AskWork.putAway(l);
+        if (far > GapAsks.HIDE && !e.isPassenger()) {
+            d.putAway();
             return;
         }
         if (d.place.pos().closerToCenterThan(e.position(), CityNeeds.HOME)) {
@@ -519,18 +527,21 @@ public final class VillagerAsks {
             finish(p, d, List.of(e), false);
             return;
         }
-        int guarded = AskWork.guard(l, far == Double.MAX_VALUE ? null : p, e, d.lost);
-        if (guarded >= CityNeeds.GUARD) {
-            AskWork.cameFor(level, e);
-            finish(p, d, List.of(e), true);
-            return;
+        ServerPlayer lead = far == Double.MAX_VALUE ? null : p;
+        if (GapAsks.guards(lead, e, d.lost)) {
+            int before = (int) d.work;
+            d.work += 1.0 / GapAsks.A_SECOND;
+            if ((int) d.work > before && GapAsks.guarded(level, who, e, (int) d.work)) {
+                finish(p, d, List.of(e), true);
+                return;
+            }
         }
-        if (guarded >= 0) AskWork.guarding(who, e, guarded);
-        AskWork.carry(level, who, e, l);
-        AskWork.follow(l, e, far == Double.MAX_VALUE ? null : p, far, PACE);
+        GapAsks.carry(level, who, e, d.crouch, GapAsks.CROUCH);
+        if (e.isPassenger()) e.getNavigation().stop();
+        else TraderEscort.follow(d.walk, lead, far, true);
     }
 
-    private static List<UUID> scent(Doing d) { return AskWork.scentIds("villagers|" + d.id); }
+    private static List<UUID> scent(Doing d) { return GapAsks.scentIds("villagers|" + d.id); }
 
     private static void call(Villager v) { v.level().playSound(null, v, SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 3, v.getVoicePitch()); }
 
@@ -539,14 +550,14 @@ public final class VillagerAsks {
     private static Villager lost(ServerLevel level, Doing d) {
         Villager v = EntityType.VILLAGER.create(level);
         if (v == null) return null;
-        BlockPos at = d.sprung ? d.at : level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, d.at);
+        BlockPos at = d.sprung ? d.at : GapAsks.surface(level, d.at);
         v.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
         v.finalizeSpawn(level, level.getCurrentDifficultyAt(at), MobSpawnType.EVENT, null);
         v.setAge(0);
         v.setCustomName(Notify.text("vanilla.villager_asks.lost_one").withStyle(ChatFormatting.YELLOW));
         v.removeFreeWill();
         v.setInvulnerable(!d.sprung); // nothing takes it while nobody has found it
-        return AskWork.join(level, v) ? v : null;
+        return GapAsks.join(level, v) ? v : null;
     }
 
     /** It is one of the villagers there again, for good. */
@@ -554,17 +565,18 @@ public final class VillagerAsks {
         Entity bearer = v.getVehicle();
         v.stopRiding();
         if (bearer instanceof ServerPlayer p) p.connection.send(new ClientboundSetPassengersPacket(p)); // nobody tells a player of their own riders
-        AskWork.release(v);
+        GapAsks.release(v);
         v.clearRestriction();
         v.setCustomName(null);
         v.refreshBrain(level);
-        d.live = new AskWork.Live();
+        d.thing = null; // it is no longer the ask's to take away
+        d.walk = null;
     }
 
     // ---- how it ends ------------------------------------------------------------------------------------------------
 
     private static void away(MinecraftServer server, Doing d) {
-        AskWork.putAway(d.live);
+        d.putAway();
         if (d.kind() == Kind.FIND) Tracks.fade(server, scent(d));
     }
 
@@ -652,7 +664,7 @@ public final class VillagerAsks {
             if (Math.hypot(to.getX() - p.getX(), to.getZ() - p.getZ()) <= CityNeeds.CIRCLE) how = "find.near";
         }
         double dx = to.getX() + 0.5 - p.getX(), dz = to.getZ() + 0.5 - p.getZ();
-        return Notify.text("vanilla.villager_asks.goal." + how, AskWork.round(Math.hypot(dx, dz)), AskWork.compass(dx, dz), left, item(d.ask).getHoverName(), CityNeeds.AMOUNT);
+        return Notify.text("vanilla.villager_asks.goal." + how, GapAsks.round(Math.hypot(dx, dz)), GapAsks.compass(dx, dz), left, item(d.ask).getHoverName(), CityNeeds.AMOUNT);
     }
 
     /** The same for the goal tracker. */
@@ -694,7 +706,7 @@ public final class VillagerAsks {
     public static boolean forTestsSprung(ServerPlayer p) { return DOING.get().get(p.getUUID()) instanceof Doing d && d.sprung; }
 
     /** What stands in the world for what a player was asked. */
-    public static Optional<Entity> forTestsThing(ServerPlayer p) { return Optional.ofNullable(DOING.get().get(p.getUUID())).map(d -> d.live.thing); }
+    public static Optional<Entity> forTestsThing(ServerPlayer p) { return Optional.ofNullable(DOING.get().get(p.getUUID())).map(d -> d.thing); }
 
     /** So much less time is left. */
     public static void forTestsPass(ServerPlayer p, long ticks) { DOING.get().get(p.getUUID()).left -= ticks; }

@@ -54,7 +54,7 @@ A line says the band when you come within 32 blocks of villagers you have been a
 
 Villagers are the people of hands: no claws, no gills, no night eyes, no speed. They ask for what that keeps them from. What can't be reached and that
 they lose each other is worked out by the same rules as for a city's people (`CityNeeds`, for `VillagerNeeds.FOLK`), and gathering, scents, guarding and
-carrying are the very same code (`AskWork`, shared with [city-missions.md](city-missions.md)). Rules: `core/people/VillagerNeeds.java`. In the world:
+carrying are the very same code (`GapAsks`, shared with [city-missions.md](city-missions.md)). Rules: `core/people/VillagerNeeds.java`. In the world:
 `neoforge/vanilla/VillagerAsks.java`.
 
 | Ask | Why | Done when | Time | Good word | Emeralds | Suits |

@@ -35,17 +35,18 @@ public enum Talent {
     UNBROKEN(Skill.CLAWS, 250, Boon.HEALTH, 0.15),
     LAST_ONE_UP(Skill.CLAWS, 300, Boon.CORNERED, 0.15),
 
-    BROAD_BACK(Skill.TAIL, 50, Boon.HEALTH, 0.04),
-    CLOSE_RANKS(Skill.TAIL, 50, Boon.COVER, 0.05),
-    FOLLOW_THROUGH(Skill.TAIL, 100, Boon.FINISH, 0.08),
-    GROUND_SHAKER(Skill.TAIL, 100, Boon.MORALE, 5),
-    HEAVY_TAIL(Skill.TAIL, 150, Boon.DAMAGE, 0.10),
-    BIG_NAME(Skill.TAIL, 150, Boon.TROOPS, 5),
-    HARD_TO_MOVE(Skill.TAIL, 200, Boon.GUARD, 0.05),
-    RAM_THE_GATE(Skill.TAIL, 200, Boon.WALLS, 0.20),
-    BONE_CRUSHER(Skill.TAIL, 250, Boon.DAMAGE, 0.15),
-    ALL_WANT_TO_JOIN(Skill.TAIL, 250, Boon.HIRE, 0.10),
-    EARTHQUAKE(Skill.TAIL, 300, Boon.FINISH, 0.12),
+    // Tail and horns: techniques, not numbers (docs/skills.md, "Techniques"). What each does is in TechniqueRules and neoforge/skill/Techniques.
+    TRIP(Skill.TAIL, 50, Kind.TWIST),
+    BRACE_TOGETHER(Skill.TAIL, 50, Kind.TAUGHT),
+    SWEEP_AND_GORE(Skill.TAIL, 100, Kind.LINK),
+    KIN_TRIP(Skill.TAIL, 100, Kind.TAUGHT),
+    TURNING_CHARGE(Skill.TAIL, 150, Kind.TWIST),
+    WEDGE(Skill.TAIL, 150, Kind.TAUGHT),
+    PROP(Skill.TAIL, 200, Kind.HABIT),
+    FIRM_LINE(Skill.TAIL, 200, Kind.TAUGHT),
+    SKID_SLAM(Skill.TAIL, 250, Kind.LINK),
+    STOMP_WITH_ME(Skill.TAIL, 250, Kind.TAUGHT),
+    GROUND_SHAKE(Skill.TAIL, 300, Kind.LAST),
 
     WEAK_POINTS(Skill.SHOOTING, 50, Boon.FINISH, 0.08),
     LOOKOUT(Skill.SHOOTING, 50, Boon.SIGHT, 8),
@@ -191,6 +192,21 @@ public enum Talent {
     SHAPED_STONES(Skill.CARVING, 250, Boon.WALLS, 0.10),
     MASTER_CARVER(Skill.CARVING, 300, Boon.CRAFT, 10);
 
+    /**
+     * What sort of thing a talent is. A {@link #NUMBER} is a {@link Boon} and an amount. The rest are techniques, which change what a move does
+     * and never how hard it hits: a twist on a move the part has, a link from one move into another, a habit that happens by itself, one
+     * that is taught to their own creatures, and the last of a skill.
+     */
+    public enum Kind {
+        NUMBER, TWIST, LINK, HABIT, TAUGHT, LAST;
+
+        public String id() { return name().toLowerCase(Locale.ROOT); }
+    }
+
+    /** The ids of the talents that techniques took the place of, by the save format that let go of them ({@code SaveFormats}). Never reuse one. */
+    public static final List<String> BEFORE_TAIL_TECHNIQUES = List.of("broad_back", "close_ranks", "follow_through", "ground_shaker", "heavy_tail", "big_name",
+            "hard_to_move", "ram_the_gate", "bone_crusher", "all_want_to_join", "earthquake");
+
     /** The levels of a skill at which there is something to choose. */
     public static final List<Integer> LEVELS = List.of(50, 100, 150, 200, 250, 300);
 
@@ -200,13 +216,30 @@ public enum Talent {
     public final int at;
     public final Boon gives;
     public final double amount;
+    public final Kind kind;
 
     Talent(Skill skill, int at, Boon gives, double amount) {
         this.skill = skill;
         this.at = at;
         this.gives = gives;
         this.amount = amount;
+        this.kind = Kind.NUMBER;
     }
+
+    /** A technique: it has no number. */
+    Talent(Skill skill, int at, Kind kind) {
+        this.skill = skill;
+        this.at = at;
+        this.gives = kind == Kind.TAUGHT ? Boon.TAUGHT : Boon.TECHNIQUE;
+        this.amount = 0;
+        this.kind = kind;
+    }
+
+    /** Whether it changes what a move does, and is no number. */
+    public boolean technique() { return kind != Kind.NUMBER; }
+
+    /** Whether what a skill offers are techniques, so that texts call them so. */
+    public static boolean techniques(Skill skill) { return Arrays.stream(values()).anyMatch(t -> t.skill == skill && t.technique()); }
 
     /** What it is saved as, and its key in the lang file. */
     public String id() {

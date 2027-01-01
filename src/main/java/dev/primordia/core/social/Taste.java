@@ -28,6 +28,11 @@ public record Taste(List<Display> likes, Display dislike, int power, String food
     static final String[] PLANT_FOODS = {"minecraft:apple", "minecraft:carrot", "minecraft:sweet_berries", "minecraft:melon_slice", "minecraft:bread"};
     static final String[] MEAT_FOODS = {"minecraft:beef", "minecraft:porkchop", "minecraft:mutton", "minecraft:chicken", "minecraft:cod"};
 
+    /** Every food that is some species' favourite, of one kind. */
+    public static List<String> foods(boolean meat) {
+        return List.of(meat ? MEAT_FOODS : PLANT_FOODS);
+    }
+
     /**
      * @param ownPowers the species' own display powers; displays it can do are three times as likely to be liked
      */

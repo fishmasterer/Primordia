@@ -422,6 +422,8 @@ public final class TownSides {
         long refused = note(server, RealmWars.side(server, c.id()), id(server, t.id())).map(Note::refused).orElse(-1L);
         if (!TownWarRules.mayAsk(WorldClock.day(server), refused))
             return Optional.of(Notify.text("civ.town_war.asked", RealmWars.name(server, RealmWars.side(server, c.id())), refused + TownWarRules.ASK_AGAIN - WorldClock.day(server)));
+        long sits = RealmWars.sits(server, c, id(server, t.id()));
+        if (sits > 0) return Optional.of(Notify.text(sits == 1 ? "civ.town_war.sits_one" : "civ.town_war.sits", RealmWars.name(server, RealmWars.side(server, c.id())), sits));
         return Optional.empty();
     }
 

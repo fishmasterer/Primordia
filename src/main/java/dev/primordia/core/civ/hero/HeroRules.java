@@ -166,7 +166,7 @@ public final class HeroRules {
         return switch (g) {
             case TROOPS -> Math.floor(of.applyAsDouble(Skill.LEADING) / 4);
             case MORALE -> 0.1 * of.applyAsDouble(Skill.LEADING);
-            case DAMAGE -> Skill.FIGHTING.stream().mapToDouble(s -> SkillRules.damage(s, of.applyAsDouble(s))).max().orElse(0);
+            case DAMAGE -> fights(of).map(s -> SkillRules.damage(s, of.applyAsDouble(s))).orElse(0.0);
             case BLOWS -> SkillRules.blow(of.applyAsDouble(Skill.TACTICS));
             case LOOT -> SkillRules.loot(of.applyAsDouble(Skill.LOOTING));
             case STANDING -> SkillRules.standing(of.applyAsDouble(Skill.BEFRIENDING));
@@ -176,6 +176,11 @@ public final class HeroRules {
             case INCOME -> 0.0005 * of.applyAsDouble(Skill.PROVIDING);
             default -> 0;
         };
+    }
+
+    /** The way of fighting somebody knows most of, if they know any: a hero has only one. */
+    public static Optional<Skill> fights(ToDoubleFunction<Skill> of) {
+        return Skill.FIGHTING.stream().filter(s -> of.applyAsDouble(s) > 0).max(java.util.Comparator.comparingDouble(of::applyAsDouble));
     }
 
     /** What one hero's skills and talents add to something. */

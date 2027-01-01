@@ -170,6 +170,10 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Heard | Of somebody on the roads: near enough to hear and not seen, so that only about where and how many is known | spotted, detected, unknown contact |
 | Skill | One of fifteen things you or a hero learn by doing, 0 to 300: Claws and jaws, Tail and horns, Shooting, Running, Evading, Carving, Scouting, Tactics, Looting, Befriending, Leading, Trading, Building, Providing, Healing. A hero learns six so far | level, stat, XP |
 | Talent | One of two things you or a hero can choose at every 50 points of a skill, for good, and one more at 300 | perk, trait |
+| Technique | What a skill offers in place of talents (Tail and horns so far): something a creature has learnt to do with a part, which changes what a move does and never how hard it hits. Yours, or one you teach your creatures | talent (that is a number), perk, trick |
+| Twist | A technique that changes a move the part already has, always | upgrade, modifier |
+| Link | A technique that lets one move follow another at once, on the second move's own key | combo, chain |
+| Habit | A technique that happens by itself in the right place | passive, aura |
 | Captain (hero) | A hero who leads a party of their own | lieutenant, commander |
 | Duty (of a hero) | What a hero does away from you: lead a party (follow, guard, patrol, go along) or govern | order, mission, task |
 | Governor (hero) | A hero who governs your town or a city it holds | mayor, steward (that is a role) |
@@ -319,6 +323,9 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Its people (of a city); awake | What a rival or held city's species is like, grown up: its way of life, what it respects, when it is awake, and what it likes (`docs/peoples.md`) | race, culture |
 | Herd, Hunting pack, Hidden hunter, Tank, Wing, Burrower, Scrounger, School | The eight ways of life of a city's people, by their body. Not the Pack that follows you, the Stalker mark of the Tide Pool or the Scavenger of a rich planet, which are `pack`, `stalker` and `scavenger` only in code here | class, archetype, trait |
 | Respects (of a city's people) | The contest its way of life would put a stranger to: a fight, a race in the air, and so on. Only shown so far | challenge, quest |
+| Food chain (of peoples); prey, hunter, rival, apart | What the bodies of two peoples make them to each other. It moves Standing and is never saved (`docs/peoples.md`) | race relations, natural enemy |
+| Greeting | The display a talk with a ruler, a governor or a lord on the road opens with, once in 3 days (`docs/city-dealings.md`) | handshake, minigame |
+| Favourite food (of a city's people) | The food their kind likes best; as a gift it counts double | luxury, preferred gift |
 | Free tribe | A tribe that was in the world before you and is nobody's rival yet; once your tribe settles near, it is a rival like any other | neutral tribe, wild tribe, early tribe |
 | Contract (for a tribe); messenger | One piece of work a rival city pays your tribe for: walk a cart, clear a lair, hold a waystation or conquer a camp; whoever brings the offer to your Totem | job, quest, mercenary, runner |
 | Name | What people say of a town because of its deeds: merciful or harsh, honest or faithless, generous or greedy, brave or cowardly (`docs/town-name.md`). Not "reputation" or "renown" |
@@ -487,7 +494,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Monolith | A dark slab three blocks tall, bought from Scholar and Builder empires, that brings a planet's people to space and makes them your town's allies | uplift device, obelisk |
 | Young empire | An empire founded in this world by a planet's people who reached space | new faction |
 | Mood (of a camp) | How a planet's camp feels toward a team, from Hated to Friendly: the sum of what it remembers the team did | opinion, reputation |
-| Need (of a camp) | The one thing a planet's camp asks of visitors now: food, a beast driven off, peace carried to a camp it feuds with, a lost young one brought home, or a plant of another land | quest, mission |
+| Need (of a camp) | The one thing a planet's camp asks of visitors now: food, a beast driven off, peace carried to a camp it feuds with, a lost young one brought home, a thing from where its people can't go, or a plant of another land | quest, mission |
 | Request (of a city) | One errand a planet city's governor gives a team: carry goods, bring something, clear a hunter pack, or side with it in a war | quest, mission |
 | Tribute | What a planet city taken by a town's assault pays that town's fund each day a member is on, for ten days | loot, taxes |
 | Roaming giant (of a planet) | The one giant that walks a loop round a generated planet, a day to a lap. It hunts nobody, and carries a team that has fed it | mount, world boss |

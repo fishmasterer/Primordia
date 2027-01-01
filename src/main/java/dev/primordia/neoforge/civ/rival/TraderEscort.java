@@ -69,7 +69,7 @@ public final class TraderEscort {
     }
 
     /** Somebody who walks after a player. */
-    static class Steps {
+    public static class Steps {
         final Mob who;
         /** How fast it goes, as a share of what a creature does. */
         private final double pace;
@@ -77,7 +77,7 @@ public final class TraderEscort {
         private int still;
         private boolean waiting;
 
-        Steps(Mob who, double pace) {
+        public Steps(Mob who, double pace) {
             this.who = who;
             this.pace = pace;
             this.last = who.position();
@@ -221,7 +221,7 @@ public final class TraderEscort {
     }
 
     /** One step after who leads, or a wait for them. {@code afloat} is whether it is also brought up to somebody who swims. */
-    static void follow(Steps w, ServerPlayer lead, double far, boolean afloat) {
+    public static void follow(Steps w, ServerPlayer lead, double far, boolean afloat) {
         Mob e = w.who;
         if (lead == null || far > FOLLOW) {
             e.getNavigation().stop();

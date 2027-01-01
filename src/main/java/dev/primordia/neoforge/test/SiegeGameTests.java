@@ -95,6 +95,7 @@ public final class SiegeGameTests {
             TownSavedData.get(server).put(t);
             var data = RivalCityData.get(server);
             UUID city = RivalCities.ensureRing(server, t).get(0);
+            dev.primordia.neoforge.civ.rival.CityPeople.forTestsPlain(city);
             // A test that is run again to see how often it fails (gameTestRepeat) gets ground of its own, not the roofs of the city before.
             int again = USED.merge(away, 1, Integer::sum) - 1;
             BlockPos centre = helper.absolutePos(new BlockPos(3, 1, 3)).offset(away, 0, again * 400);
@@ -1259,6 +1260,60 @@ public final class SiegeGameTests {
             Sieges.dayOver(f.server, data.get(f.city).orElseThrow(), false);
             helper.assertTrue(data.get(f.city).orElseThrow().guards(later) == guards, "Once there is food they do");
             catapult.discard();
+            f.done();
+            helper.succeed();
+        });
+    }
+
+    /** Burrowers bring in every second day's food by a tunnel, until somebody who digs has been at work in the camp for a quarter of a day. */
+    @GameTest(template = "floor", batch = "siege_tunnel", timeoutTicks = 200)
+    public static void aTunnelFeedsACityUntilItIsFound(GameTestHelper helper) {
+        Field f = Field.of(helper, 72600);
+        helper.runAfterDelay(5, () -> {
+            var data = RivalCityData.get(f.server);
+            at(f, f.banner.offset(2, 0, 2));
+            Sieges.forTestsLarder(f.server, f.city, dev.primordia.core.civ.war.Larder.TUNNEL);
+            int food = Sieges.forTestsFood(f.server, f.city);
+            Sieges.dayOver(f.server, data.get(f.city).orElseThrow(), true);
+            Sieges.forTestsReload(f.server, f.city);
+            helper.assertTrue(Sieges.forTestsFood(f.server, f.city) == food && Sieges.forTestsTunnel(f.server, f.city), "A day costs it nothing");
+            Sieges.dayOver(f.server, data.get(f.city).orElseThrow(), true);
+            helper.assertTrue(Sieges.forTestsFood(f.server, f.city) == food - 1, "and the next does");
+            Forms.set(f.p, java.util.Optional.of(body("")));
+            Sieges.forTestsCamp(f.level, f.city, 310);
+            helper.assertTrue(Sieges.forTestsTunnel(f.server, f.city), "Nobody there digs");
+            wears(f, "arm_claw");
+            helper.assertTrue(Forms.has(f.p, dev.primordia.core.companion.Abilities.DIG), "A body that digs");
+            Sieges.forTestsCamp(f.level, f.city, 200);
+            Sieges.forTestsReload(f.server, f.city);
+            helper.assertTrue(Sieges.forTestsTunnel(f.server, f.city), "It takes a while");
+            Sieges.forTestsCamp(f.level, f.city, 110);
+            helper.assertTrue(!Sieges.forTestsTunnel(f.server, f.city), "They come on it");
+            for (int i = 1; i <= 2; i++) Sieges.dayOver(f.server, data.get(f.city).orElseThrow(), true);
+            helper.assertTrue(Sieges.forTestsFood(f.server, f.city) == food - 3, "From then on every day costs food");
+            f.done();
+            helper.succeed();
+        });
+    }
+
+    /** With no heart left in any of them, a herd stays on its own walls and a city of hidden hunters runs. */
+    @GameTest(template = "floor", batch = "siege_hearts", timeoutTicks = 200)
+    public static void aHerdNeverRunsFromItsOwnWalls(GameTestHelper helper) {
+        Field f = Field.of(helper, 74600);
+        helper.runAfterDelay(5, () -> {
+            for (var way : List.of(dev.primordia.core.people.WayOfLife.HERD, dev.primordia.core.people.WayOfLife.STALKER)) {
+                dev.primordia.neoforge.civ.war.Crossers.forTestsPeople(f.city, way);
+                Storm.forTestsAssault(f.server, f.city);
+                at(f, f.before(20));
+                f.night();
+                f.night();
+                helper.assertTrue(!Sieges.forTestsDefenders(f.level, f.city).isEmpty(), "They man the walls");
+                Storm.forTestsShake(f.city);
+                f.night();
+                int run = Storm.forTestsRunning(f.city);
+                helper.assertTrue(way == dev.primordia.core.people.WayOfLife.HERD ? run == 0 : run > 0, way + ": " + run + " run");
+                Storm.forTestsOver(f.server, f.city);
+            }
             f.done();
             helper.succeed();
         });

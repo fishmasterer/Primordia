@@ -2,6 +2,7 @@ package dev.primordia.neoforge.client;
 
 import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.skill.Skill;
+import dev.primordia.core.skill.Talent;
 import dev.primordia.core.skill.TalentRules;
 import dev.primordia.core.tribe.CampShots;
 import dev.primordia.neoforge.client.ui.Fine;
@@ -102,7 +103,8 @@ public final class HireScreen extends WordsScreen {
         if (s != null) {
             int level = view.knows().level(s), talents = TalentRules.open(s, level, true, List.of()).size();
             out.add(new Said(Tidepool.tr("hero.skill." + s.id() + ".gives", HeroScreen.amount(s, level)) + ".", WHITE));
-            out.add(talents > 0 ? new Said(talents == 1 ? tr("talent", HeroScreen.name(s)) : tr("talents", talents, HeroScreen.name(s)), GOOD) : new Said(Tidepool.tr("hero.skill." + s.id() + ".grows"), SOFT));
+            String what = Talent.techniques(s) ? "technique" : "talent";
+            out.add(talents > 0 ? new Said(talents == 1 ? tr(what, HeroScreen.name(s)) : tr(what + "s", talents, HeroScreen.name(s)), GOOD) : new Said(Tidepool.tr("hero.skill." + s.id() + ".grows"), SOFT));
         } else out.add(new Said(tr(picked + ".more"), WHITE));
         if (!view.why().isEmpty()) out.add(new Said(tr("stop." + view.why()), BAD));
         else if (view.offer().filter(HeroPayload.Offer::stored).isPresent()) out.add(new Said(tr("stored", view.name()), GOLD));

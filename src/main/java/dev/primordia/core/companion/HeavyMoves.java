@@ -34,6 +34,15 @@ public final class HeavyMoves {
         return of(body, targetBehind);
     }
 
+    /**
+     * As above, for a player who may know how to slam out of a charge ({@code Talent.SKID_SLAM}). A body with a tail slam would never charge, for
+     * that comes last: whoever knows this does so before a slam or a stomp, while nothing is behind them.
+     */
+    public static Kind of(MoveRules.Body body, boolean targetBehind, boolean holdsBack, boolean skidSlam) {
+        Kind k = of(body, targetBehind, holdsBack);
+        return skidSlam && !targetBehind && (k == Kind.TAIL_SLAM || k == Kind.STOMP) && body.has(Kind.TAIL_SLAM) && body.has(Kind.CHARGE) ? Kind.CHARGE : k;
+    }
+
     /** Whether this body has a heavy move at all. */
     public static boolean has(MoveRules.Body body) {
         return of(body, false) != null;

@@ -17,7 +17,7 @@ import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.data.Evolution;
 import dev.primordia.neoforge.vanilla.VillagerAsks;
 import dev.primordia.neoforge.vanilla.VillagerPeople;
-import dev.primordia.neoforge.civ.rival.AskWork;
+import dev.primordia.neoforge.civ.rival.GapAsks;
 import dev.primordia.neoforge.voyage.Adventures;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -509,7 +509,7 @@ public final class VillagerPeopleGameTests {
                 p = asked(helper, "primordia:eyes_glow");
                 due = 0;
             }
-            boolean suits = VillagerNeeds.suits(new Ask(Kind.FETCH, want[i]), AskWork.build(p));
+            boolean suits = VillagerNeeds.suits(new Ask(Kind.FETCH, want[i]), GapAsks.build(p));
             helper.assertTrue(suits == (i == 1), "Made for it: " + suits);
             takes(helper, p, Kind.FETCH, want[i], at);
             p.getInventory().setItem(20, new ItemStack(is[i], 8));
@@ -519,7 +519,7 @@ public final class VillagerPeopleGameTests {
             helper.assertFalse(VillagerAsks.forTestsSprung(p), "Nobody gathers it from afar");
             var thing = VillagerAsks.forTestsThing(p).orElseThrow();
             p.moveTo(thing.getX(), thing.getY() - 0.7, thing.getZ());
-            int takes = CityNeeds.TAKES * AskWork.A_SECOND / (suits ? 4 : 1);
+            int takes = CityNeeds.TAKES * GapAsks.A_SECOND / (suits ? 4 : 1);
             step(p, takes - 1);
             helper.assertFalse(VillagerAsks.forTestsSprung(p), "Not yet after " + (takes - 1) + " steps");
             step(p, 1);
@@ -554,7 +554,7 @@ public final class VillagerPeopleGameTests {
                 })
                 .thenWaitUntil(() -> helper.assertTrue(VillagerAsks.doing(p).isEmpty(), "Not home yet: " + lost[0].position()))
                 .thenExecute(() -> {
-                    helper.assertTrue(lost[0].isAlive() && !lost[0].isRemoved() && !AskWork.isAsked(lost[0]) && VillagerPeople.around(p).contains(lost[0]), "It stays with them");
+                    helper.assertTrue(lost[0].isAlive() && !lost[0].isRemoved() && !GapAsks.isAsked(lost[0]) && VillagerPeople.around(p).contains(lost[0]), "It stays with them");
                     for (Villager v : there) stands(helper, v, p, Kind.FIND.gossip, "It is remembered");
                     int got = emeralds(helper);
                     helper.assertTrue(got == Kind.FIND.emeralds, "For emeralds: " + got);
@@ -571,7 +571,7 @@ public final class VillagerPeopleGameTests {
         BlockPos at = helper.absolutePos(new BlockPos(15, 0, 0));
         takes(helper, p, Kind.FIND, "", at);
         at(helper, p, 13.5, 0.5);
-        step(p, CityNeeds.GUARD * AskWork.A_SECOND - 10);
+        step(p, CityNeeds.GUARD * GapAsks.A_SECOND - 10);
         helper.assertTrue(VillagerAsks.doing(p).isPresent(), "Not quite five minutes");
         var lost = VillagerAsks.forTestsThing(p).orElseThrow();
         step(p, 12);

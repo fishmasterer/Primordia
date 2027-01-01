@@ -182,6 +182,10 @@ public final class Sieges {
         int stood, manned;
         /** For how many days the city has food, and for how many it had as the siege began. */
         int food = BlockadeRules.HOLDS, holds = BlockadeRules.HOLDS;
+        /** What it lives on, whether its tunnel still brings food in, for how long somebody has dug for that in the camp, and whether the last dawn cost it nothing. */
+        dev.primordia.core.civ.war.Larder larder = dev.primordia.core.civ.war.Larder.STORES;
+        boolean tunnel, spared;
+        int dug;
         /** Dawns in a row that found the city shut in and its store empty. */
         int empty;
         /** Ticks the camp has been at work with its catapults. */
@@ -346,6 +350,8 @@ public final class Sieges {
                 if (s.bombard > 0) t.putInt("Bombard", s.bombard);
                 if (s.empty > 0) t.putInt("Empty", s.empty);
                 t.putIntArray("Food", new int[]{s.food, s.holds});
+                if (s.larder != dev.primordia.core.civ.war.Larder.STORES) t.putString("Larder", s.larder.id());
+                if (s.tunnel) t.putIntArray("Tunnel", new int[]{s.dug, s.spared ? 1 : 0});
                 if (s.breach != null) t.put("Breach", Breaches.save(s.breach));
                 if (s.breach2 != null) t.put("Breach2", Breaches.save(s.breach2));
                 if (s.more > 0) t.putDouble("More", s.more);
@@ -407,6 +413,12 @@ public final class Sieges {
                 }
                 s.bombard = t.getInt("Bombard");
                 s.empty = t.getInt("Empty");
+                s.larder = dev.primordia.core.civ.war.Larder.parse(t.getString("Larder"));
+                int[] tunnel = t.getIntArray("Tunnel");
+                if (s.tunnel = tunnel.length == 2) {
+                    s.dug = tunnel[0];
+                    s.spared = tunnel[1] == 1;
+                }
                 int[] food = t.getIntArray("Food");
                 if (food.length == 2) {
                     s.food = food[0];
@@ -912,7 +924,9 @@ public final class Sieges {
         siege.war = war.isPresent();
         siege.led = p.getUUID();
         Data.get(server).put(siege);
-        siege.food = siege.holds = BlockadeRules.store(c);
+        siege.larder = dev.primordia.core.civ.war.Larder.of(dev.primordia.neoforge.civ.rival.CityPeople.needs(server, c));
+        siege.tunnel = siege.larder == dev.primordia.core.civ.war.Larder.TUNNEL;
+        siege.food = siege.holds = siege.larder.days(BlockadeRules.store(c));
         siege.walls = Data.get(server).worn(c.id(), siege.declaredDay);
         war.flatMap(w -> TownSavedData.get(server).get(w.defender())).ifPresent(h -> {
             Notify.alertAll(server, RivalCities.members(server, h), "civ.town_war.city_besieged", t.name(), c.name());
@@ -1589,6 +1603,10 @@ public final class Sieges {
             fed(server, s, WorldClock.day(server));
             return;
         }
+        if (s.tunnel && (s.spared = !s.spared)) { // every second day's food comes in under the ground
+            tell(server, t, Notify.text("civ.siege.tunnel", c.name(), s.food).withStyle(ChatFormatting.GRAY));
+            return;
+        }
         if (s.food > 0) {
             s.food--;
             tell(server, t, Notify.text("civ.siege.hungry", c.name(), s.food).withStyle(ChatFormatting.GRAY));
@@ -2066,6 +2084,18 @@ public final class Sieges {
     /** For how many days a besieged city still has food. */
     public static int forTestsFood(MinecraftServer server, UUID city) {
         return on(server, city).orElseThrow().food;
+    }
+
+    /** What a besieged city lives on from now on, with as many days of food as its stores were good for. */
+    public static void forTestsLarder(MinecraftServer server, UUID city, dev.primordia.core.civ.war.Larder l) {
+        Siege s = on(server, city).orElseThrow();
+        s.larder = l;
+        s.tunnel = l == dev.primordia.core.civ.war.Larder.TUNNEL;
+    }
+
+    /** Whether food still comes in under the ground. */
+    public static boolean forTestsTunnel(MinecraftServer server, UUID city) {
+        return on(server, city).orElseThrow().tunnel;
     }
 
     /** What the walls have lost from now on. */

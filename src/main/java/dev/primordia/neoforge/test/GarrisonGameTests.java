@@ -965,7 +965,7 @@ public final class GarrisonGameTests {
     }
 
     /** The player is out in the open with so many troops, and far off stands a city that is no friend's. */
-    private static dev.primordia.core.civ.rival.RivalCity foeholm(GameTestHelper helper, Place at, int own, int citizens) {
+    static dev.primordia.core.civ.rival.RivalCity foeholm(GameTestHelper helper, Place at, int own, int citizens) {
         var server = at.p.server;
         at.barracks(1);
         if (own > 0) at.serve(own, FOOT);

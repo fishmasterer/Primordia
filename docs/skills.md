@@ -17,7 +17,7 @@ changing what anybody knows. Beside it is what the day played has taught, for th
 | Skill | What counts on it now |
 | --- | --- |
 | Claws and jaws (player) | 0.15% more damage and 0.07% faster plain blows a point |
-| Tail and horns (player) | 0.16% more damage, and Heavy moves that wind up and recharge 0.06% faster |
+| Tail and horns (player) | Heavy moves of tail, horns and tusks that wind up 0.06% faster and are ready again 0.175% faster (`SkillRules.rest`: two thirds of the wait at 300), and techniques. No damage: every blow of theirs does 15% more, whatever is known (`SkillRules.PRACTISED`) |
 | Shooting (player) | 0.11% more damage and 0.09% less stray |
 | Running (player) | 0.05% faster on foot, and 0.05% of a push stood up to |
 | Evading (player) | A step, hop or brace costs 0.1% less stamina |
@@ -72,7 +72,8 @@ that was built on teaches once a day, ore taken home with silk touch nothing, an
 **What is no lesson** (`BodySkills.teaches`): cattle and all else that doesn't fight back, whatever a spawner made, an arrow, and any player with
 everything of theirs, so that friends can't train on each other. The last does count in the Colosseum and in a siege between their two towns.
 
-**At bosses** (`Learnt`): skills, talents, Prowess and the books on a weapon together add 60% at most against a rival chief, a giant or an apex.
+**At bosses** (`Learnt`): skills, talents, Prowess and the books on a weapon together add 60% at most against a rival chief, a giant or an apex. The 15% that every blow of Tail and horns has counts in it;
+techniques add nothing, and a trip fills 15% of a boss's stagger bar.
 
 **Against other players**, their packs, heroes, tribes and troops, a skill adds at most 20% damage, and 40% while their towns are at war (`TownWars.between`).
 
@@ -112,7 +113,7 @@ Scouting for Civilization. Up to 0.43.0 the middle path gave Cunning, which has 
 `Boon` and one number, and never code of its own; `Boon` has the most each may ever add up to. They are kept on the sheet, so a player and a hero have the same. Numbers follow Bannerlord's where a talent has
 its like there; names and the rest are ours, and none has been playtested.
 
-- **In the game**: eleven for each of the fifteen skills, 165 in all.
+- **In the game**: eleven for each of the fifteen skills, 165 in all. Those of Tail and horns are techniques (below), and no numbers.
 - **Ways of fighting**: more damage counts only for blows of the skill it is a talent of; all the rest counts whole. A hero has one way where a player has three, so what they chose of one way
   stands for another when their body changes (`TalentRules.chosen`).
 - **Your own creatures** (`PACK`, `COVER`): those that follow you, within 64 blocks. They hit no harder at another player or what is theirs.
@@ -123,10 +124,55 @@ its like there; names and the rest are ours, and none has been playtested.
 - Against other players talents and skill together stay under the same 20%, or 40% in a war. No talent does anything only to another player.
 - A talent of a skill that is closed for now, such as after starting over as a Spawnling, waits with it.
 
+## Techniques
+
+What a skill of the body offers in place of talents. Parts come in tiers and kinds already, so a skill that made them stronger would only say the same again. A technique is something the
+creature has learnt to do with the part it has: it changes what a move does and **never how hard it hits**. Tail and horns has them so far; Claws and jaws, Shooting, Running and Evading follow.
+
+- They are rows of `Talent` with a `Talent.Kind` and no number, so they are chosen, kept, shown and sent just as talents are: two at 50, 100, 150, 200 and 250, and one at 300. The first of two is for
+  whoever takes it, the second is taught to their creatures. `Talent.techniques` says whether a skill has them, and every text goes by that.
+- What they do without the game is `core/skill/TechniqueRules`, with all numbers. What they do in it is `neoforge/skill/Techniques` (trips, bracing, and all that is taught) and
+  `neoforge/form/PlayerHeavy` (the player's own Heavy move). All numbers are ours, and none has been playtested.
+- **To add one**: a row in `Talent`, its name and `.does` in the lang file with no full stop at the end, and what it does where its move is made. `TechniqueTests` checks the rows.
+
+| Kind | What it is |
+| --- | --- |
+| Twist | Changes a move the part already has, always |
+| Link | One move follows another at once, on the second move's own key |
+| Habit | Happens by itself in the right place |
+| You teach (`TAUGHT`) | The player's own creatures near them do it |
+| Mastery (`LAST`) | The last of a skill, at 300 |
+
+**Tail and horns**
+
+| At | For you | Kind | You teach |
+| --- | --- | --- | --- |
+| 50 | **Trip**: a tail slam or gore sweep that hurts somebody takes them off their feet for 1.5 seconds | Twist | **Brace together**: while you brace, they take 0.7 of each blow somebody deals them and aren't moved by it |
+| 100 | **Sweep and gore**: after a tail slam that hit, Heavy gores at once. Without tusks it charges, with horns | Link | **Teach the trip**: their tail slams and gore sweeps trip, by their own size |
+| 150 | **Turning charge**: your charge turns toward where you look, 6 degrees a tick at most | Twist | **Wedge**: as your charge begins they run beside it for half a second, each with one blow of its own at whom it meets, who is tripped |
+| 200 | **Prop**: while you brace you stand up to 60% of a push more | Habit | **Firm line**: they stand up to 40% of a push more, always |
+| 250 | **Skid slam**: Heavy charges while nothing is behind you, and during the charge or just after it Heavy slams your tail across what is in front | Link | **Stomp with me**: when your tail slam hits, each stomps, 2.5 blocks round it, for half its own blow |
+| 300 | **Ground shaker**: tail slams and stomps reach 1.5 blocks further, and slow for 1.5 seconds whoever they reach only by that | Mastery | |
+
+- **Links.** The second move may come until 25 ticks after the first has hit, or after a charge has ended, and all the while it runs. It winds up for 3 ticks instead of 12 and comes though Heavy is still
+  recharging; it starts no recharge of its own. No move comes twice in a chain, so it is two moves: slam and gore, slam and charge, or charge and slam. A linked slam that hits nobody ends the chain, and so does any other move.
+- **Size** (`TechniqueRules.yields`). A body's size is its width squared times its height. Whoever is at most 1.1 times as big as the one who trips them goes down; a bigger one stands. One with a stagger bar,
+  of any size and bosses too, gets 15% of it filled instead, and a boss without a bar isn't moved. A tame creature is dazed and not stunned.
+- **Your creatures** (`Techniques.theirs`): the mod's own that are the player's, which are the pack, kin, heroes and troops, within 12 blocks. Not wolves and other Minecraft pets. Wedge and Stomp with me are done by the six
+  nearest who are on their feet; Wedge leaves out those in the middle of a move of their own. Brace together, Firm line and Teach the trip are for all of them.
+- **Who taught it**: one that is taught counts if the player knows it, whatever body they are in, or a hero who is with them. All others need the part, as the skill does.
+- **Which move Heavy makes.** Turning charge and Wedge need the key to give a charge, and a charge comes last (`HeavyMoves.ORDER`). That takes horns with no tusks, no claws that swipe, no weapon with a Heavy of its own, no stout legs and no tail weapon;
+  or a charge through Sweep and gore; or Skid slam, which puts the charge before a slam or a stomp. Server, key and Moves page all ask `HeavyMoves.of`.
+- **Against other players.** A player's own techniques act on nobody their blow couldn't hit anyway, and trips go by size there too: a player who falls is slowed. Wedge and Stomp with me never hit players or what is
+  theirs unless `creaturePvp` is on.
+- **Heroes** choose them as they choose talents. Their own Trip, Ground shaker and Turning charge work in their own body, and so does Prop, always, for they don't brace. Sweep and gore and Skid slam do nothing
+  on a hero yet, for a companion has one signature move, and are offered all the same.
+- **On a battlefield** troops' blows in a field battle are plain hits and no moves, so Teach the trip and a hero's Trip don't act there yet, and a troop that was tripped may still strike.
+
 ## With others
 
 - A sheet is one player's own and never adds to another's. Two friends side by side are two parties, and a town has only its governor's Providing and its leader's Building.
-- Skill and talents together: at most 20% more damage against another player and what is theirs, 40% in a declared war (`BodySkills.more`). A carved weapon's talent counts for nothing there.
+- Skill and talents together: at most 20% more damage against another player and what is theirs, 40% in a declared war (`BodySkills.more`). The 15% of every tail blow counts in it, and techniques add none. A carved weapon's talent counts for nothing there.
 - The team menu tells teammates somebody's level and three best skills, on hover (`TeamInfoPayload`). Nobody else sees any of a sheet.
 - `learningSpeed` in the server's settings makes everything teach faster or slower.
 
@@ -140,10 +186,24 @@ for the place is a picture and not the player's own.
 - The others hang as cords from the bone of their attribute, with a bead for every 25 points: a carved one where a talent was chosen, and a gold one that glows where one waits. Skills of later stages are not shown.
 - A knot marks the limit, five pips the focus, and the bone the attribute, with a gold plus when there is a point for it. Points are placed with the button at the bottom right, never by the first press.
 - What a skill gives comes first in a sentence, then how it trains, and a bar to the next point.
-- A skill's talents have a view of their own, behind the button beside Add focus: one cord, with the two of each level to its sides. A press picks one to read about, and only the button takes it.
+- A skill's talents or techniques have a view of their own, behind the button beside Add focus: one cord, with the two of each level to its sides. A press picks one to read about, and only the button takes it.
+  A technique has its kind beside its name, and a line that says what that is (not in a small window, which leaves out the other of the two as well).
+- Whoever joins with a technique to choose gets one toast that says so (`Skills.techniqueWaits`).
 - It is laid out in units of whole screen dots, at least 700 by 400 of them. A smaller window has a plain list.
 
 Pictures: `./gradlew runClient -Pshots=skills`.
+
+## Worlds from before techniques
+
+`skills` v3 and `heroes` v7 let go of the eleven old talents of Tail and horns, for players and heroes. Points, and talents of all other skills, are as they were.
+
+- Each old pick is open again, from the techniques, and a player is told so at the next login.
+- Every blow of tail, horns and tusks does 15% more than a bare one, for everybody. It was 0.16% a point, so above about 94 points one blow hits less hard than it did: at 300 that was 48%.
+- Nobody's points are worth less in a fight for it. The moves come oftener instead: the wait is 0.175% shorter a point where it was 0.06%, which at every level is at least as much
+  damage over a fight as before (`TechniqueTests`). At 300 a tier I move is ready every 5.2 seconds, not 6.8.
+- The damage of Heavy tail and Bone crusher, up to 25%, is not made up by points. A link is: it is one more Heavy move in each wait.
+- Gone with the old talents are the health of Broad back, the damage of Follow through and Earthquake at foes below half health, and the 5% less damage of Hard to move. For their people: Big name (5 more troops), Close ranks, Ram the gate,
+  All want to join, and the 5 morale of the old Ground shaker.
 
 ## Worlds from before the sheet
 
