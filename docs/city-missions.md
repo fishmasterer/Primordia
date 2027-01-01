@@ -33,7 +33,8 @@ world has no hostile events, none do.
 
 ## What its own people can't do
 
-A city's people are a species (`docs/peoples.md`), and what their body can't do they ask of you. When a city asks at all, it is one of
+A city's people are a species (`docs/peoples.md`), and what their body can't do they ask of you. The camps of other planets ask by the same rule
+(`docs/planet-peoples.md`, "Needs"). When a city asks at all, it is one of
 the four above half the time and one of these three the other half; if its people lack nothing of these, or the land has no place for
 it, one of the four. Which one goes by the ids and the window too. A city a town holds asks as it did.
 

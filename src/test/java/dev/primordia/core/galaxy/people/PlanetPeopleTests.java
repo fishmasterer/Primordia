@@ -1,5 +1,9 @@
 package dev.primordia.core.galaxy.people;
 
+import dev.primordia.core.RealParts;
+import dev.primordia.core.civ.rival.CityMissions;
+import dev.primordia.core.civ.rival.CityNeeds;
+import dev.primordia.core.dwell.Dwelling;
 import dev.primordia.core.galaxy.Galaxy;
 import dev.primordia.core.galaxy.PlanetCharacter;
 import dev.primordia.core.galaxy.PlanetRecipe;
@@ -45,6 +49,7 @@ public final class PlanetPeopleTests {
         eachKind();
         sideTaking();
         needs();
+        gaps(tribes);
         feudNeed();
         rewards();
         floorBetweenTeams();
@@ -74,7 +79,7 @@ public final class PlanetPeopleTests {
 
     static Camp camp(int index, int pop, int room, int food) {
         return new Camp(index, index * 300, 0, 0, "Camp" + index, Trait.AUSTERE, room, pop, food, PeopleRules.HUTS, PeopleRules.TOOLS, 0, true, 0,
-                0, 0, Need.NONE, List.of(), Map.of(), List.of(), Map.of(), List.of(), List.of(), Map.of());
+                0, 0, Need.NONE, List.of(), Map.of(), List.of(), Map.of(), List.of(), List.of(), Map.of(), List.of());
     }
 
     static PlanetPeople people(List<Camp> camps, List<Bond> bonds) {
@@ -345,21 +350,59 @@ public final class PlanetPeopleTests {
         PlanetPeople wait = p;
         for (int d = 6; d <= 40; d++) wait = PeopleSim.dawn(wait.camp(0, c -> c.withFood(0)), d, PeopleSim.World.of(List.of(new Land(false, false)))).people();
         check(wait.camps().get(0).need().kind() == Need.Kind.HUNGRY && wait.camps().get(0).need().since() == 5, "an open need waits: " + wait.camps().get(0).need());
-        // Over many dawns a fed camp asks for each of the others the planet allows.
+        // Over many dawns a fed camp asks for each of the others the planet, and its people's body, allow.
         Set<Need.Kind> seen = new HashSet<>();
-        PeopleNeeds.Options all = new PeopleNeeds.Options(true, List.of("minecraft:fern"));
+        PeopleNeeds.Options all = new PeopleNeeds.Options(List.of("minecraft:fern"), List.of(DEEP, FIND, DRIVE));
         PlanetPeople fed = three();
         for (int d = 1; d <= 300; d++) {
             Need x = PeopleNeeds.dawn(fed, fed.camps().get(0), d, all);
             seen.add(x.kind());
             if (x.kind() == Need.Kind.SICK) check(x.item().equals("minecraft:fern"), "a sick camp asks for a plant of another land");
             if (x.kind() == Need.Kind.FEUD) check(x.other() == 1, "peace with the camp it feuds with");
+            if (x.kind() == Need.Kind.FETCH) check(x.item().equals("deep|minecraft:kelp"), "a fetch says from where and what");
         }
-        check(seen.containsAll(Set.of(Need.Kind.BEAST, Need.Kind.FEUD, Need.Kind.LOST, Need.Kind.SICK, Need.Kind.NONE)), "every need comes up: " + seen);
+        check(seen.containsAll(Set.of(Need.Kind.BEAST, Need.Kind.FEUD, Need.Kind.LOST, Need.Kind.SICK, Need.Kind.FETCH, Need.Kind.NONE)), "every need comes up: " + seen);
         Set<Need.Kind> none = new HashSet<>();
         PlanetPeople small = people(List.of(camp(0, PeopleRules.FLOOR, 12, 16)), List.of());
         for (int d = 1; d <= 200; d++) none.add(PeopleNeeds.dawn(small, small.camps().get(0), d, PeopleNeeds.Options.NONE).kind());
         check(none.equals(Set.of(Need.Kind.NONE)), "a camp at its floor on a planet with no hunters or other plants asks nothing: " + none);
+        check(asked(small, List.of(FIND)).equals(Set.of(Need.Kind.NONE)), "at its floor it has no young one to lose");
+    }
+
+    private static final CityMissions.Ask DEEP = new CityMissions.Ask(CityMissions.Kind.FETCH, "deep|minecraft:kelp"), FIND = new CityMissions.Ask(CityMissions.Kind.FIND, ""),
+            DRIVE = new CityMissions.Ask(CityMissions.Kind.DRIVE, "");
+
+    private static Set<Need.Kind> asked(PlanetPeople p, List<CityMissions.Ask> gaps) {
+        Set<Need.Kind> out = new HashSet<>();
+        for (int d = 1; d <= 300; d++) out.add(PeopleNeeds.dawn(p, p.camps().get(0), d, new PeopleNeeds.Options(List.of(), gaps)).kind());
+        return out;
+    }
+
+    /** What a camp asks for because its people's body can't do it: a city's rule, read off the body. */
+    static void gaps(List<PlanetRecipe> tribes) {
+        PlanetPeople one = people(List.of(camp(0, 8, 12, 16)), List.of());
+        check(asked(one, List.of(DEEP, DRIVE)).equals(Set.of(Need.Kind.NONE, Need.Kind.FETCH, Need.Kind.BEAST)), "a people with a nose loses nobody");
+        check(asked(one, List.of(FIND)).equals(Set.of(Need.Kind.NONE, Need.Kind.LOST)), "a people no hunter goes for asks to be rid of none");
+        for (Need.Kind k : Need.Kind.values()) check(k.gap() == PeopleNeeds.ask(Need.of(k, 1, -1, "deep|minecraft:kelp")).isPresent(), "only what a body lacks is a city's ask too: " + k);
+        // What it teaches: once a kind, a team and a camp.
+        Camp c = one.camps().get(0), then = PeopleNeeds.taught(c, "town:a", Need.Kind.FETCH);
+        check(PeopleNeeds.teaches(c, "town:a", Need.Kind.FETCH) && !PeopleNeeds.teaches(then, "town:a", Need.Kind.FETCH), "the first time only");
+        check(PeopleNeeds.teaches(then, "town:b", Need.Kind.FETCH) && PeopleNeeds.teaches(then, "town:a", Need.Kind.LOST), "each team and each kind has its own");
+        check(!PeopleNeeds.teaches(c, "town:a", Need.Kind.HUNGRY), "food teaches nothing");
+        int all = 0, deep = 0, dark = 0, lost = 0, hunted = 0, none = 0;
+        for (PlanetRecipe r : tribes) {
+            var body = r.character().people().flatMap(pp -> PeopleLook.of(r, pp, RealParts.PARTS));
+            if (body.isEmpty()) continue;
+            var f = CityNeeds.Folk.of(body.get(), RealParts.PARTS, Dwelling.LAND);
+            all++;
+            if (CityNeeds.reaches(f).contains(CityNeeds.Reach.DEEP)) deep++;
+            if (CityNeeds.reaches(f).contains(CityNeeds.Reach.DARK)) dark++;
+            if (CityNeeds.loses(f)) lost++;
+            if (CityNeeds.hunted(f)) hunted++;
+            if (CityNeeds.asks(f, true).isEmpty()) none++;
+        }
+        System.out.printf("Bodies of %d tribe worlds: no swimming %d, no night eyes %d, no nose %d, hunted %d, none of these %d%n", all, deep, dark, lost, hunted, none);
+        check(all > 0 && none < all, "the peoples of other planets lack something");
     }
 
     static void feudNeed() {
