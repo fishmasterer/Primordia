@@ -32,8 +32,11 @@ public final class WildLooks extends SavedData {
     /** Which way this world's own species are made. */
     public static int era() { return now; }
 
-    /** Which way a niche's species is made here: as the world's own, or for a newcomer at least the way it came with. */
-    public static int era(dev.primordia.core.wild.spawn.Niche niche) { return Math.max(now, niche.since()); }
+    /**
+     * Which way a niche's species is made here: as the world's own, or for a newcomer the way it came with, in every world. A newcomer
+     * is the same species in a world begun before it and in one begun long after, when the world's own way has moved on.
+     */
+    public static int era(dev.primordia.core.wild.spawn.Niche niche) { return niche.newcomer() ? niche.since() : now; }
 
     /** Whether species made this way are made for their land. */
     public static boolean lands(int era) { return era >= 1; }
