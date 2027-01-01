@@ -123,6 +123,7 @@ final class ArmyWalk {
     /** The same, to within {@code close} blocks of it. Returns whether it was stuck and has been put further on, those behind it with it. */
     boolean to(@Nullable Vec3 to, boolean level, double speed, double close) {
         creature.setTarget(null);
+        creature.onTheMarch();
         if (bearer != null) {
             late = left(creature, bearer) ? late + 1 : 0;
             if (late >= LATE && creature.level() instanceof ServerLevel l && join(l, late)) return true;
@@ -237,6 +238,7 @@ final class ArmyWalk {
         }
         if (under(l, creature.blockPosition())) {
             if (climbing && nav.isInProgress()) return; // on its way up
+            if (!creature.onGround() && !creature.isInLiquid()) return; // in the air no way can be looked for
             if (outWait-- > 0) return;
             net.minecraft.world.level.pathfinder.Path up = out(l);
             climbing = up != null;

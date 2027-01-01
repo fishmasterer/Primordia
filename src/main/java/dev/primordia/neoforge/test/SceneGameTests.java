@@ -186,7 +186,12 @@ public final class SceneGameTests {
         Place w = place(helper, "Endhold");
         var server = w.p.server;
         TownSavedData data = TownSavedData.get(server);
-        helper.onEachTick(() -> helper.getLevel().setDayTime(w.was - Math.floorMod(w.was, 24_000L) + 7_000));
+        boolean[] hold = {false};
+        helper.onEachTick(() -> {
+            helper.getLevel().setDayTime(w.was - Math.floorMod(w.was, 24_000L) + 7_000);
+            // Held where they stand, away from any place in the scene: the help for the stuck (Unstick) would put them beside theirs within the ten seconds.
+            if (hold[0]) for (CreatureEntity c : w.kin) c.moveTo(w.at.getX() + 0.5, w.at.getY(), w.at.getZ() - 5.5);
+        });
         helper.runAfterDelay(60, () -> {
             helper.assertTrue(play(w, BIRTH, w.at) && held(w) == 4, "Everyone is in it: " + held(w));
             data.putMood(w.town.id(), new MoodState(30, 0, 4, TownMood.Civic.NONE, MoodState.Timed.NONE,
@@ -197,10 +202,8 @@ public final class SceneGameTests {
             helper.assertTrue(held(w) == 0 && TownScenes.playing(w.town.id()).isEmpty(), "A protest comes first: " + held(w));
             data.putMood(w.town.id(), MoodState.of(60));
             Moods.tick(server, w.town);
-            for (CreatureEntity c : w.kin) { // held where they stand, away from any place in the scene
-                c.setNoAi(true);
-                c.moveTo(w.at.getX() + 0.5, w.at.getY(), w.at.getZ() - 5.5);
-            }
+            for (CreatureEntity c : w.kin) c.setNoAi(true);
+            hold[0] = true;
         });
         TownScenes.Playing[] stuck = new TownScenes.Playing[1]; // the town may begin another of its own meanwhile
         helper.runAfterDelay(90, () -> {
