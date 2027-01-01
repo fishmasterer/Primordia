@@ -28,7 +28,7 @@ public record LastScene(double moves, double goes, double gone, double words, do
     }
 
     /** How grey the world is, 0 to 1. */
-    public double grey(double t) { return 0.82 * Ease.soft(0.1, Math.max(0.6, goes), t); }
+    public double grey(double t) { return 0.74 * Ease.soft(0.1, Math.max(0.6, goes), t); }
 
     /** How far the hide has gone, 0 to 1. */
     public double left(double t) { return Ease.line(goes, gone, t); }
@@ -41,12 +41,15 @@ public record LastScene(double moves, double goes, double gone, double words, do
 
     /** Where the view stands over a body lying at the origin, {@code far} blocks off: it goes round slowly and a little higher all the time. */
     public static Vec3 orbit(double t, double way, double far) {
-        double a = way + 0.05 * t, up = Math.toRadians(24 + 10 * Ease.soft(0, 14, t));
+        double a = way + 0.05 * t, up = Math.toRadians(19 + 9 * Ease.soft(0, 14, t));
         return new Vec3(Math.cos(a) * Math.cos(up) * far, Math.sin(up) * far, Math.sin(a) * Math.cos(up) * far);
     }
 
     /** How far off a body of this length is seen whole, over the words. */
-    public static double far(double length) { return Math.clamp(2.1 + 1.55 * length, 3.2, 14); }
+    public static double far(double length) { return Math.clamp(1.3 + 0.95 * length, 2.3, 12); }
+
+    /** How far under the body the view is aimed, in shares of {@link #far}: the words are below, so the body lies above the middle. */
+    public static final double UNDER = 0.5;
 
     /** Yaw and pitch, in Minecraft's degrees, to look from one place at another. */
     public static double[] look(Vec3 from, Vec3 at) {

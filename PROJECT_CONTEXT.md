@@ -50,6 +50,7 @@ Design doc: https://claude.ai/artifact/Fw11EbYKpyBbmWn3JuDFKi
   through the galaxy map (all of `-Pshots=galaxy`), the Tide Pool at three sizes and crawling out (`PoolShots`, alone with `-Pshots=pool`), the ready-made vehicles driven and stood on, a Workshop's pad (nobody has seen it drawn yet: go through "To look at" in `docs/vehicles.md` before the release after 0.41.0 goes out), the Test menu, travel between Nests, ranged parts, planet creatures, talks with empires, flying, the body editor, the Shipyard, money, boss fights (a picture every 12 ticks, with each move in the log), a rival city that is played to and besieged (`VehicleShots`), and a ship's rooms and windows.
   What the release itself added is not all in there: put its new screens in `NewShots` (`-Pshots=new`, on flat land; it also walks a big body through a door and up a ladder with the real keys and logs which of the mod's sounds played) and look at a new world with `-Pshots=valley`. Put last release's `primordia-client.toml`
   in `run/config` first, to see that old settings still start the game.
+- `-Pshots=tour` (`client/TourShots`) is the list of scenes for a release's one run: add yours to `SCENES`, one method each. `SHOT_ONLY=bar,death` plays only those.
 - Owed to the release after 0.42.0: a full-size battle, 130 a side with 200 on the field, which nobody has seen drawn yet.
   `-Pshots=battle` fights it second; read "frames a second" in the log for `battle-crowd-*` beside the first battle's 32 a side
   (a machine without a graphics card is slow at both, so compare them), and look at the count of those waiting. Take this line out once it is done.
@@ -100,6 +101,8 @@ under five attributes for players and heroes alike, a lineage mark from every st
 Your past page: `core/lineage/YourPast`), one word for how anyone sees you (standing, in five bands: `docs/glossary.md`), land claims and the world clock.
 
 A player who dies leaves their old bones, which keep what they carried until they dig them up (`docs/old-bones.md`, `neoforge/remains/OldBones`, player data `old_bones`).
+A hatched player's health, hunger, armour and air are drawn as their own creature over the hotbar (`docs/body-bar.md`, `client/BodyHud`), and their death is a scene of its own
+(`docs/death-scene.md`, `client/death`). The numbers stay Minecraft's.
 
 The Journal's Your records page has numbers of every stage (`docs/records.md`, `core/journal/LifeStats`, `neoforge/progress/PlayerStats`).
 

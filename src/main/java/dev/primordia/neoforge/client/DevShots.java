@@ -421,6 +421,10 @@ public final class DevShots {
             if (SIEGE ? SiegeShots.run(mc, tick) : PartyShots.run(mc, tick)) mc.stop();
             return;
         }
+        if (TourShots.ON) {
+            if (TourShots.run(mc, tick)) mc.stop();
+            return;
+        }
         if (HUD) {
             if (HudShots.run(mc, tick)) mc.stop();
             return;

@@ -122,6 +122,7 @@ public final class FellScreen extends DeathScreen {
         LastScene cut = DeathView.cut();
         var life = DeathView.life();
         double rises = cut.rises(t);
+        g.fillGradient(0, 0, width, height * 2 / 5, (int) (0x8C * cut.grey(t)) << 24 | 0x0B0706, 0x000B0706); // the light goes too, from the edges in
         try (Fine f = Fine.open(g)) {
             f.alpha(rises);
             f.shade(0, f.h - HIGH - 46, f.w, HIGH + 46, (int) (0xE6 * rises) << 24 | 0x0B0706, true);

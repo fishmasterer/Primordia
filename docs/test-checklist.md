@@ -2285,3 +2285,20 @@ A rival city raids your town by night.
   - **Should happen:** The guards follow the order you give them.
 - [ ] Beat the raiders, or press Next dawn.
   - **Should happen:** A message says how it ended. Citizens thank whoever stood near the Hall.
+
+### Your body over the hotbar, and your last scene
+
+Your own creature lies over the hotbar instead of hearts, hunger and armour, and dying is a scene of its own.
+
+**Set it up:** A hatched player in survival, with some armour, food and a Nest.
+
+- [ ] Get hurt, and heal again.
+  - **Should happen:** The hide goes back from the tail and is raw for a moment. Bones show behind it. It grows back.
+- [ ] Put armour on, and hold something to eat.
+  - **Should happen:** Plates lie along its back. Pale morsels show what the food would do.
+- [ ] Be killed by a creature.
+  - **Should happen:** The view rises and goes round your body. The land turns grey, the hide blows away and bones stay. Your name stands there with what this life was.
+- [ ] Press the button to hatch.
+  - **Should happen:** A shell breaks before your eyes, and you are at your Nest.
+- [ ] Earn one of Minecraft's advancements.
+  - **Should happen:** It comes at the right, pinned on a scrap of hide, and its name writes itself.

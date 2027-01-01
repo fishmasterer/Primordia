@@ -111,6 +111,7 @@ public final class BodyBarSheet {
             out.put("who-" + i, draw(g, state(new double[]{20, 15, 24, 7, 30, 18, 11, 20, 33, 9}[i], new double[]{20, 20, 26, 20, 30, 24, 20, 22, 40, 18}[i], new double[]{20, 13, 17, 5, 9, 15, 18, 11, 20, 2}[i]), 0));
         }
         ImageIO.write(stack(new ArrayList<>(out.values())), "png", new File(dir, "who.png"));
+        for (var e : out.entrySet()) ImageIO.write(e.getValue(), "png", new File(dir, e.getKey() + ".png"));
         List<BufferedImage> how = new ArrayList<>();
         Genome[] g = new Genome[5];
         String[] coats = {"stripes", "spots", "patches", "rosettes", "saddle"};
@@ -125,9 +126,11 @@ public final class BodyBarSheet {
         how.add(draw(g[1], new State(0.55, 0.75, 10, 0, 11, 17, false, mixed, Food.MEAT, many, true, Ail.NONE, false, 0, 4), 0));
         how.add(draw(g[2], new State(0.8, 0.8, 13, 0.4, 14, 14, false, mixed, null, dark, false, Ail.NONE, false, 0, 4), 0));
         how.add(draw(g[3], new State(0.12, 0.12, 10, 0, 3, 3, false, mixed, null, hide, false, Ail.NONE, false, 0.8, 4), 0.5));
+        ImageIO.write(draw(g[1], new State(0, 0, 10, 0, 9, 9, false, mixed, null, iron, false, Ail.NONE, false, 0, 4), 1), "png", new File(dir, "dead.png"));
         how.add(draw(g[4], new State(0.7, 0.7, 15, 0, 18, 18, true, mixed, null, List.of(), false, Ail.NONE, true, 0, 16), 0));
         Ail[] ails = {Ail.POISON, Ail.WITHER, Ail.FROST, Ail.FIRE, Ail.NONE};
         for (int i = 0; i < 5; i++) how.add(draw(g[i], new State(0.85 - 0.1 * i, 0.85 - 0.1 * i, 10, 0, 16 - 3 * i, 16 - 3 * i, false, mixed, null, List.of(), false, ails[i], false, 0, 9), 0));
+        for (int i = 0; i < how.size(); i++) ImageIO.write(how.get(i), "png", new File(dir, "how-" + i + ".png"));
         ImageIO.write(stack(how), "png", new File(dir, "how.png"));
     }
 

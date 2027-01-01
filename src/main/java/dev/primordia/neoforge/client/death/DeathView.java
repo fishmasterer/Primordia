@@ -2,10 +2,10 @@ package dev.primordia.neoforge.client.death;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.death.LastScene;
 import dev.primordia.core.moment.Ease;
 import dev.primordia.neoforge.Primordia;
-import dev.primordia.neoforge.client.BodyHud;
 import dev.primordia.neoforge.client.ClientForms;
 import dev.primordia.neoforge.client.CreatureRenderer;
 import dev.primordia.neoforge.client.OldBonesClient;
@@ -184,13 +184,14 @@ public final class DeathView {
         var random = mc.level.random;
         double size = length(form) / 2, turn = Math.toRadians(who.yBodyRot), thick = form.genome.maxRadius() * form.drawScale(who);
         double strong = Math.sin(Math.PI * cut.left(t));
+        Vec3 at = who.position().add(over(form, 1));
         for (int i = 0; i < 5 + 22 * strong; i++) {
             double along = (random.nextDouble() * 2 - 1) * size, aside = random.nextGaussian() * thick * 0.7;
             int c = i % 4 == 0 ? paint.accent() : i % 7 == 0 ? paint.detail() : paint.base();
             mc.level.addParticle(new DustParticleOptions(new Vector3f((c >> 16 & 255) / 255f, (c >> 8 & 255) / 255f, (c & 255) / 255f), (float) Mth.clamp(0.7 + thick, 0.8, 2.2)),
-                    who.getX() - Math.sin(turn) * along + Math.cos(turn) * aside, who.getY() + random.nextDouble() * thick * 2, who.getZ() + Math.cos(turn) * along + Math.sin(turn) * aside,
+                    at.x - Math.sin(turn) * along + Math.cos(turn) * aside, at.y + random.nextDouble() * thick * 2, at.z + Math.cos(turn) * along + Math.sin(turn) * aside,
                     0.02, 0.05 + 0.05 * random.nextDouble(), 0.01);
-            if (i % 5 == 0) mc.level.addParticle(ParticleTypes.WHITE_ASH, who.getX() + random.nextGaussian() * size, who.getY() + 0.3 + random.nextDouble(), who.getZ() + random.nextGaussian() * size, 0, 0.02, 0);
+            if (i % 5 == 0) mc.level.addParticle(ParticleTypes.WHITE_ASH, at.x + random.nextGaussian() * size, at.y + 0.3 + random.nextDouble(), at.z + random.nextGaussian() * size, 0, 0.02, 0);
         }
     }
 
@@ -225,7 +226,14 @@ public final class DeathView {
     public static boolean outside() { return on() && eye != null && from != null && !nothing() && Ease.soft(0, cut.moves(), seconds()) > 0.12; }
 
     private static Vec3 middle(ClientForms.Form f, float partial) {
-        return who.getPosition(partial).add(0, Math.max(0.2, f.genome.maxRadius() * f.drawScale(who)), 0);
+        return who.getPosition(partial).add(over(f, partial)).add(0, Math.max(0.2, f.genome.maxRadius() * f.drawScale(who)), 0);
+    }
+
+    /** How far to its right the body lies from where it stood: it goes over about its feet. Its bones lie where it stood, and the view comes back to them as the hide goes. */
+    private static Vec3 over(ClientForms.Form f, float partial) {
+        double far = Math.sin(Math.toRadians(CreatureRig.keel(f.animator.motion(partial)))) * f.rig().bodyHeight() * f.drawScale(who) * (1 - Ease.soft(cut.goes(), cut.gone(), seconds()));
+        double turn = Math.toRadians(who.yBodyRot);
+        return new Vec3(-Math.cos(turn) * far, 0, -Math.sin(turn) * far);
     }
 
     /** As far out as nothing stands between. */
@@ -269,7 +277,7 @@ public final class DeathView {
         if (nothing()) return;
         var form = ClientForms.self().orElse(null);
         if (form == null) return;
-        Vec3 at = middle(form, (float) e.getPartialTick()).add(0, -0.24 * far, 0); // the words are below, so the body is above the middle
+        Vec3 at = middle(form, (float) e.getPartialTick()).add(0, -LastScene.UNDER * far, 0);
         double[] to = LastScene.look(new dev.primordia.core.anim.Vec3(eye.x, eye.y, eye.z), new dev.primordia.core.anim.Vec3(at.x, at.y, at.z));
         double k = Ease.soft(0, cut.moves() * 0.8, seconds());
         e.setYaw((float) LastScene.turn(fromYaw, to[0], k));
