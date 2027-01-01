@@ -36,6 +36,8 @@ public final class PrimordiaClientConfig {
     public static final ModConfigSpec.BooleanValue SHIP_LIGHT;
     public static final ModConfigSpec.BooleanValue SHIP_SOUND;
     public static final ModConfigSpec.BooleanValue PLACE_SOUND;
+    /** The creature editor's No clipping switch, as the player left it. */
+    public static final ModConfigSpec.BooleanValue NO_CLIPPING;
     public static final ModConfigSpec.BooleanValue WALK_DARK;
     public static final ModConfigSpec.BooleanValue HAZARD_EDGES;
     public static final ModConfigSpec.BooleanValue GLOW_LIGHT;
@@ -137,6 +139,8 @@ public final class PrimordiaClientConfig {
                 .define("shipSound", true);
         PLACE_SOUND = b.comment("Background sound for where you are: wind, insects, far-off calls, a town's crowd. Its loudness is Minecraft's Ambient/Environment slider.")
                 .define("placeSound", true);
+        NO_CLIPPING = b.comment("In the creature editor, keep the part you are placing, sizing or turning out of the body and out of the other parts. The editor's No clipping switch sets it.")
+                .define("noClipping", true);
         WALK_DARK = b.comment("Building a ship in first person, fade the world out to a dark yard so the ship stands out. Off: the world as it is.")
                 .define("walkDarkYard", true);
         HAZARD_EDGES = b.comment("On a planet that harms you, let the hazard close in from the edge of the screen: frost, heat, the dark. Off: only the row over the food bar.")
