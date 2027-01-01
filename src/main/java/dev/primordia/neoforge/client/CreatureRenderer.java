@@ -398,7 +398,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             CreatureRig.Pose p = seated != null ? seated.pose() : rig.pose(motion, ground, look == null ? 0 : look.lift());
             BodyMesher.Built built = BodyMesher.built(genome, PARTS, rig, p, motion, attack, look.look(), face);
             MeshLod.Posed out = MeshLod.posed(p, built.boxes(), built.mesh() != null ? built.mesh().bodyBoxes() : -1, tier != MeshLod.Tier.FULL);
-            return built.mesh() == null ? out : out.with(dev.primordia.core.look.Grasp.of(genome, PARTS, rig, p, motion, attack, look.look(), built.mesh()));
+            return built.mesh() == null ? out : out.with(dev.primordia.core.look.Grasp.of(genome, PARTS, rig, p, motion, attack, look.look(), built.mesh())).wearing(built.mesh().wear());
         }
 
         /** Stands the body on {@link #stack}, which is left where things in its hands are drawn; {@link #last} is where its boxes are. */
@@ -506,7 +506,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             boolean cloaked = entity instanceof CreatureEntity c && cloak(c, genome, rig, pose, motion, tier, look, scale, last, buffers, packedLight, overlay);
             if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c && c.armyFlag() > 0) armyFlag(c, genome, rig, look, pose, scale, cloaked, last, buffers, packedLight);
             if (entity instanceof net.minecraft.world.entity.LivingEntity living && !cloaked) {
-                ArmourRenderer.render(living, rig, pose, boxes, posed.bodyBoxes(), last, buffers, packedLight, overlay);
+                ArmourRenderer.render(living, rig, look.look(), posed.wear(), last, buffers, packedLight, overlay);
                 if (living instanceof net.minecraft.world.entity.player.Player pl) {
                     GearClient.render(pl, rig, pose, last, buffers, SKIN, packedLight, overlay);
                     CrestClient.render(pl, rig, pose, boxes, posed.bodyBoxes(), last, buffers, SKIN, packedLight, overlay);

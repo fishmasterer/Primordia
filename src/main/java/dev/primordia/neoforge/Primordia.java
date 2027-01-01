@@ -170,6 +170,11 @@ public final class Primordia {
     static final DeferredRegister<com.mojang.serialization.MapCodec<? extends net.neoforged.neoforge.common.loot.IGlobalLootModifier>> LOOT_MODIFIERS =
             DeferredRegister.create(NeoForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS, MODID);
 
+    /** What a Nest that was picked up keeps. */
+    public static final DeferredHolder<net.minecraft.core.component.DataComponentType<?>, net.minecraft.core.component.DataComponentType<dev.primordia.neoforge.entity.MovedNest>> MOVED_NEST =
+            COMPONENTS.registerComponentType("moved_nest", b -> b.persistent(dev.primordia.neoforge.entity.MovedNest.CODEC)
+                    .networkSynchronized(dev.primordia.neoforge.entity.MovedNest.STREAM));
+
     /** Which part a Genetic Sample holds. */
     public static final DeferredHolder<net.minecraft.core.component.DataComponentType<?>, net.minecraft.core.component.DataComponentType<String>> SAMPLE_PART =
             COMPONENTS.registerComponentType("sample_part", b -> b.persistent(com.mojang.serialization.Codec.STRING)
@@ -723,6 +728,8 @@ public final class Primordia {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ApexMoveClient.poses(msg)));
         r.playToClient(dev.primordia.neoforge.network.GrantPayload.TYPE, dev.primordia.neoforge.network.GrantPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.GrantMoment.told(msg)));
+        r.playToClient(dev.primordia.neoforge.network.ArenaWonPayload.TYPE, dev.primordia.neoforge.network.ArenaWonPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.VictoryMusic.told(msg)));
         r.playToClient(dev.primordia.neoforge.network.FoundingPayload.TYPE, dev.primordia.neoforge.network.FoundingPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.FoundingMoment.told(msg)));
         r.playToClient(dev.primordia.neoforge.network.SquarePayload.TYPE, dev.primordia.neoforge.network.SquarePayload.STREAM_CODEC,

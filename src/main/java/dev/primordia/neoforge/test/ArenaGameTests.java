@@ -235,8 +235,23 @@ public final class ArenaGameTests {
                     helper.assertTrue(eats || out.getHealth() > 2, "but food still heals it");
                     a.getInventory().clearContent();
                     out.bags.clearContent();
-                    out.hurt(out.damageSources().genericKill(), Float.MAX_VALUE);
-                    helper.assertTrue(out.isRemoved() && pets[0].isAlive(), "A companion that falls for good is only out of the fight");
+                    // It is fed back up once; the next time it falls it is out (a close one may hold on at 1 health first).
+                    for (int i = 0; i < 40 && !out.isDowned(); i++) { out.invulnerableTime = 0; out.hurt(out.damageSources().generic(), 10000); }
+                    helper.assertTrue(out.isDowned() && !out.isRemoved(), "The first time it only goes down");
+                    for (var meal : List.of(Items.COOKED_BEEF, Items.APPLE)) {
+                        a.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(meal, 2));
+                        a.interactOn(out, net.minecraft.world.InteractionHand.MAIN_HAND);
+                    }
+                    helper.assertTrue(!out.isDowned() && out.isAlive(), "Food gets it up");
+                    CreatureEntity other = copy(arena, pets[1]);
+                    for (int i = 0; i < 40 && !other.isRemoved(); i++) {
+                        other.invulnerableTime = 0;
+                        other.hurt(other.damageSources().generic(), 10000);
+                        if (other.isDowned()) break;
+                    }
+                    helper.assertTrue(other.isDowned(), "Another's first fall is its own");
+                    for (int i = 0; i < 40 && !out.isRemoved(); i++) { out.invulnerableTime = 0; out.hurt(out.damageSources().generic(), 10000); }
+                    helper.assertTrue(out.isRemoved() && pets[0].isAlive(), "Nothing gets it up twice: the second fall puts it out of the fight");
                     a.invulnerableTime = b.invulnerableTime = 0;
                     arena.packs().forEach(Entity::discard); // or one might stand over them
                     a.hurt(a.damageSources().generic(), 1000);

@@ -143,7 +143,7 @@ public final class ApexPowers {
     @Nullable
     public static ApexMove ready(ServerPlayer p) { return ApexMove.ready(earned(p), Evolution.get(p).goals().hunts().move().ready()); }
 
-    public static int restLeft(ServerPlayer p) { return (int) Math.max(0, Math.min(ApexMove.FIGHTING_WAIT, Evolution.get(p).goals().hunts().move().rests() - now(p))); }
+    public static int restLeft(ServerPlayer p) { return (int) Math.max(0, Math.min(ApexMove.ARENA_WAIT, Evolution.get(p).goals().hunts().move().rests() - now(p))); }
 
     private static void save(ServerPlayer p, Move m) {
         var d = Evolution.get(p);
@@ -153,7 +153,7 @@ public final class ApexPowers {
     /** From now on it rests, as every other of theirs does. */
     static void rest(ServerPlayer p, ApexMove m) {
         Move had = Evolution.get(p).goals().hunts().move();
-        save(p, new Move(had.ready(), now(p) + m.rests(), had.told()));
+        save(p, new Move(had.ready(), now(p) + m.rests(ArenaLevel.borrowed(p.level())), had.told()));
         send(p);
     }
 
@@ -177,16 +177,6 @@ public final class ApexPowers {
         Hunts h = Crowns.hunts(p);
         long old = h.dealt().stream().filter(l -> !h.befriended().contains(l) && !h.defeated().contains(l) && ApexMove.of(l, true) != null).count();
         if (old > 0) Notify.event(p, "creature", "apex_move.old", old, Component.keybind("key.primordia.apex_move"));
-    }
-
-    /** The Test menu's: every move of one kind, rested, whatever they had won before. */
-    public static void teachAll(ServerPlayer p, boolean befriended) {
-        Hunts had = Evolution.get(p).goals().hunts(), h = Hunts.NONE.withCrown(had.crown());
-        for (ApexMove m : ApexMove.values()) if (m.helpful == befriended && !m.land.equals(ApexMovesPayload.NETHER)) h = h.withDealt(m.land, befriended);
-        var d = Evolution.get(p);
-        var n = d.goals().nether();
-        Evolution.set(p, d.withGoals(d.goals().withNether(new dev.primordia.neoforge.stage.CreatureProgress.Goals.NetherLair(n.has(), n.x(), n.z(), true, befriended)).withHunts(h.withMove(new Move("", 0, true)))));
-        send(p);
     }
 
     public static Component name(ApexMove m) { return Component.translatable("primordia.ui.apex_move." + m.id()); }
@@ -299,7 +289,7 @@ public final class ApexPowers {
     }
 
     /** Ends whatever they were at, and it rests. */
-    static void stop(ServerPlayer p) {
+    public static void stop(ServerPlayer p) {
         Run r = RUNS.get().get(p.getUUID());
         if (r != null) finish(r);
         if (HelpfulMoves.anchored(p)) HelpfulMoves.dropped(p);
@@ -373,6 +363,20 @@ public final class ApexPowers {
     public static boolean hit(ServerPlayer p, LivingEntity e, float damage) {
         e.invulnerableTime = 0;
         return e.hurt(new WeaponBlows.ByOtherMeans(p.damageSources().playerAttack(p)), damage);
+    }
+
+    /** What this move does to this one: so many of their plain blows, weapon and all, and to an apex the least it does. */
+    static float blow(ServerPlayer p, LivingEntity e, float least, double times) {
+        double plain = p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) * WeaponBlows.might(p);
+        return ApexMove.blow(least, times, plain, e instanceof CreatureEntity c && c.isApex());
+    }
+
+    /** A move's blow, which its player feels land: their screen kicks and dust bursts from whoever it struck. */
+    static boolean land(ServerPlayer p, LivingEntity e, float damage) {
+        if (!hit(p, e, damage)) return false;
+        Net.send(p, dev.primordia.neoforge.network.CombatFeedbackPayload.shake(ApexMove.LANDS_SHAKE));
+        show(p.serverLevel(), ApexFx.BURST, e.position(), Math.clamp(e.getBbWidth(), 0.8, 2));
+        return true;
     }
 
     /** Fills a share of a greater foe's stagger bar. */

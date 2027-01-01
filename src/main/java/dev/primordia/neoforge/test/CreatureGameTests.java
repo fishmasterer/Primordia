@@ -2876,7 +2876,8 @@ public final class CreatureGameTests {
     public static void worldsKeepThePartsOfTheirSpecies(GameTestHelper helper) {
         var first = dev.primordia.core.wild.WildPool.FIRST;
         helper.assertTrue(dev.primordia.neoforge.progress.WildLooks.pool(0) == first && dev.primordia.neoforge.progress.WildLooks.pool(1) == first, "Worlds of 0.48.0 and before keep their species");
-        helper.assertTrue(dev.primordia.neoforge.progress.WildLooks.pool(dev.primordia.neoforge.progress.WildLooks.NEWEST) == dev.primordia.core.wild.WildPool.SECOND, "New worlds have the new parts");
+        helper.assertTrue(dev.primordia.neoforge.progress.WildLooks.pool(dev.primordia.neoforge.progress.WildLooks.NEWEST) == dev.primordia.core.wild.WildPool.THIRD, "New worlds have the new body plans");
+        helper.assertTrue(dev.primordia.neoforge.progress.WildLooks.pool(2) == dev.primordia.core.wild.WildPool.SECOND, "Worlds of 0.49.0 keep their species");
         helper.succeed();
     }
 

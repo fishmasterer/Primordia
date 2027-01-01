@@ -49,6 +49,36 @@
       }
     ]
   },
+  "music.victory_1": {
+    "subtitle": "subtitles.primordia.music.victory",
+    "sounds": [
+      {
+        "name": "primordia:music/victory1",
+        "weight": 12,
+        "stream": true
+      }
+    ]
+  },
+  "music.victory_2": {
+    "subtitle": "subtitles.primordia.music.victory",
+    "sounds": [
+      {
+        "name": "primordia:music/victory2",
+        "weight": 12,
+        "stream": true
+      }
+    ]
+  },
+  "music.victory_3": {
+    "subtitle": "subtitles.primordia.music.victory",
+    "sounds": [
+      {
+        "name": "primordia:music/victory3",
+        "weight": 12,
+        "stream": true
+      }
+    ]
+  },
   "music.pool_1": {
     "subtitle": "subtitles.primordia.music.pool_1",
     "sounds": [

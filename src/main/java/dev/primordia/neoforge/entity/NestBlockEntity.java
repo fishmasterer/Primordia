@@ -133,6 +133,26 @@ public class NestBlockEntity extends BlockEntity {
                 : dev.primordia.core.nest.NestLevels.radius(nestLevel);
     }
 
+    /** The level it had before it was moved, if it can't stand at it yet ({@link MovedNest}); 0 otherwise. */
+    private int earned;
+    /** Set as it is broken: whether it was its owner's home. Never saved. */
+    private boolean leftAsHome;
+
+    /** The highest level paid for here: what it takes along when it is moved. */
+    public int earnedLevel() { return Math.max(earned, nestLevel()); }
+
+    public void earn(int level) {
+        earned = dev.primordia.core.nest.NestLevels.clamp(level);
+        setChanged();
+    }
+
+    boolean leftAsHome() { return leftAsHome; }
+
+    /** Notes whether it is its owner's home, before breaking it gives them another one. */
+    void leaving() {
+        leftAsHome = owner != null && level instanceof ServerLevel s && s.getServer().getPlayerList().getPlayer(owner) instanceof ServerPlayer o && Nests.isHome(o, this);
+    }
+
     public void setNestLevel(int level) {
         nestLevel = dev.primordia.core.nest.NestLevels.clamp(level);
         setChanged();
@@ -336,6 +356,7 @@ public class NestBlockEntity extends BlockEntity {
         tag.putInt("Food", food);
         tag.putInt("ExtraHerd", extraHerd);
         tag.putInt("Level", nestLevel);
+        if (earned > nestLevel) tag.putInt("Earned", earned);
         tag.put("Herd", herd.copy());
         ListTag living = new ListTag();
         for (var r : residents.values()) living.add(r.save());
@@ -351,6 +372,7 @@ public class NestBlockEntity extends BlockEntity {
         food = tag.getInt("Food");
         extraHerd = tag.getInt("ExtraHerd");
         nestLevel = tag.contains("Level") ? tag.getInt("Level") : 0; // no Level: saved before levels
+        earned = tag.getInt("Earned");
         herd.clear();
         herd.addAll(tag.getList("Herd", Tag.TAG_COMPOUND));
         auto = !tag.getBoolean("NoAuto");

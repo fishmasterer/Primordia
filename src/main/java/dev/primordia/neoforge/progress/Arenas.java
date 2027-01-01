@@ -41,6 +41,12 @@ public final class Arenas {
         return ringStone(kind(level, at));
     }
 
+    /** Whether the ring of any lair is made of this, beside its bones. */
+    static boolean ringStone(BlockState s) {
+        for (ApexDesigns.Lair kind : ApexDesigns.Lair.values()) if (s.is(ringStone(kind).getBlock())) return true;
+        return false;
+    }
+
     private static BlockState ringStone(ApexDesigns.Lair kind) {
         return switch (kind) {
             case JUNGLE, FOREST -> Blocks.MOSSY_COBBLESTONE.defaultBlockState();

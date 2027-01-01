@@ -617,7 +617,9 @@ public final class RigAnimator {
     }
 
     public CreatureRig.Motion motion(float pt) {
-        return new CreatureRig.Motion(cyclePhase(pt), (ticks + pt) / 20.0, lerp(pt, prevBend, bend), lerp(pt, prevMoving, moving),
+        // An apex whose fall is over neither breathes nor sways: it is as still as the remains it leaves, which are drawn at no time at all.
+        double time = greatDeath && dying >= DeathMotion.ticks(apex, true) ? 0 : (ticks + pt) / 20.0;
+        return new CreatureRig.Motion(cyclePhase(pt), time, lerp(pt, prevBend, bend), lerp(pt, prevMoving, moving),
                 lerp(pt, prevStride, stride), lerp(pt, prevAirborne, airborne), lerp(pt, prevSwim, swim),
                 lerp(pt, prevCrouch, crouch), lerp(pt, prevLand, land), lerp(pt, prevGlide, glide), life(pt),
                 lerp(pt, prevDescend, descend), lerp(pt, prevTouchdown, touchdown), soar.at(pt), lerp(pt, prevRise, rise), carriage.at(pt), flow.at(pt));

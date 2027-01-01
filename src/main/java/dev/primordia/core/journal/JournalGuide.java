@@ -131,7 +131,7 @@ public final class JournalGuide {
                     "In some pools a lit hole opens at the bottom once you are full grown. Follow it to a cave, and hold [key:sneak] on dry rock there. You get legs, Antennae and a Lure light, and see in the dark.",
                     "To change later, open your Nest and choose New Generation. You hatch as a Spawnling of your own species and keep your DNA and level. The way you leave this time decides where your species lives. Your pack waits in the Nest.")),
             new Page("nest", "The Nest", List.of(
-                    "Craft a Nest from 2 sticks and 2 seeds (break grass for seeds), and place it. Right-click it to hatch as your creature.",
+                    "Craft a Nest from 2 sticks and 2 seeds (break grass for seeds), and place it. Right-click it to hatch as your creature. To move it, break it and place it again: it keeps its level.",
                     "Your Nest is your home and respawn point. If you die, you come back here as your species.",
                     "Right-click with food to fill its store. Creatures that live here work for you: pick their jobs on the Work tab, or leave it on Auto. Each worker eats once a day.",
                     "Your deeds as a creature grow the Nest: see the goals on its first tab. With a day of food, a bed for each creature (straw on land, kelp in the sea, moss in a cave) and good enough Guards it is Thriving: work goes faster that day.",

@@ -40,7 +40,7 @@ public final class BossMoves {
     /** What it closes in with or throws from a distance, best first. */
     private static final List<Kind> FROM_AFAR = List.of(Kind.DUST_KICK, Kind.CHARGE, Kind.DROP, Kind.POUNCE, Kind.FURROW, Kind.BOULDER, Kind.GRASP, Kind.AVALANCHE,
             Kind.DUST_STEP, Kind.LANTERN, Kind.EMBERS, Kind.STILTS, Kind.PLOUGH, Kind.LAVA_TRAIL, Kind.BLAST, Kind.HEAVY_STOMP,
-            Kind.SAND_SWIM, Kind.UPHEAVAL, Kind.STING, Kind.ROOT_ROWS, Kind.LEAF_FALL, Kind.FLOP, Kind.TONGUE, Kind.BUBBLES, Kind.HUSK, Kind.CROWN_DIVE, Kind.RIPTIDE, Kind.TIDE_RING, Kind.TAIL_WAVE, Kind.PRIDE, Kind.GRASS_FIRE, Kind.ROLL_UP, Kind.BROADSIDE, Kind.SLATES, Kind.ANCHOR, Kind.LURE, Kind.SPORES, Kind.HOOD, Kind.FEATHERS, Kind.GALE, Kind.FORGE_LINE, Kind.SPIT, Kind.QUILL_FAN, Kind.ACID_LOB, Kind.RAIL, Kind.BEAM, Kind.STUN_BOLT, Kind.STUN_FAN, Kind.LUNGE);
+            Kind.SAND_SWIM, Kind.UPHEAVAL, Kind.STING, Kind.SAND_SCYTHE, Kind.ROOT_ROWS, Kind.LEAF_FALL, Kind.FLOP, Kind.TONGUE, Kind.BUBBLES, Kind.HUSK, Kind.CROWN_DIVE, Kind.RIPTIDE, Kind.TIDE_RING, Kind.TAIL_WAVE, Kind.PRIDE, Kind.GRASS_FIRE, Kind.ROLL_UP, Kind.BROADSIDE, Kind.SLATES, Kind.ANCHOR, Kind.LURE, Kind.SPORES, Kind.HOOD, Kind.FEATHERS, Kind.GALE, Kind.FORGE_LINE, Kind.SPIT, Kind.QUILL_FAN, Kind.ACID_LOB, Kind.RAIL, Kind.BEAM, Kind.STUN_BOLT, Kind.STUN_FAN, Kind.LUNGE);
 
     /** What carries it to someone, best first. */
     private static final List<Kind> CLOSERS = List.of(Kind.CHARGE, Kind.POUNCE, Kind.LUNGE);
@@ -111,6 +111,7 @@ public final class BossMoves {
             case SPORES -> ApexMoves.CAP_RANGE;
             case FORGE_LINE -> ApexMoves.CRACK_REACH;
             case SAND_SWIM -> ApexMoves.SWIM_MAX;
+            case SAND_SCYTHE -> ApexMoves.SCYTHE_REACH;
             case ROOT_ROWS -> ApexMoves.ROOT_REACH;
             case FLOP -> ApexMoves.FLOP_MAX;
             case RIPTIDE -> ApexMoves.RIP_REACH;
@@ -163,6 +164,7 @@ public final class BossMoves {
             case SAND_SWIM -> d >= ApexMoves.SWIM_MIN && d <= ApexMoves.SWIM_MAX;
             case UPHEAVAL -> d >= ApexMoves.HEAVE_MIN && d <= ANSWER_SHOT_MAX;
             case STING -> d <= ApexMoves.STING_REACH;
+            case SAND_SCYTHE -> d >= ApexMoves.SCYTHE_MIN && d <= ApexMoves.SCYTHE_REACH;
             case ROOT_ROWS -> d <= ApexMoves.ROOT_REACH;
             case LEAF_FALL -> d <= ApexMoves.LEAF_REACH;
             case TONGUE -> d <= ApexMoves.TONGUE_REACH;

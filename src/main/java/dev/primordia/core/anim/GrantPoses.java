@@ -2,6 +2,7 @@ package dev.primordia.core.anim;
 
 import dev.primordia.core.anim.ApexMotion.Beat;
 import dev.primordia.core.anim.ApexMotion.Clip;
+import dev.primordia.core.moment.Ease;
 import dev.primordia.core.moment.GrantBeats;
 
 import java.util.Map;
@@ -59,6 +60,15 @@ public final class GrantPoses {
 
     /** A foe on its way through the air, or lying there, so far over onto its side, degrees. */
     public static FightPose thrown(double over) { return over == 0 ? FightPose.NONE : THROWN.with(KEEL, over); }
+
+    /**
+     * The tick of its death at which one that was beaten lies there, all through the scene. It has to be the very end: on a tick of the fall
+     * that is held for longer than a tick, every frame moves the body on and the next tick throws it back, and it shakes.
+     */
+    public static int fallen(String body) { return DeathMotion.ticks(body, true); }
+
+    /** How far its colour and light have gone out of it by then, 0 to 1. */
+    public static double faded(double t) { return Ease.soft(0.6, GrantBeats.LANDS - 0.4, t); }
 
     /** @param t seconds since it began */
     public static FightPose apex(String body, double t) {

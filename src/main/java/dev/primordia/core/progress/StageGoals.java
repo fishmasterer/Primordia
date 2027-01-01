@@ -78,6 +78,8 @@ public final class StageGoals {
     public static final int LAIR_MAP_LEVEL = 3;
     /** Whether a player's first map leads to one of the four easy lands ({@code Crown.Step.HOME}), or to the nearest of any. */
     public static final boolean FIRST_MAP_HOME = true;
+    /** A lair map leads at least this far off, in blocks, so that there is a way to go: still on the map, which shows 256 each way. */
+    public static final int LAIR_MAP_LEAST = 224;
     /** With one apex dealt with, one fossil in this many holds a map to the apex of another land. Those are optional. */
     public static final int HUNT_MAP_EVERY = 3;
     /** What each further land's apex pays, once per player: less than the stage's own. */

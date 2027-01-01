@@ -9,6 +9,7 @@ import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.remains.RemainsEntity;
+import dev.primordia.neoforge.remains.RemainsTouch;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -63,16 +64,14 @@ public final class RemainsClient {
     }
 
     public static final class Renderer extends EntityRenderer<RemainsEntity> {
-        /** As the fall of this body left it. */
-        private static CreatureRig.Motion lying(RemainsEntity e, Genome g) {
-            var pose = dev.primordia.core.anim.DeathMotion.lying(e.apex() ? dev.primordia.core.look.ApexLook.of(g) : null, e.apex());
-            return new CreatureRig.Motion(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, dev.primordia.core.anim.Life.NONE.fighting(pose, null));
-        }
-
         public Renderer(EntityRendererProvider.Context ctx) {
             super(ctx);
             this.shadowRadius = 0.4f;
         }
+
+        /** As wide as the body: it lies over the middle of it. */
+        @Override
+        protected float getShadowRadius(RemainsEntity e) { return Math.max(shadowRadius, e.getBbWidth() / 2); }
 
         @Override
         public boolean shouldRender(RemainsEntity e, net.minecraft.client.renderer.culling.Frustum view, double x, double y, double z) {
@@ -87,10 +86,15 @@ public final class RemainsClient {
             long key = e.genomeKey();
             Genome grey = grey(key, g);
             CreatureRig rig = dev.primordia.neoforge.species.ClientGenomes.rig(key, g);
+            // It is drawn from where its feet were; the entity is in the middle of where it lies.
+            var feet = e.feet();
+            pose.pushPose();
+            pose.translate(feet.x, 0, feet.z);
             // Remains never move, so the mesh is built once per detail tier and kept on the entity.
-            CreatureRenderer.renderBody(e, grey, rig, null, e.meshCache(), true, lying(e, g), 0, 0, e.getYRot(), false, e.bodyScale(),
-                    e.getX(), e.getY(), e.getZ(), entityRenderDispatcher.camera.getPosition(), entityRenderDispatcher.shouldRenderHitBoxes(),
+            CreatureRenderer.renderBody(e, grey, rig, null, e.meshCache(), true, dev.primordia.core.remains.LyingBody.motion(g, e.apex()), 0, 0, e.getYRot(), false, e.bodyScale(),
+                    e.getX() + feet.x, e.getY(), e.getZ() + feet.z, entityRenderDispatcher.camera.getPosition(), entityRenderDispatcher.shouldRenderHitBoxes(),
                     pose, buffers, light, OverlayTexture.NO_OVERLAY);
+            pose.popPose();
         }
 
         @Override
@@ -106,7 +110,8 @@ public final class RemainsClient {
         public static void hud(RenderGuiEvent.Post e) {
             Minecraft mc = Minecraft.getInstance();
             if (mc.player == null || mc.options.hideGui || mc.screen != null) return;
-            if (!(mc.hitResult instanceof EntityHitResult hit) || !(hit.getEntity() instanceof RemainsEntity r)) return;
+            if (!(mc.hitResult instanceof EntityHitResult hit) || !(hit.getEntity() instanceof RemainsTouch touch)) return;
+            RemainsEntity r = touch.getParent();
             if (ClientForms.self().isEmpty()) return; // only a creature can take a part
             String line;
             if (r.takesLeft() <= 0) {

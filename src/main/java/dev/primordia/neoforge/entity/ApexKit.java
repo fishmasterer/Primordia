@@ -117,6 +117,7 @@ public final class ApexKit {
     /** Every server tick. */
     void tick() {
         if (!(boss.level() instanceof ServerLevel level)) return;
+        BodyBlock.tick(boss);
         CombatState combat = boss.combat();
         if (furrow >= 0) {
             if (combat.phase() == Phase.STRIKE && combat.kind() == Kind.FURROW) plough(level);
@@ -151,6 +152,11 @@ public final class ApexKit {
         undertow.hurt(source, amount);
         gloamjaw.hurt(source);
         mire.hurt(source, amount);
+    }
+
+    /** It bounds to new ground in its arena, or has landed: the Screeback goes as a ball. */
+    void carried(boolean on) {
+        if (boss.phase().signature() == dev.primordia.core.companion.BossPhases.Signature.LANDSLIDE) scree.carried(on);
     }
 
     /** It has died or left the world. */
@@ -188,6 +194,9 @@ public final class ApexKit {
 
     /** It has struck someone. */
     void struck() { dunesting.struck(); }
+
+    /** One of its blows has thrown someone. */
+    void threw(LivingEntity e, Kind k) { dunesting.threw(e, k); }
 
     /** Whether shots slide off it. */
     boolean shrouded() { return ribwalker.shrouded(); }

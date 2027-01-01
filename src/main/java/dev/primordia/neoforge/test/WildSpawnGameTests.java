@@ -116,7 +116,7 @@ public final class WildSpawnGameTests {
         var level = helper.getLevel();
         var parts = dev.primordia.neoforge.data.PartDataLoader.INSTANCE;
         java.util.Map<String, String> seen = new java.util.TreeMap<>();
-        long number = 1469598103934665603L;
+        long number = 1469598103934665603L, shapes = 1469598103934665603L;
         boolean was = dev.primordia.neoforge.progress.WildLooks.era() > 0;
         try {
             for (var biome : level.registryAccess().registryOrThrow(Registries.BIOME).holders().sorted(java.util.Comparator.comparing(h -> h.key().location().toString())).toList()) {
@@ -139,12 +139,19 @@ public final class WildSpawnGameTests {
                         helper.assertTrue(worn.containsAll(n.body().parts()), who + " wears its part: " + worn);
                         helper.assertTrue(worn.stream().noneMatch(p -> dev.primordia.core.progress.MobParts.isMobs(p, parts)), who + " has no mob's part: " + worn);
                         helper.assertTrue(dev.primordia.core.wild.WildDesigns.valid(g, parts) && dev.primordia.core.part.StatCalculator.profile(g, parts).canMove(), who + " is a whole animal that walks: " + worn);
-                        helper.assertTrue(n.body().parts().get(0).contains("wing_") || dev.primordia.core.wild.WildDesigns.faceSuits(g, parts), who + " is an animal its mouth belongs to: " + worn);
+                        helper.assertTrue(n.body().parts().isEmpty() || n.body().parts().get(0).contains("wing_") || dev.primordia.core.wild.WildDesigns.faceSuits(g, parts), who + " is an animal its mouth belongs to: " + worn);
                         String diet = dev.primordia.core.progress.Diet.of(g, parts).id();
                         helper.assertTrue(n.body().diet().isEmpty() || n.body().diet().contains(diet), who + " eats " + diet);
                         String kit = worn.stream().filter(p -> p.contains("kit_home_")).findFirst().orElse("none");
                         seen.merge(n.id(), kit.replaceAll(".*home_", ""), (a, b) -> a.contains(b) ? a : a + " " + b);
-                        for (char c : (who + g.id() + g.name() + worn + g.paint().base()).toCharArray()) number = (number ^ c) * 1099511628211L;
+                        if (n.since() >= 3) {
+                            // A newcomer of 0.50.0 is one of its body shapes, in a body that shape wears.
+                            var plan = dev.primordia.core.wild.BodyPlan.ALL.stream().filter(b -> b.name().equals(n.body().plans().get(0))).findFirst().orElseThrow();
+                            helper.assertTrue(dev.primordia.core.wild.BodyPlan.ALL.indexOf(plan) >= dev.primordia.core.wild.BodyPlan.FIRST && dev.primordia.core.wild.WildDesigns.kitsOf(plan).contains(kit), who + " is a " + plan.name() + ": " + worn);
+                            for (char c : (who + g.id() + g.name() + worn + g.paint().base()).toCharArray()) shapes = (shapes ^ c) * 1099511628211L;
+                        } else {
+                            for (char c : (who + g.id() + g.name() + worn + g.paint().base()).toCharArray()) number = (number ^ c) * 1099511628211L;
+                        }
                     }
                 }
                 var ids = new java.util.HashSet<java.util.UUID>();
@@ -155,10 +162,12 @@ public final class WildSpawnGameTests {
         } finally {
             dev.primordia.neoforge.progress.WildLooks.force(was);
         }
-        org.slf4j.LoggerFactory.getLogger("primordia").info("Newcomers, by body: {}, number {}", seen, Long.toHexString(number));
-        helper.assertTrue(seen.keySet().equals(java.util.Set.of("bill_dabblers", "sand_probers", "wide_gapers", "horn_bills", "stag_jaws", "bark_sippers", "great_wings", "flower_wings")), "Newcomers: " + seen);
+        org.slf4j.LoggerFactory.getLogger("primordia").info("Newcomers, by body: {}, number {}, shapes {}", seen, Long.toHexString(number), Long.toHexString(shapes));
+        helper.assertTrue(seen.keySet().equals(java.util.Set.of("bill_dabblers", "sand_probers", "wide_gapers", "horn_bills", "stag_jaws", "bark_sippers", "great_wings", "flower_wings",
+                "tail_raisers", "tall_standers", "hump_backs", "two_leg_tyrants")), "Newcomers: " + seen);
         // Worlds have them since 0.50.0. If this fails they would get others: mend what changed them, and do not write the number anew.
         helper.assertTrue(Long.toHexString(number).equals("141ff5b401024bb1"), "The newcomers are as they were: " + Long.toHexString(number));
+        helper.assertTrue(Long.toHexString(shapes).equals("b55b92719fb3bc7c"), "The newcomers of the new shapes are as they were: " + Long.toHexString(shapes));
         helper.succeed();
     }
 
@@ -915,6 +924,45 @@ public final class WildSpawnGameTests {
         var tail = c.position().subtract(at).multiply(1, 0, 1).scale(1.5);
         helper.assertTrue(net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(c.level(), p, from.add(tail), to.add(tail), near.expandTowards(tail), e -> e == c, 0) == null,
                 "As high over its tail there is nothing to hit");
+        helper.succeed();
+    }
+
+    /** A blow from among the plants lands on who is behind them: through grass on anybody, through a crop on who fights, and never through a wall. */
+    @GameTest(template = "floor", batch = "pack_tactics")
+    public static void aBlowGoesThroughPlants(GameTestHelper helper) {
+        var p = TestPlayers.mock(helper);
+        var level = helper.getLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(3, 2, 3));
+        CreatureEntity c = helper.spawn(dev.primordia.neoforge.Primordia.CREATURE.get(), new BlockPos(3, 2, 3));
+        c.setNoAi(true);
+        var to = c.getBoundingBox().getCenter();
+        BlockPos plant = at.offset(-1, 0, 0);
+        double y = plant.getY() + 0.4; // as low as a small body's eyes
+        var eye = new net.minecraft.world.phys.Vec3(plant.getX() - 0.8, y, to.z);
+        p.moveTo(eye.x, y - p.getEyeHeight(), eye.z);
+        java.util.function.Predicate<net.minecraft.world.entity.Entity> nobody = e -> false;
+        java.util.function.Function<java.util.function.Predicate<net.minecraft.world.entity.Entity>, net.minecraft.world.entity.Entity> struck = spared -> {
+            var way = new net.minecraft.world.phys.Vec3(1, 0, 0);
+            var first = level.clip(new net.minecraft.world.level.ClipContext(eye, eye.add(way.scale(4)), net.minecraft.world.level.ClipContext.Block.OUTLINE,
+                    net.minecraft.world.level.ClipContext.Fluid.NONE, p));
+            var hit = dev.primordia.neoforge.util.ThroughPlants.struck(p, eye, way, 4, first, spared);
+            return hit == null ? null : hit.getEntity();
+        };
+        int still = net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE;
+        var wheat = net.minecraft.world.level.block.Blocks.WHEAT.defaultBlockState().setValue(net.minecraft.world.level.block.CropBlock.AGE, 7);
+        level.setBlock(plant, net.minecraft.world.level.block.Blocks.SHORT_GRASS.defaultBlockState(), still);
+        helper.assertTrue(struck.apply(nobody) == c, "Through grass it is struck");
+        helper.assertTrue(struck.apply(e -> e == c) == null, "A friend isn't");
+        level.setBlock(plant, wheat, still);
+        helper.assertTrue(struck.apply(nobody) == null, "Who harvests doesn't strike a peaceful creature behind the wheat");
+        c.setAggressive(true);
+        helper.assertTrue(struck.apply(nobody) == c, "One that fights is struck through wheat");
+        level.setBlock(plant, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), still);
+        helper.assertTrue(struck.apply(nobody) == null, "Not through stone");
+        level.setBlock(plant, wheat, still);
+        level.setBlock(plant.west(), wheat, still); // the eyes are in wheat too
+        helper.assertTrue(struck.apply(nobody) == c, "And from inside it");
+        for (BlockPos b : new BlockPos[]{plant, plant.west()}) level.setBlock(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), still);
         helper.succeed();
     }
 

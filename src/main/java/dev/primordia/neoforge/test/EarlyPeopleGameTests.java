@@ -82,8 +82,9 @@ public final class EarlyPeopleGameTests {
         helper.succeed();
     }
 
+    /** At any height: what an earlier test left hanging over this spot is ground too, and a camp's folk are put down on it. */
     static List<CreatureEntity> folk(GameTestHelper helper, UUID tribe) {
-        return helper.getLevel().getEntitiesOfClass(CreatureEntity.class, new AABB(helper.absolutePos(new BlockPos(3, 1, 3))).inflate(32),
+        return helper.getLevel().getEntitiesOfClass(CreatureEntity.class, new AABB(helper.absolutePos(new BlockPos(3, 1, 3))).inflate(32, 400, 32),
                 c -> c.isAlive() && RivalCamps.rivalOf(c).filter(tribe::equals).isPresent());
     }
 

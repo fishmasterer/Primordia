@@ -14,6 +14,10 @@ such as horns or a wide mouth, and the map's name and tooltip say nothing of it.
 | `client/LairMapPainter` | Shows it in the hand (`LairMapMixin`) and in item frames, and picks the icon |
 | `tools/art/make_lair_maps.py` | Draws the art of each land, `textures/map/lair/<land>.png`, and the icons |
 
+- **Every map carried works.** The lair is built, and its apex comes, when somebody with the map comes near (`Goals.lairTick`, `LairMaps.carried`),
+  also if they were given a newer map since, or the map by a friend, or have dealt with that land.
+- **The lair is a walk away.** A map leads to the nearest such land at least 224 blocks off (`StageGoals.LAIR_MAP_LEAST`), on a side left
+  to chance, and to a nearer one only where there is none farther off.
 - **A new kind of ground** goes at the end of `LairMapArt.Ground`, `LairMaps.COLOURS` and `GROUND` in the script. A saved map
   holds its colours, so never move or reuse one. A new drawing goes at the end of `Sign` and `SIGNS`.
 - **Look at them** with `./gradlew lairMapPreview`, which writes all twelve to `build/lair-maps/preview.png` without the game.

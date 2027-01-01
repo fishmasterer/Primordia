@@ -78,8 +78,14 @@ public final class BossPhase {
 
     Signature signature() { return boss.genome().map(g -> SIGNATURES.get(g.id())).orElse(Signature.HEAVIEST); }
 
+    @javax.annotation.Nullable private BossPhases.Temper temperForTest;
+
+    /** Tests: it fights as a land this hard does, outside an arena. */
+    void temperForTest(BossPhases.Temper t) { temperForTest = t; }
+
     /** How it fights in its arena, by its land; as every apex does anywhere else. */
     BossPhases.Temper temper() {
+        if (temperForTest != null) return temperForTest;
         var step = boss.arena() == null ? null : boss.arena().step();
         return step == null ? BossPhases.Temper.USUAL : step.temper;
     }
@@ -104,6 +110,7 @@ public final class BossPhase {
         if (boss.arena() != null && boss.arena().trial() != null) return;
         phase = 1;
         due = called = false;
+        boss.ground().reset();
     }
 
     /** A captain whose body was put away is back in the phase it was in, and doesn't call twice. */
@@ -152,6 +159,7 @@ public final class BossPhase {
         }
         if (boss.arena() != null) boss.arena().roared(boss.position(), reach);
         boss.combat().strikeDone();
+        boss.ground().movedOn(phase);
     }
 
     /** Off its feet and this many blocks away from {@code point}, or towards it if that is negative; less for a body that is hard to move. */

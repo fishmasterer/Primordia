@@ -2,6 +2,8 @@ package dev.primordia.core;
 
 import dev.primordia.core.arena.ArenaLand;
 import dev.primordia.core.arena.ArenaPlan;
+import dev.primordia.core.arena.ArenaEdge;
+import dev.primordia.core.arena.GroundRules;
 import dev.primordia.core.arena.ArenaThing;
 import dev.primordia.core.arena.ArenaWorks;
 import dev.primordia.core.arena.ThingBody;
@@ -10,6 +12,11 @@ import dev.primordia.core.arena.Gathering;
 import dev.primordia.core.arena.LairGround;
 import dev.primordia.core.arena.LairStage;
 import dev.primordia.core.arena.LairMapArt;
+import dev.primordia.core.anim.DeathMotion;
+import dev.primordia.core.crown.ArenaRules;
+import dev.primordia.core.crown.VictoryTune;
+import dev.primordia.core.moment.GrantBeats;
+import dev.primordia.core.tribe.ApexMove;
 import dev.primordia.core.tribe.CampShots;
 
 import java.util.ArrayDeque;
@@ -31,8 +38,10 @@ public final class ArenaTests {
         stages();
         gathering();
         rules();
+        grounds();
         works();
         lairMaps();
+        victory();
         System.out.println("Arena tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -93,6 +102,28 @@ public final class ArenaTests {
         }
         for (ArenaPlan.Spot s : all) check(columns.contains(key(s.x(), 0, s.z())), of + "everyone can walk to everyone: " + s);
         check(columns.contains(key(a.x(), 0, a.z())), of + "the apex can be walked to");
+        // The grounds it takes later are places to fight in: inside, apart, open, and somewhere everyone can walk to.
+        check(p.grounds().size() <= 2, of + "a ground for its second phase and its third at most");
+        ArenaPlan.Spot was = a;
+        for (ArenaPlan.Spot g : p.grounds()) {
+            check(Math.hypot(g.x(), g.z()) <= ArenaPlan.RADIUS - 6, of + "its ground is well inside: " + g);
+            check(stands(p, g.x(), g.y(), g.z()) && columns.contains(key(g.x(), 0, g.z())), of + "its ground can be walked to: " + g);
+            check(Math.hypot(g.x() - was.x(), g.z() - was.z()) > GroundRules.HOLD, of + "its ground is new ground, not where it was: " + g);
+            int blocked = 0, level = 0;
+            for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
+                for (int y = 2; y < 8; y++) if (solid(p, g.x() + x, g.y() + y, g.z() + z)) blocked++;
+                if (Math.abs(p.ground(g.x() + x, g.z() + z) - g.y()) <= 1) level++;
+            }
+            check(blocked == 0 && level >= 20, of + "its ground is open and level: " + g + ", " + blocked + " in it, " + level + " of 25 level");
+            double rise = GroundRules.rise(p, was.x(), was.y(), was.z(), g.x(), g.y(), g.z());
+            boolean clear = rise < GroundRules.HIGHEST;
+            for (int i = 5; i < 28 && clear; i++) {
+                double t = i / 32.0;
+                clear = GroundRules.height(was.y(), g.y(), rise, t) > p.ground((int) Math.floor(was.x() + (g.x() - was.x()) * t), (int) Math.floor(was.z() + (g.z() - was.z()) * t));
+            }
+            check(clear, of + "it bounds there over the ground, not through it: " + g + ", rising " + rise);
+            was = g;
+        }
         int near = 0, reached = 0;
         for (int x = -30; x <= 30; x++) for (int z = -30; z <= 30; z++) if (x * x + z * z <= 900) {
             near++;
@@ -263,6 +294,56 @@ public final class ArenaTests {
     }
 
     /** Every kind has a rule, whatever hurts gives time to get away, and nothing takes more than a tenth of an apex. */
+    /** After a scene or without one, a whole tune fits before they go home, and the files are as long as they are said to be. */
+    private static void victory() {
+        int scene = (int) Math.round(GrantBeats.LENGTH * 20), late = 10;
+        for (ApexMove m : ApexMove.values()) {
+            int left = ArenaRules.WON - late - (m.helpful ? 30 : DeathMotion.ticks(m.body, true) + 2);
+            int after = ArenaRules.WON - scene - (m.helpful ? 30 : DeathMotion.ticks(m.body, true) + 2);
+            check(VictoryTune.ticks(VictoryTune.pick(left)) <= left, m + ": a tune fits without a scene");
+            check(VictoryTune.ticks(VictoryTune.pick(after)) <= after, m + ": a tune fits after its scene");
+        }
+        check(VictoryTune.pick(50) < 0, "With next to no time left nothing starts");
+        for (int i = 0; i < VictoryTune.lengths(); i++) try (var in = ArenaTests.class.getResourceAsStream("/assets/primordia/sounds/music/victory" + (i + 1) + ".ogg")) {
+            byte[] all = in.readAllBytes();
+            int page = all.length - 4;
+            while (all[page] != 'O' || all[page + 1] != 'g' || all[page + 2] != 'g' || all[page + 3] != 'S') page--;
+            long samples = java.nio.ByteBuffer.wrap(all).order(java.nio.ByteOrder.LITTLE_ENDIAN).getLong(page + 6); // the last page says how many there are
+            check(Math.abs(samples / 44100.0 * 20 - VictoryTune.ticks(i)) < 1, "Tune " + (i + 1) + " is as long as it is said to be: " + samples / 44100.0 * 20);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    private static void grounds() {
+        ArenaPlan slope = ArenaPlan.of(ArenaLand.SLOPE, 1), grove = ArenaPlan.of(ArenaLand.GROVE, 1);
+        check(slope.grounds().size() == 2, "the Screeback takes new ground twice");
+        check(GroundRules.ground(slope, 1) == null && GroundRules.ground(slope, 2) == slope.grounds().get(0)
+                && GroundRules.ground(slope, 3) == slope.grounds().get(1), "none to begin with, then one for each phase");
+        check(slope.grounds().get(0).x() > 36 && slope.grounds().get(1).y() > 10, "over the gorge first, then up on the terraces: " + slope.grounds());
+        check(GroundRules.ground(grove, 2) == null, "an arena that names none keeps its fight where it is");
+        check(GroundRules.near(20, 10) && !GroundRules.near(20, 20), "it minds whoever is near its ground");
+        check(GroundRules.ticks(3) == GroundRules.SHORTEST_TICKS && GroundRules.ticks(500) == GroundRules.LONGEST_TICKS, "a bound is neither a blink nor a wait");
+        check(GroundRules.height(2, 9, 6, 0) == 2 && GroundRules.height(2, 9, 6, 1) == 9 && GroundRules.height(2, 9, 6, 0.5) == 11.5, "a bound starts and ends on the ground");
+        check(GroundRules.MEND_TICKS > GroundRules.SHUT_TICKS && GroundRules.MEND * 60 < 0.3, "left alone it shuts first, and mends slowly");
+        check(GroundRules.ceiling(2) == dev.primordia.core.companion.BossPhases.APEX_SECOND && GroundRules.ceiling(3) == dev.primordia.core.companion.BossPhases.APEX_THIRD, "it mends no further than where its phase began");
+
+        // The edge shows before it is crossed, at the height of whoever comes, and a little way past it.
+        check(ArenaEdge.motes(0, 0, 20, 0).isEmpty() && !ArenaEdge.shows(0, 30), "no curtain in the middle");
+        for (double[] at : new double[][]{{40, 0, 0}, {0, -14, -45}, {-36, 22, 36}, {0, 3, 57}}) {
+            List<double[]> motes = ArenaEdge.motes(at[0], at[1], at[2], 1);
+            check(motes.size() > 40 && motes.size() < 200, "a curtain near the edge, of not too many motes: " + motes.size());
+            double nearest = 99;
+            for (double[] m : motes) {
+                check(Math.abs(Math.hypot(m[0], m[2]) - ArenaPlan.RADIUS) < 1e-6, "every mote is on the edge");
+                check(m[1] >= at[1] - ArenaEdge.BELOW && m[1] <= at[1] + ArenaEdge.ABOVE, "and at their height, under water too");
+                nearest = Math.min(nearest, Math.hypot(m[0] - at[0], m[2] - at[2]));
+            }
+            check(nearest < Math.abs(ArenaEdge.inside(at[0], at[2])) + 2, "it is straight ahead of them");
+        }
+        check(ArenaEdge.told(45, 0) && !ArenaEdge.told(40, 0) && !ArenaEdge.told(52, 0), "they are told what it is just before it");
+    }
+
     private static void rules() {
         for (ArenaThing.Kind k : ArenaThing.Kind.values()) {
             ThingRule r = ThingRule.of(k);

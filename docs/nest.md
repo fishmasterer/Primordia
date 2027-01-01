@@ -129,6 +129,11 @@ on meanwhile, the player stays where they are, and being hit closes the page.
   Most goals are the owner's own deeds as a creature, read from the journal (`NestUpgrades.deeds`): friends, species
   met, alphas in the Chronicle, and the tallies `fossils`, `migrations` and `born_friends`. At most one goal a level is
   the home's, counted in `NestYard`. What was done early counts. A camp has no goals.
+- Moving a Nest (`entity/MovedNest`): the Nest that drops carries the level it earned, its owner and whether it was their
+  home. Only that owner can place it. It stands at `NestLevels.standing`, never past their evolution level and, as an
+  outpost, a level below the home; what it earned is kept (`Earned`) and comes back free once it may, when its screen is
+  opened. A moved home is home again if the Nest that took over is lower. Its stores spill, migration room and the
+  counts in `NestYard` are lost, as before. A level 1 Nest drops a plain one.
 - `NestCare` counts a raid that got nothing, and an egg that hatched in the
   ground. `NestYard.raid` becomes `raidMorning` at dawn, for the Nest tab.
 - The Nest block has a `level` state, kept in step by its block entity, for its five looks in each layer

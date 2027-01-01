@@ -1,7 +1,6 @@
 package dev.primordia.neoforge.client.moment;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import dev.primordia.core.anim.DeathMotion;
 import dev.primordia.core.anim.FightPose;
 import dev.primordia.core.anim.GrantPoses;
 import dev.primordia.core.fx.FxPen;
@@ -202,8 +201,7 @@ public final class GrantMoment implements Moment {
             }
         } else {
             // It lies as it fell, and the last of its colour goes with its light.
-            int lands = DeathMotion.lands(move.body, true), all = DeathMotion.ticks(move.body, true);
-            apex.deathTime = lands + (int) Math.round((all - lands) * Ease.soft(0.6, GrantBeats.LANDS - 0.4, t));
+            apex.laid(GrantPoses.fallen(move.body), GrantPoses.faded(t));
             spirit.staged(GrantPoses.spirit(move.body, t));
             for (int i = 0; i < foes.size(); i++) foes.get(i).staged(GrantPoses.thrown(GrantFx.foe(move.body, i, t)[4]));
         }

@@ -22,7 +22,7 @@ public final class HomeBodies {
     public static final List<String> ALL;
     static {
         List<String> all = new ArrayList<>();
-        for (BodyPlan plan : BodyPlan.ALL) all.addAll(WildDesigns.kitsOf(plan));
+        for (BodyPlan plan : BodyPlan.ALL.subList(0, BodyPlan.FIRST)) all.addAll(WildDesigns.kitsOf(plan));
         ALL = List.copyOf(all);
     }
 

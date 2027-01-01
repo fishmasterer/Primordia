@@ -78,11 +78,33 @@ public final class BossPhases {
      * @param signsFrom  the phase it has its {@link Signature} from
      * @param rest       its rests, times the usual
      * @param holds      ticks it may hold a heavy swing back for, which catches whoever steps aside too early; 0 for never
+     * @param comesOn    how fast it comes on after whoever backs away while it winds up a close blow ({@link #comesOn(Kind)}), blocks a tick; 0 for
+     *                   one that stands where it is. A walk is {@link #WALK} and a sprint {@link #SPRINT}, and nobody sprints backwards
      */
-    public record Temper(int chain, int chainsFrom, int signsFrom, double rest, int holds) {
+    public record Temper(int chain, int chainsFrom, int signsFrom, double rest, int holds, double comesOn) {
         /** Every apex outside the arenas. */
-        public static final Temper USUAL = new Temper(2, 2, 3, 1, 0);
+        public static final Temper USUAL = new Temper(2, 2, 3, 1, 0, 0);
     }
+
+    // ---- coming on ------------------------------------------------------------------------------------------
+
+    /** How fast a player walks and sprints, blocks a tick. */
+    public static final double WALK = 0.216, SPRINT = 0.281;
+    /** It comes no nearer than this to the one it aims at, blocks between their bodies. */
+    public static final double COMES_NEAR = 0.5;
+
+    private static final java.util.Set<Kind> COMES_ON = java.util.EnumSet.of(Kind.SNAP, Kind.CRUNCH, Kind.BREAK_CRUNCH, Kind.SHOVE, Kind.GORE_SWEEP, Kind.DOUBLE_SWIPE,
+            Kind.CLEAVE, Kind.HAMMER, Kind.WHIRL, Kind.SNARE, Kind.RAKE);
+
+    /**
+     * Whether an apex whose {@link Temper} says so comes on while it winds this up: a close blow whose warning stays with its body.
+     * Until its aim locks it comes after the one it aims at, and from then on straight ahead, so a step aside still clears it
+     * and a step back no longer does.
+     */
+    public static boolean comesOn(Kind k) { return COMES_ON.contains(k); }
+
+    /** How far it comes on in one tick of such a wind-up, with {@code gap} blocks between it and the one it aims at. */
+    public static double comesOn(Temper t, Kind k, double gap) { return comesOn(k) ? Math.max(0, Math.min(t.comesOn, gap - COMES_NEAR)) : 0; }
 
     /** One in so many of the swings it can hold back is held. */
     public static final int HOLDS_ONE_IN = 3;

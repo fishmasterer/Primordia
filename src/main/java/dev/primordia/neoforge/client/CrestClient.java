@@ -46,7 +46,8 @@ public final class CrestClient {
         if (king == null || !king.crown() && (!king.worn() || king.kind().isEmpty())) return;
         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(skin));
         List<GearMesh.Piece> made = king.crown() ? CrownMesh.world(rig, pose, boxes, bodyBoxes) : CrownMesh.boxes(StageGoals.Style.parse(king.kind()), rig, pose, boxes, bodyBoxes);
-        for (GearMesh.Piece b : made) CreatureRenderer.drawBox(vc, last, b.box(), 0xFF000000 | b.rgb(), light, overlay);
+        double over = ArmourRenderer.shown(p, net.minecraft.world.entity.EquipmentSlot.HEAD) ? dev.primordia.core.look.Barding.CROWN_LIFT : 0; // it goes on top of a helmet
+        for (GearMesh.Piece b : made) CreatureRenderer.drawBox(vc, last, over == 0 ? b.box() : b.box().placed(1, b.box().ay().scale(over)), 0xFF000000 | b.rgb(), light, overlay);
     }
 
     /** The name over a king's head. The server names them in chat and in the player list itself. */
