@@ -22,6 +22,7 @@ public final class Wading {
     private Wading() {}
 
     private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath("primordia", "wading");
+    private static final ResourceLocation STEP = ResourceLocation.fromNamespaceAndPath("primordia", "wading_step");
     /** Who wades, and the tick of the server at which each stops. */
     private static final ServerScoped<Map<LivingEntity, Integer>> UNTIL = ServerScoped.of(IdentityHashMap::new); // memory-only: she says it again every half second
 
@@ -46,6 +47,9 @@ public final class Wading {
         if (boss.tickCount % 10 != 0 || !body.equals(boss.apexBody())) return;
         LivingEntity aim = boss.combat().aim();
         if (swims > 0) boss.setSwimPace(aim == null ? 0 : swims);
+        var step = boss.getAttribute(Attributes.STEP_HEIGHT);
+        // Its shallows are all banks a block high: it walks up them, and doesn't stop at each for a jump (1 Jan playtest: "never reached the player").
+        if (swims > 0 && step != null && step.getBaseValue() < 1 && !step.hasModifier(STEP)) step.addTransientModifier(new AttributeModifier(STEP, 1 - step.getBaseValue(), AttributeModifier.Operation.ADD_VALUE));
         if (aim == null) return;
         if (swims > 0) boss.setPathfindingMalus(PathType.WATER, 0);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, boss.getBoundingBox().inflate(ApexMoves.WADE_RANGE, 12, ApexMoves.WADE_RANGE), boss.partMoves()::isFoe)) keep(e);
