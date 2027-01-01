@@ -787,6 +787,20 @@ public final class Garrisons {
         Armies.put(p, t, new Roster(List.of(Squad.levies(UUID.randomUUID(), n, own.id(), new Claimant(Claimant.SETTLEMENT, t.id())).withTroop(first))), Captives.NONE, false);
     }
 
+    /** For the Test menu: a party beside the player with so many who climb and as many who ram. */
+    public static void forTestsSiege(ServerPlayer p, Town t, int n) {
+        Genome own = TribeSavedData.get(p.server).get(t.id()).map(x -> x.copy().body()).orElseThrow();
+        List<Squad> both = new ArrayList<>();
+        for (String part : List.of("primordia:arm_claw", "primordia:horns_ram")) {
+            List<dev.primordia.core.genome.PartPlacement> parts = new ArrayList<>(own.parts());
+            parts.add(new dev.primordia.core.genome.PartPlacement(part, 0.9, 60, dev.primordia.core.anim.Vec3.ZERO, 1, true));
+            Genome kind = own.withParts(parts).withId(UUID.randomUUID());
+            look(p.server, kind);
+            both.add(Squad.levies(UUID.randomUUID(), n, kind.id(), new Claimant(Claimant.SETTLEMENT, t.id())).withTroop(fit(kind, land(p.server, t)).first().orElseThrow()));
+        }
+        Armies.put(p, t, new Roster(both), Captives.NONE, false);
+    }
+
     /** For the Test menu: a party of sixteen beside the player with six captives from a city, and four more in the Jail. */
     public static void forTestsCaptives(ServerPlayer p, Town t, dev.primordia.core.civ.rival.RivalCity from) {
         forTestsFill(p.server, t);

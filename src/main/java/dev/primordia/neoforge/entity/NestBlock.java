@@ -302,7 +302,8 @@ public class NestBlock extends BaseEntityBlock implements net.minecraft.world.le
         if (!Forms.isEvolved(sp)) {
             // First use: choose to begin in the sea (the Tide Pool) or on land. Clients without the screen start on land.
             String blocked = dev.primordia.neoforge.tidepool.TidePool.seaBlocked(server, pos);
-            if (!dev.primordia.neoforge.network.Net.send(sp, new dev.primordia.neoforge.network.OpenHatchChoicePayload(pos, blocked.isEmpty(), blocked)))
+            if (!dev.primordia.neoforge.network.Net.send(sp, new dev.primordia.neoforge.network.OpenHatchChoicePayload(pos, blocked.isEmpty(), blocked,
+                    dev.primordia.neoforge.moment.Watching.habit(sp).map(dev.primordia.core.start.Habit::id).orElse(""))))
                 hatchOnLand(sp, pos);
             return InteractionResult.CONSUME;
         }
@@ -507,6 +508,7 @@ public class NestBlock extends BaseEntityBlock implements net.minecraft.world.le
     /** The second: what it says to them, and the Journal. */
     public static void hatchedOnLand(ServerPlayer sp) {
         Notify.event(sp, "pack", "entity.nest_block.hatched_as_creature_right");
+        dev.primordia.neoforge.moment.Watching.tell(sp);
         giveJournal(sp);
     }
 
@@ -517,8 +519,10 @@ public class NestBlock extends BaseEntityBlock implements net.minecraft.world.le
     }
 
     public static void hatch(ServerPlayer sp) {
-        var g = Presets.ALL.get("starter").apply(sp.getUUID());
-        Forms.set(sp, Optional.of(dev.primordia.core.genome.GenomeEdits.withName(g, sp.getName().getString())));
+        var g = dev.primordia.core.genome.GenomeEdits.withName(Presets.ALL.get("starter").apply(sp.getUUID()), sp.getName().getString());
+        var habit = Forms.isEvolved(sp) ? Optional.<dev.primordia.core.start.Habit>empty() : dev.primordia.neoforge.moment.Watching.habit(sp);
+        Forms.set(sp, Optional.of(habit.map(h -> dev.primordia.core.genome.GenomeEdits.withPaint(g, h.coat)).orElse(g)));
+        habit.ifPresent(h -> dev.primordia.neoforge.progress.Progression.unlockPart(sp, h.part, dev.primordia.core.journal.PartFind.HUMAN));
     }
 
     /** True if a Nest is within {@link #EDIT_RANGE} blocks of {@code pos}. */

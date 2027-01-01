@@ -1,6 +1,5 @@
 package dev.primordia.neoforge.civ.war;
 
-import dev.primordia.core.civ.vehicle.SiegeHooks;
 import dev.primordia.core.civ.war.AssaultLanes;
 import dev.primordia.core.civ.war.AssaultLanes.Lane;
 import dev.primordia.core.civ.war.SiegeRules;
@@ -13,26 +12,23 @@ import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The ways into a besieged city in this second of its assault, for both sides ({@link AssaultLanes}): its gates, a breach, ladders and siege towers. */
+/** The ways into a besieged city in this second of its assault, for both sides ({@link AssaultLanes}): its gates, a breach, the places where its wall is climbed, and siege towers. */
 final class Ways {
     /** How far outside the wall troops wait: out of range of the guards on it. */
     private static final int WAITS = 20;
-    /** How far from a gate's middle a ram on its way to it may be. */
-    private static final double NEAR_GATE = 24;
-
     /** How near a way in somebody has to point to mean it. */
     private static final double POINTS = 4;
 
-    enum Kind { GATE, BREACH, LADDER, TOWER }
+    enum Kind { GATE, BREACH, CLIMB, TOWER }
 
     /**
      * One way in: the side it is on, the ground just outside it, where troops wait for it, and where a defender holds it on the inside.
-     * All the ladders on one side of the city are one way in.
+     * All the places where troops climb on one side of the city are one way in.
      */
-    record Way(Lane lane, Kind kind, SiegeRules.Gate side, Vec3 spot, Vec3 waits, Vec3 hold, List<SiegeLadders.Ladder> ladders) {}
+    record Way(Lane lane, Kind kind, SiegeRules.Gate side, Vec3 spot, Vec3 waits, Vec3 hold, List<Climbs.Climb> climbs) {}
 
     final List<Way> all = new ArrayList<>();
-    /** Whether a ram or a tower has come up to the wall, whether one is still on its way, and whether a ladder stands or a gate is open. */
+    /** Whether those who ram or a tower have come up to the wall, whether some are still on their way, and whether a gate is open or there are climbers enough to go in by themselves. */
     boolean arrived, coming, opened;
     /** Every tower that has docked, one beside an open gate too: that is no way of its own any more, but whoever is at its foot still goes over it. */
     final List<Way> docked = new ArrayList<>();
@@ -40,17 +36,13 @@ final class Ways {
     static Ways of(ServerLevel level, Sieges.Siege s, Sieges.Geo g, Sieges.Night n, long now) {
         Ways w = new Ways();
         if (!g.walled()) return w;
-        List<VehicleEntity> rams = new ArrayList<>(), towers = new ArrayList<>();
-        for (VehicleEntity v : level.getEntities(Vehicles.VEHICLE.get(), g.area().inflate(SiegeRules.BANNER_RANGE), v -> s.town.equals(v.town()) && !v.knockedOut() && (v.stats().ram() || v.stats().siegeTower())
-                && (s.party.contains(v.getUUID()) || v.getFirstPassenger() != null && Sieges.inParty(level, v)))) {
-            if (v.stats().ram()) rams.add(v);
-            if (v.stats().siegeTower()) towers.add(v);
-        }
+        List<VehicleEntity> towers = level.getEntities(Vehicles.VEHICLE.get(), g.area().inflate(SiegeRules.BANNER_RANGE), v -> s.town.equals(v.town()) && !v.knockedOut() && v.stats().siegeTower()
+                && (s.party.contains(v.getUUID()) || v.getFirstPassenger() != null && Sieges.inParty(level, v))).stream().map(VehicleEntity.class::cast).toList();
+        SiegeRules.Gate rams = n.stormers.rams(level, s, g);
         for (SiegeRules.Gate gate : g.gates()) {
             int i = gate.ordinal();
-            boolean at = now < n.ramUntil[i], open = s.open[i];
-            // One that nobody drives is no reason to wait.
-            boolean comes = !open && !at && rams.stream().anyMatch(v -> v.getFirstPassenger() != null && nearest(g, v.position()) == gate && Sieges.flat(v.position(), g.face(gate, 0)) <= NEAR_GATE * 3);
+            boolean open = s.open[i], at = now < n.ramUntil[i] || !open && n.stormers.ramming(g.face(gate, 2));
+            boolean comes = !open && !at && gate == rams;
             w.arrived |= at;
             w.coming |= comes;
             w.opened |= open;
@@ -59,11 +51,11 @@ final class Ways {
         for (Breaches.Breach b : s.gaps())
             w.all.add(new Way(new Lane(b == s.breach ? "breach" : "breach/2", AssaultLanes.OPEN, true, false, true), Kind.BREACH, b.gate(), b.face(2), b.face(WAITS), b.face(-2), List.of()));
         for (SiegeRules.Gate side : SiegeRules.Gate.values()) {
-            List<SiegeLadders.Ladder> up = s.ladders.stream().filter(l -> side(l.facing) == side).toList();
+            List<Climbs.Climb> up = s.climbs.stream().filter(l -> l.whose == Climbs.Whose.TROOPS && side(l.facing) == side).toList();
             if (up.isEmpty()) continue;
             Vec3 foot = Vec3.atBottomCenterOf(up.getFirst().foot), out = Vec3.atLowerCornerOf(up.getFirst().facing.getNormal());
-            w.opened = true;
-            w.all.add(new Way(new Lane("ladder/" + side.name(), AssaultLanes.LADDER * up.size(), true, false, false), Kind.LADDER, side, foot, foot.add(out.scale(WAITS)), up.getFirst().inside(), up));
+            w.opened |= n.stormers.climbersEnough();
+            w.all.add(new Way(new Lane("climb/" + side.name(), AssaultLanes.CLIMB * up.size(), true, false, false), Kind.CLIMB, side, foot, foot.add(out.scale(WAITS)), up.getFirst().inside(), up));
         }
         for (VehicleEntity v : towers) {
             SiegeRules.Gate docks = g.line().towerDocks(v.getX() - g.x() - 0.5, v.getZ() - g.z() - 0.5).orElse(null), side = docks != null ? docks : nearest(g, v.position());
@@ -79,7 +71,7 @@ final class Ways {
         return w;
     }
 
-    /** How far behind a ladder's foot the ground inside the wall is. */
+    /** How far behind the foot of a climb the ground inside the wall is. */
     static final int INSIDE = 5;
 
     private static SiegeRules.Gate side(Direction facing) {
@@ -91,7 +83,7 @@ final class Ways {
         return g.gates().stream().min(java.util.Comparator.comparingDouble(x -> Sieges.flat(at, g.face(x, 2)))).orElseThrow();
     }
 
-    /** The way in that somebody points at: a ladder's foot, a gate, the breach or a tower; or null. */
+    /** The way in that somebody points at: the foot of a climb, a gate, the breach or a tower; or null. */
     String pointed(Sieges.Siege s, Sieges.Geo g, double x, double z) {
         Vec3 at = new Vec3(x, 0, z);
         String best = null;
@@ -101,7 +93,7 @@ final class Ways {
                 case GATE -> Sieges.flat(at, g.face(w.side, 0));
                 case BREACH -> Sieges.flat(at, w.spot.lerp(w.hold, 0.5));
                 case TOWER -> Sieges.flat(at, w.spot);
-                case LADDER -> w.ladders.stream().mapToDouble(l -> Sieges.flat(at, Vec3.atBottomCenterOf(l.foot))).min().orElse(POINTS);
+                case CLIMB -> w.climbs.stream().mapToDouble(l -> Sieges.flat(at, Vec3.atBottomCenterOf(l.foot))).min().orElse(POINTS);
             };
             if (d < least) {
                 least = d;

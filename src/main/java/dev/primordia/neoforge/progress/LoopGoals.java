@@ -71,7 +71,8 @@ public final class LoopGoals {
 
     /** The stage's own goal, pinned above the chores: the Tribe's town, Civilization's rival cities and Voyage's Kiln. */
     public static java.util.Optional<CreatureGoals.Goal> stage(ServerPlayer p) {
-        if (!dev.primordia.neoforge.form.Forms.isEvolved(p) || inCreatureStage(p)) return java.util.Optional.empty();
+        if (!dev.primordia.neoforge.form.Forms.isEvolved(p)) return java.util.Optional.of(dev.primordia.neoforge.moment.Watching.day(p));
+        if (inCreatureStage(p)) return java.util.Optional.empty();
         if (dev.primordia.core.stage.Stage.CIVILIZATION.equals(dev.primordia.neoforge.stage.Stages.current(p))) {
             // Civilization's own line: every rival city won, then the last banner. It goes once the stage is done.
             if (dev.primordia.neoforge.stage.Stages.readyToEnter(p)) return java.util.Optional.empty();

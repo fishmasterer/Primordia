@@ -19,6 +19,8 @@ public final class Opening {
 
     /** The light comes on; the player leaves the ground; the door shuts on them; the server swaps their body; the stone drops; it hits the water; it cracks; the end. */
     public static final double LIGHT = 14.7, LIFT = 15.7, TAKEN = 25.35, SWAP = 42, DROP = 52.95, SPLASH = 60, CRACK = 64, FREE = 66.4, END = 70;
+    /** When the ship is over the Nest with its lights still out. */
+    static final double WAITS = 11;
     /** The three shudders, each harder: when, and how hard. */
     static final double[][] SHUDDERS = {{31.6, 0.38}, {34.9, 0.66}, {38.4, 1.15}};
     private static final double SHUDDER_LASTS = 2.6;
@@ -29,10 +31,13 @@ public final class Opening {
     /** All of it; twelve seconds of it; and for a Nest under a roof, only what happens in your own eyes. */
     public static final Cut FULL = Cut.of(0, END), SHORT = Cut.of(14.6, 17, 38.2, 40.2, 52.6, 54.4, 58.4, 64.2), ENCLOSED = Cut.of(0, 3.4, 23.6, TAKEN, SWAP, 51.9, SPLASH, END);
 
-    /** @param open whether there is open sky over the Nest */
-    public static Cut cut(Length length, boolean open) {
+    /** For a Nest the ship hangs over already ({@link Watch}): all of it but the ship's coming. */
+    public static final Cut HANGING = Cut.of(WAITS, END);
+
+    /** @param open whether there is open sky over the Nest; {@code there} whether the ship hangs over it already */
+    public static Cut cut(Length length, boolean open, boolean there) {
         if (!open) return ENCLOSED;
-        return length == Length.SHORT ? SHORT : FULL;
+        return length == Length.SHORT ? SHORT : there ? HANGING : FULL;
     }
 
     // ---- the ship -----------------------------------------------------------------------------------------------

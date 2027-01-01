@@ -3,6 +3,8 @@ package dev.primordia.neoforge.test;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.Presets;
+import dev.primordia.core.death.Fate;
+import dev.primordia.neoforge.death.Deaths;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.progress.GoalScent;
 import dev.primordia.neoforge.remains.BoneFetch;
@@ -73,6 +75,25 @@ public final class OldBonesGameTests {
     }
 
     private static void dig(BonesEntity b, ServerPlayer p) { b.interactAt(p, Vec3.ZERO, InteractionHand.MAIN_HAND); }
+
+    /** What the last scene tells is what happened (docs/death-scene.md), and a new life starts from nothing. */
+    @GameTest(template = "floor", batch = "old_bones")
+    public static void theLastSceneTellsTheLife(GameTestHelper helper) {
+        ServerPlayer p = carrier(helper, new Vec3(2.5, 2, 2.5));
+        var far = net.minecraft.stats.Stats.CUSTOM.get(net.minecraft.stats.Stats.WALK_ONE_CM);
+        int before = Deaths.ended(p, "fall", null).walked();
+        p.awardStat(far, 12_300);
+        Deaths.Life life = Deaths.ended(p, "fall", null);
+        helper.assertTrue(life.fate() == Fate.FALL && life.killer() == -1 && life.walked() == before + 123, "How they fell, and how far they came: " + life);
+        helper.assertTrue(life.things() == Deaths.Things.BONES && life.count() == 1 + 33 + 33 + 1 + 7, "What the bones keep: " + life);
+        var foe = net.minecraft.world.entity.EntityType.ZOMBIE.create(helper.getLevel());
+        helper.assertTrue(Deaths.ended(p, "mob", foe).fate() == Fate.SLAIN && Deaths.ended(p, "player", p).killer() == -1, "Whoever did it, and never oneself");
+        kill(p);
+        ServerPlayer n = again(p);
+        life = Deaths.ended(n, "fall", null);
+        helper.assertTrue(life.walked() == 0 && life.things() == Deaths.Things.NONE, "The next life starts from nothing: " + life);
+        helper.succeed();
+    }
 
     @GameTest(template = "floor", batch = "old_bones", timeoutTicks = 200)
     public static void bonesKeepEverythingForTheirOwnerAlone(GameTestHelper helper) {

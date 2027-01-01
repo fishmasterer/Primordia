@@ -412,11 +412,13 @@ public final class Primordia {
         dev.primordia.neoforge.form.Forms.register();
         dev.primordia.neoforge.form.OffHand.register();
         dev.primordia.neoforge.remains.OldBones.register(modBus);
+        dev.primordia.neoforge.death.Deaths.register(modBus);
         dev.primordia.neoforge.dwell.PlayerElements.register();
         dev.primordia.neoforge.entity.Handling.register();
         dev.primordia.neoforge.stage.Stages.register();
         dev.primordia.neoforge.tidepool.TidePool.register();
         dev.primordia.neoforge.moment.Openings.register();
+        dev.primordia.neoforge.moment.Watching.register();
         dev.primordia.neoforge.form.ActiveAbilities.register();
         dev.primordia.neoforge.skill.Skills.register();
         dev.primordia.neoforge.weapon.Weapons.register();
@@ -997,6 +999,8 @@ public final class Primordia {
                 dev.primordia.neoforge.network.PushShellPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.SleepPayload.TYPE, dev.primordia.neoforge.network.SleepPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.SleepClient.told(msg)));
+        r.playToClient(dev.primordia.neoforge.network.WatchPayload.TYPE, dev.primordia.neoforge.network.WatchPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.WatchClient.told(msg)));
         r.playToClient(dev.primordia.neoforge.network.OpeningPayload.TYPE, dev.primordia.neoforge.network.OpeningPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.OpeningClient.told(msg)));
         r.playToClient(dev.primordia.neoforge.network.OpenHatchChoicePayload.TYPE, dev.primordia.neoforge.network.OpenHatchChoicePayload.STREAM_CODEC,

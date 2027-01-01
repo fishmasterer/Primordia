@@ -197,6 +197,7 @@ public final class CivTests {
         VillageTests.run();
         TownNameTests.run();
         TownGroundTests.run();
+        SiegeBodyTests.run();
         WarTests.run();
         MachineTests.run();
         CarryTests.run();
@@ -3356,25 +3357,6 @@ public final class CivTests {
 
     /** How a lord besieges a city nobody plays. */
     static void lordSieges() {
-        System.out.println("LadderLean");
-        for (int rise = 3; rise <= 16; rise++) {
-            int lean = dev.primordia.core.civ.war.LadderLean.lean(rise);
-            double against = dev.primordia.core.civ.war.LadderLean.against(rise, lean);
-            var rungs = dev.primordia.core.civ.war.LadderLean.rungs(rise, lean);
-            boolean on = rungs.size() == rise && rungs.getFirst().in() == 0 && rungs.getLast().in() == lean;
-            for (int i = 1; i < rungs.size(); i++) on &= rungs.get(i).in() - rungs.get(i - 1).in() >= 0 && rungs.get(i).in() - rungs.get(i - 1).in() <= 1;
-            check("a ladder " + rise + " high goes up in steps from its foot to the wall", on);
-            double[] top = dev.primordia.core.civ.war.LadderLean.on(rise, rise, lean, against), foot = dev.primordia.core.civ.war.LadderLean.on(0, rise, lean, against);
-            check("and whoever climbs it gets to its edge: " + top[0], Math.abs(top[1] - rise) < 0.3 && Math.abs(top[0] + lean + 0.5) < 0.5 && Math.abs(foot[0]) < 0.5);
-            double pitch = against, speed = 0;
-            int ticks = 0;
-            while (pitch < dev.primordia.core.civ.war.LadderLean.FLAT && ticks++ < 200) {
-                double[] now = dev.primordia.core.civ.war.LadderLean.fall(pitch, speed);
-                pitch = now[0];
-                speed = now[1];
-            }
-            check("pushed off it falls over in 1 to 4 seconds: " + ticks, ticks >= 20 && ticks <= 80);
-        }
         System.out.println("GuardLines");
         List<int[]> lines = dev.primordia.core.civ.war.GuardLines.places(20, 2, 2, (x, in) -> Math.abs(x) <= 3);
         check("they stand in lines across the way in, the middle first", lines.size() == 20 && lines.get(0)[0] == 0 && lines.get(0)[1] == 0 && lines.subList(0, 3).stream().allMatch(x -> x[1] == 0) && lines.get(3)[1] == 2);
@@ -3400,7 +3382,7 @@ public final class CivTests {
         check("an assault takes many small rounds", us == 0 && n >= 10 && most <= 40);
         check("nothing falls below nobody", LordSiegeRules.round(1, 1, 1, 1, 0.8, rounds).attackers() <= 1);
         check("they give up once they have lost too much of their lead", LordSiegeRules.givesUp(LordSiegeRules.ratio(100, 1, 50, 1), 10, 1, 50, 1) && !LordSiegeRules.givesUp(LordSiegeRules.ratio(100, 1, 50, 1), 100, 1, 50, 1));
-        for (dev.primordia.core.civ.war.CampWork work : List.of(dev.primordia.core.civ.war.CampWork.RAM, dev.primordia.core.civ.war.CampWork.TOWER, dev.primordia.core.civ.war.CampWork.CATAPULT, dev.primordia.core.civ.war.CampWork.LADDERS)) {
+        for (dev.primordia.core.civ.war.CampWork work : dev.primordia.core.civ.war.CampWork.offered()) {
             List<dev.primordia.core.civ.war.CampModels.Part> parts = dev.primordia.core.civ.war.CampModels.of(work);
             check(work + " has a shape that stands on the ground", parts.size() >= 8 && parts.stream().allMatch(x -> x.length() > 0 && x.height() > 0 && x.width() > 0)
                     && Math.abs(parts.stream().mapToDouble(x -> x.up() - x.height() / 2).min().orElse(9)) < 0.3);
@@ -3409,8 +3391,20 @@ public final class CivTests {
         check("and kept up at one and a half", LordSiegeRules.worth(15, 10, 3, 1, true, true, 1, 1) > 0 && LordSiegeRules.worth(14.9, 10, 3, 1, true, true, 1, 1) == 0);
         check("it is worth less than defending a city", LordSiegeRules.worth(99, 10, 3, 1, false, false, 1, 1) < 3.5 * 2);
         check("a hungry lord hardly thinks of it", near(LordSiegeRules.worth(30, 10, 3, 1, false, false, 1, 0), LordSiegeRules.worth(30, 10, 3, 1, false, false, 1, 1) / 10));
-        double all = LordSiegeRules.advantage(2, false, 1, 1, 1);
-        check("engines take off what walls give: " + all, near(LordSiegeRules.advantage(2, false, 0, 0, 0), 6) && near(all, 6 / 1.65) && near(LordSiegeRules.advantage(2, true, 0, 0, 0), 5.25));
+        var nobody = dev.primordia.core.civ.war.SiegeBodies.NONE;
+        var four = nobody.with(false, true, 4);
+        var eight = nobody.with(true, false, 8);
+        double all = LordSiegeRules.advantage(2, false, four, 1, 1);
+        check("a squad that rams does what a ram did, and two at the most count", four.squads() == 1 && four.parties() == 0 && nobody.with(false, true, 99).squads() == 2 && nobody.with(false, true, 3).squads() == 0);
+        check("those who climb help too, and less: ", eight.parties() == 1 && LordSiegeRules.advantage(2, false, eight, 0, 0) < LordSiegeRules.advantage(2, false, nobody, 0, 0) && LordSiegeRules.advantage(2, false, eight, 0, 0) > LordSiegeRules.advantage(2, false, four, 0, 0));
+        check("one who does both counts once", nobody.with(true, true, 5).with(false, false, 3).neither() == 3 && nobody.with(true, true, 5).all() == 5);
+        check("four who ram take a palisade gate in 16 seconds and a stone one in 28: " + four.breaks(false) + ", " + four.breaks(true), four.breaks(false) == 16 && four.breaks(true) == 28 && nobody.with(false, true, 40).breaks(true) == 28 && nobody.with(false, true, 1).breaks(false) == 0);
+        check("two who ram or four who climb are ready, others not", nobody.with(false, true, 2).ready() && nobody.with(true, false, 4).ready() && !nobody.with(false, true, 1).with(true, false, 3).with(false, false, 90).ready());
+        for (double roll : new double[]{0, 0.3, 0.6, 0.99}) for (boolean rams : new boolean[]{true, false}) {
+            var plan = LordSiegeRules.plan(roll, rams);
+            check("a lord builds what camps make, and one thing more with nobody who rams: " + plan, CampWork.offered().containsAll(plan) && plan.size() == (rams ? 2 : 3));
+        }
+        check("engines take off what walls give: " + all, near(LordSiegeRules.advantage(2, false, nobody, 0, 0), 6) && near(all, 6 / 1.65) && near(LordSiegeRules.advantage(2, true, nobody, 0, 0), 5.25));
         double soon = LordSiegeRules.odds(30, 10, all, 0.5, true, true), late = LordSiegeRules.odds(30, 10, all, 1.2, true, true), end = LordSiegeRules.odds(30, 10, all, 3, true, true);
         check("they grow bolder with the days: " + soon + ", " + late + ", " + end, soon < late && late < end && near(end, 3) && LordSiegeRules.odds(30, 10, all, 0.5, false, true) < soon);
         check("nobody storms with worse odds or without an engine", LordSiegeRules.storms(1, 3, 0, true) == 0 && LordSiegeRules.storms(5, 0, 0, true) == 0);
@@ -3420,11 +3414,11 @@ public final class CivTests {
         for (int k = 0; k < 3; k++) for (int i = 0; i < 400; i++) if (LordSiegeRules.assault(many[k], 1, 20, 1, all, new java.util.Random(i * 31L + k)).taken()) won[k]++;
         check("equals hardly ever take a city, and four times as many nearly always: " + java.util.Arrays.toString(won), won[0] < 40 && won[1] > won[0] && won[2] > 320);
         var none = LordSiegeRules.assault(10, 1, 0, 1, all, new java.util.Random(1));
-        var bare = LordSiegeRules.forecast(60, 1, 20, 1, LordSiegeRules.advantage(2, false, 0, 0, 0));
-        var built = LordSiegeRules.forecast(60, 1, 20, 1, LordSiegeRules.advantage(2, true, 1, 1, 2));
+        var bare = LordSiegeRules.forecast(60, 1, 20, 1, LordSiegeRules.advantage(2, false, nobody, 0, 0));
+        var built = LordSiegeRules.forecast(60, 1, 20, 1, LordSiegeRules.advantage(2, true, four, 1, 2));
         var plain = LordSiegeRules.forecast(60, 1, 20, 1, LordSiegeRules.OPEN);
         check("walls make it dear to send troops in, and engines cheaper: " + bare + ", " + built + ", " + plain, bare.wins() < built.wins() && bare.fall() > built.fall() && built.fall() > plain.fall() && plain.outlook() == 4);
-        check("the same sides look the same", bare.equals(LordSiegeRules.forecast(60, 1, 20, 1, LordSiegeRules.advantage(2, false, 0, 0, 0))) && LordSiegeRules.forecast(20, 1, 20, 1, all).outlook() <= 1);
+        check("the same sides look the same", bare.equals(LordSiegeRules.forecast(60, 1, 20, 1, LordSiegeRules.advantage(2, false, nobody, 0, 0))) && LordSiegeRules.forecast(20, 1, 20, 1, all).outlook() <= 1);
         check("nobody falls for an empty one", none.taken() && none.attackers() == 0 && none.defenders() == 0);
         check("their own kind is spared", LordSiegeRules.spoils(true, -2, 0.99) == HeldRules.Spoils.MERCY);
         check("others: a fifth, three fifths, a fifth", LordSiegeRules.spoils(false, 0, 0.19) == HeldRules.Spoils.MERCY && LordSiegeRules.spoils(false, 0, 0.5) == HeldRules.Spoils.PILLAGE && LordSiegeRules.spoils(false, 0, 0.81) == HeldRules.Spoils.DEVASTATE);
@@ -3437,18 +3431,18 @@ public final class CivTests {
     /** How both sides of an assault use the ways into a city. */
     static void assaultLanes() {
         System.out.println("AssaultLanes");
-        AssaultLanes.Lane shut = new AssaultLanes.Lane("shut", 0, false, false, false), ram = new AssaultLanes.Lane("ram", AssaultLanes.RAM, false, true, false), ladder = new AssaultLanes.Lane("ladder/NORTH", AssaultLanes.LADDER, true, false, false),
+        AssaultLanes.Lane shut = new AssaultLanes.Lane("shut", 0, false, false, false), ram = new AssaultLanes.Lane("ram", AssaultLanes.RAM, false, true, false), climb = new AssaultLanes.Lane("climb/NORTH", AssaultLanes.CLIMB, true, false, false),
                 breach = new AssaultLanes.Lane("breach", AssaultLanes.OPEN, true, false, true);
-        check("a large party takes every way in it can use", AssaultLanes.taken(List.of(shut, ram, ladder), 26).equals(List.of(ram, ladder)));
+        check("a large party takes every way in it can use", AssaultLanes.taken(List.of(shut, ram, climb), 26).equals(List.of(ram, climb)));
         check("a small one takes the best", AssaultLanes.taken(List.of(shut, ram), 25).equals(List.of(ram)));
-        check("and climbs rather than wait at a shut gate for the ram", AssaultLanes.taken(List.of(shut, ram, ladder), 25).equals(List.of(ladder)));
-        check("nobody climbs where the wall is broken", AssaultLanes.taken(List.of(shut, ram, ladder, breach), 26).equals(List.of(breach, ram)));
-        AssaultLanes.Lane gate = new AssaultLanes.Lane("gate", AssaultLanes.OPEN, true, false, false), more = new AssaultLanes.Lane("ladder/EAST", 3 * AssaultLanes.LADDER, true, false, false);
-        check("but goes by the gate once that is open", AssaultLanes.taken(List.of(ladder, gate), 25).equals(List.of(gate)));
-        check("they do beside an open gate, and take three ways at the most", AssaultLanes.taken(List.of(gate, ladder), 26).equals(List.of(gate, ladder)) && AssaultLanes.taken(List.of(gate, ladder, ram, more), 26).equals(List.of(gate, ram, more)));
-        check("not even by many ladders where it is broken", AssaultLanes.taken(List.of(more, breach), 26).equals(List.of(breach)));
+        check("and climbs rather than wait at a shut gate for those who ram", AssaultLanes.taken(List.of(shut, ram, climb), 25).equals(List.of(climb)));
+        check("nobody climbs where the wall is broken", AssaultLanes.taken(List.of(shut, ram, climb, breach), 26).equals(List.of(breach, ram)));
+        AssaultLanes.Lane gate = new AssaultLanes.Lane("gate", AssaultLanes.OPEN, true, false, false), more = new AssaultLanes.Lane("climb/EAST", 3 * AssaultLanes.CLIMB, true, false, false);
+        check("but goes by the gate once that is open", AssaultLanes.taken(List.of(climb, gate), 25).equals(List.of(gate)));
+        check("they do beside an open gate, and take three ways at the most", AssaultLanes.taken(List.of(gate, climb), 26).equals(List.of(gate, climb)) && AssaultLanes.taken(List.of(gate, climb, ram, more), 26).equals(List.of(gate, ram, more)));
+        check("not even by many climbers where it is broken", AssaultLanes.taken(List.of(more, breach), 26).equals(List.of(breach)));
         AssaultLanes.Lane second = new AssaultLanes.Lane("breach/2", AssaultLanes.OPEN, true, false, true);
-        check("with two gaps they go in by nothing else", AssaultLanes.taken(List.of(shut, ram, ladder, gate, breach, second), 26).equals(List.of(breach, second)));
+        check("with two gaps they go in by nothing else", AssaultLanes.taken(List.of(shut, ram, climb, gate, breach, second), 26).equals(List.of(breach, second)));
         check("none is none", AssaultLanes.taken(List.of(shut), 26).isEmpty());
         check("they wait while something is on its way", !AssaultLanes.goIn(false, false, true));
         check("and go when it is there, when a way is open, or when nothing comes", AssaultLanes.goIn(true, false, true) && AssaultLanes.goIn(false, true, true) && AssaultLanes.goIn(false, false, false));
@@ -3460,7 +3454,7 @@ public final class CivTests {
         check("a way in is lost to four with four more behind and fewer than four there", AssaultLanes.stand(true, true, 8, 4, 3, false) == AssaultLanes.Stand.LOST && AssaultLanes.stand(true, true, 8, 4, 4, false) == AssaultLanes.Stand.FULL && AssaultLanes.stand(true, true, 7, 4, 3, false) == AssaultLanes.Stand.FULL);
         check("quiet, empty and in force", AssaultLanes.stand(true, true, 7, 0, 0, false) == AssaultLanes.Stand.TOKEN && AssaultLanes.stand(false, false, 9, 0, 0, false) == AssaultLanes.Stand.UNUSED && AssaultLanes.stand(false, true, 8, 0, 0, false) == AssaultLanes.Stand.FULL);
         check("and stays lost until four stand there again", AssaultLanes.stand(true, true, 0, 0, 3, true) == AssaultLanes.Stand.LOST && AssaultLanes.stand(true, true, 0, 0, 4, true) == AssaultLanes.Stand.TOKEN);
-        List<AssaultLanes.Lane> three = List.of(ram, ladder, breach);
+        List<AssaultLanes.Lane> three = List.of(ram, climb, breach);
         int[] share = AssaultLanes.share(20, three, List.of(AssaultLanes.Stand.FULL, AssaultLanes.Stand.TOKEN, AssaultLanes.Stand.FULL));
         check("four for the quiet one and the rest by worth: " + java.util.Arrays.toString(share), java.util.Arrays.equals(share, new int[]{5, 4, 11}));
         int[] few = AssaultLanes.share(8, three, List.of(AssaultLanes.Stand.FULL, AssaultLanes.Stand.TOKEN, AssaultLanes.Stand.FULL));
@@ -3533,8 +3527,12 @@ public final class CivTests {
     static void assaultRules() {
         check("the town's own signal opens a siege on a city nobody holds, and only that", AssaultRules.applies(false, false)
                 && !AssaultRules.applies(true, false) && !AssaultRules.applies(false, true) && !AssaultRules.applies(true, true));
-        check("with an engine or ladders ready there is no wait; on foot the camp stands 2 minutes first", AssaultRules.wait(1, 0) == 0
+        check("with an engine ready there is no wait; on foot the camp stands 2 minutes first", AssaultRules.wait(1, 0) == 0
                 && AssaultRules.wait(0, 0) == 2400 && AssaultRules.wait(0, 1400) == 1000 && AssaultRules.wait(0, 5000) == 0);
+        check("with enough who climb or ram it is 1 minute", AssaultRules.wait(0, true, 0) == 1200 && AssaultRules.wait(0, true, 1200) == 0 && AssaultRules.wait(1, true, 0) == 0);
+        check("a charge takes 16, more at a better level, half as much again of a heavy body with horns", near(AssaultRules.charge(1, false), 16) && AssaultRules.charge(2, false) > 16 && AssaultRules.charge(3, false) > AssaultRules.charge(2, false) && near(AssaultRules.charge(1, true), 24) && AssaultRules.charge(0, true) == 0);
+        check("one climbs 2 blocks a second, a heavy one slower", near(AssaultRules.climbs(1, false), 2) && near(AssaultRules.climbs(3, false), 3) && near(AssaultRules.climbs(1, true), 1.2) && AssaultRules.climbs(0, false) == 0);
+        check("at one place, one more for every 8, and four at the most", AssaultRules.climbs(0) == 0 && AssaultRules.climbs(1) == 1 && AssaultRules.climbs(8) == 2 && AssaultRules.climbs(100) == 4);
         check("a hit sets a build back a quarter of its time, never past the whole of it", AssaultRules.struck(1000, 200, 3600) == 1900 && AssaultRules.struck(3700, 200, 3600) == 3800);
         check("a build grows from nothing to done", AssaultRules.built(3600, 0, 3600) == 0 && AssaultRules.built(3600, 1800, 3600) == 0.5 && AssaultRules.built(3600, 9000, 3600) == 1);
 
@@ -3552,16 +3550,16 @@ public final class CivTests {
         check("an old gate meter is the same share of its health", AssaultRules.gateLeft(0.25, false) == 150 && AssaultRules.gateLeft(0.25, true) == 300);
 
         int r = dev.primordia.core.civ.CityGrid.WALL;
-        check("a ladder stands against the plain wall on any side", AssaultRules.ladderAt(12, -r - 2, r, true).isEmpty() && AssaultRules.ladderAt(r + 2, -28, r, false).isEmpty()
-                && AssaultRules.ladderAt(-r - 2, 30, r, true).isEmpty());
-        check("not inside it, on it or out in the field", AssaultRules.ladderAt(12, -r + 1, r, true).orElse(null) == AssaultRules.NoLadder.NOT_THE_WALL
-                && AssaultRules.ladderAt(12, -r, r, true).orElse(null) == AssaultRules.NoLadder.NOT_THE_WALL && AssaultRules.ladderAt(12, -r - 9, r, true).orElse(null) == AssaultRules.NoLadder.NOT_THE_WALL);
-        check("not at a gate, nor a corner, nor a stone wall's towers", AssaultRules.ladderAt(3, r + 2, r, false).orElse(null) == AssaultRules.NoLadder.GATE
-                && AssaultRules.ladderAt(r - 1, r + 2, r, false).orElse(null) == AssaultRules.NoLadder.TOWER && AssaultRules.ladderAt(-20, r + 2, r, true).orElse(null) == AssaultRules.NoLadder.TOWER
-                && AssaultRules.ladderAt(-20, r + 2, r, false).isEmpty());
+        check("the plain wall can be climbed on any side", AssaultRules.climbAt(12, -r - 2, r, true).isEmpty() && AssaultRules.climbAt(r + 2, -28, r, false).isEmpty()
+                && AssaultRules.climbAt(-r - 2, 30, r, true).isEmpty());
+        check("not inside it, on it or out in the field", AssaultRules.climbAt(12, -r + 1, r, true).orElse(null) == AssaultRules.NoClimb.NOT_THE_WALL
+                && AssaultRules.climbAt(12, -r, r, true).orElse(null) == AssaultRules.NoClimb.NOT_THE_WALL && AssaultRules.climbAt(12, -r - 9, r, true).orElse(null) == AssaultRules.NoClimb.NOT_THE_WALL);
+        check("not at a gate, nor a corner, nor a stone wall's towers", AssaultRules.climbAt(3, r + 2, r, false).orElse(null) == AssaultRules.NoClimb.GATE
+                && AssaultRules.climbAt(r - 1, r + 2, r, false).orElse(null) == AssaultRules.NoClimb.TOWER && AssaultRules.climbAt(-20, r + 2, r, true).orElse(null) == AssaultRules.NoClimb.TOWER
+                && AssaultRules.climbAt(-20, r + 2, r, false).isEmpty());
         int push = 0;
-        for (int i = 0; i < 7; i++) push = AssaultRules.push(push, true, false, 20);
-        check("a guard pushes a ladder off in 8 seconds", !AssaultRules.pushedOff(push) && AssaultRules.pushedOff(AssaultRules.push(push, true, false, 20)));
+        for (int i = 0; i < 5; i++) push = AssaultRules.push(push, true, false, 20);
+        check("a guard throws a climber down in 6 seconds", !AssaultRules.pushedOff(push) && AssaultRules.pushedOff(AssaultRules.push(push, true, false, 20)));
         check("somebody at the top stops it, and so does the guard's going", AssaultRules.push(push, true, true, 20) == 0 && AssaultRules.push(push, false, false, 20) == 0);
 
         // A raid at dawn: strength decides, and an easy one brings twice the loot.
@@ -3596,7 +3594,7 @@ public final class CivTests {
         for (SiegeRules.Gate by : SiegeRules.Gate.values()) for (int side : new int[]{-1, 1}) for (boolean stone : new boolean[]{false, true}) for (int k = -AssaultRules.BREACH_HALF; k <= AssaultRules.BREACH_HALF; k++) {
             int[] o = AssaultRules.breach(by, 38, side);
             int x = o[0] + (by.dx == 0 ? k : by.dx), z = o[1] + (by.dz == 0 ? k : by.dz);
-            check("a breach is in a plain stretch of the wall", AssaultRules.ladderAt(x, z, 38, stone).isEmpty());
+            check("a breach is in a plain stretch of the wall", AssaultRules.climbAt(x, z, 38, stone).isEmpty());
         }
         for (int out = -1; out < 10; out++) check("anybody can walk over a breach's rubble", Math.abs(AssaultRules.rubble(out, 0) - AssaultRules.rubble(out + 1, 0)) <= 1);
         check("four times the troops build twice as fast, and one alone at half the pace", AssaultRules.pace(40) == 1 && AssaultRules.pace(160) == 2 && AssaultRules.pace(1) == 0.5 && AssaultRules.pace(0) == 0.5);
@@ -3944,9 +3942,10 @@ public final class CivTests {
     }
 
     static void campWork() {
-        check("ladders are 10 materials and a minute", CampWork.LADDERS.materials() == 10 && CampWork.LADDERS.ticks() == 1200 && CampWork.LADDERS.items().isEmpty()
+        check("ladders, from before creatures climbed, were 10 materials and a minute", CampWork.LADDERS.materials() == 10 && CampWork.LADDERS.ticks() == 1200 && CampWork.LADDERS.items().isEmpty()
                 && CampWork.LADDERS.design(dev.primordia.core.civ.vehicle.VehicleLooks.DEFAULT).isEmpty());
-        check("a ram takes 3 minutes, a tower and a catapult 4, as 12 to 16 in Bannerlord", CampWork.RAM.ticks() == 3600 && CampWork.TOWER.ticks() == 4800 && CampWork.CATAPULT.ticks() == 4800);
+        check("a tower and a catapult take 4 minutes", CampWork.TOWER.ticks() == 4800 && CampWork.CATAPULT.ticks() == 4800);
+        check("a camp makes no ladders and no rams", CampWork.offered().stream().noneMatch(CampWork::old) && CampWork.LADDERS.old() && CampWork.RAM.old());
         for (CampWork w : CampWork.values()) {
             check(w.id + " is found by its id", CampWork.of(w.id).orElse(null) == w);
             w.design(dev.primordia.core.civ.vehicle.VehicleLooks.DEFAULT).ifPresent(d -> {

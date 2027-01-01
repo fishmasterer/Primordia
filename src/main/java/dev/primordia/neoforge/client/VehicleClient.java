@@ -16,11 +16,11 @@ public final class VehicleClient {
 
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
+        dev.primordia.neoforge.civ.war.Limbs.seen = p -> ClientForms.get(p).map(f -> f.genome);
         e.registerEntityRenderer(Vehicles.VEHICLE.get(), VehicleRenderer::new);
         e.registerEntityRenderer(Vehicles.WRECK.get(), WreckRenderer::new);
         e.registerEntityRenderer(dev.primordia.neoforge.civ.war.CityEngines.ENGINE.get(), SiegeEngineRenderer::new);
         e.registerEntityRenderer(dev.primordia.neoforge.civ.war.Harbours.CHAIN.get(), HarbourChainRenderer::new);
-        e.registerEntityRenderer(dev.primordia.neoforge.civ.war.CityEngines.LADDER.get(), SiegeLadderRenderer::new);
     }
 
     /** The pilot of a vehicle of the air: the jump key climbs, the sprint key sinks. */

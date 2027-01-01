@@ -874,6 +874,18 @@ public final class SaveGameTests {
         helper.succeed();
     }
 
+    /** lord_sieges v1 -> v2: a camp goes on without its rams, and with a catapult if it had nothing else. */
+    @GameTest(template = "floor", batch = "save")
+    public static void oldLordsCampsGoOnWithoutRams(GameTestHelper helper) {
+        CompoundTag up = Versioned.upgrade(tag("{DataVersion:1,Camps:[{Plan:[\"ram\",\"tower\",\"ram\"],Built:3,Work:40},{Plan:[\"ram\"],Built:1,Work:40},{Plan:[\"tower\"],Built:1,Work:40}]}"), SaveFormats.LORD_SIEGES);
+        var camps = up.getList("Camps", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        for (int i = 0; i < 3; i++) {
+            CompoundTag want = tag(java.util.List.of("{Plan:[\"tower\"],Built:2,Work:0}", "{Plan:[\"catapult\"],Built:1,Work:0}", "{Plan:[\"tower\"],Built:1,Work:40}").get(i));
+            helper.assertTrue(camps.getCompound(i).equals(want), "Without its rams: " + camps.getCompound(i));
+        }
+        helper.succeed();
+    }
+
     /** sieges v2 -> v3: one from before has whole walls and full food, and what can't be read of a new one costs only that. */
     @GameTest(template = "floor", batch = "save")
     public static void aSiegeFromBeforeHungerIsWhole(GameTestHelper helper) {

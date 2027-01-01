@@ -8,6 +8,7 @@ players have to learn.
 | Channel | Code | What it is for |
 | --- | --- | --- |
 | Guide pages | `core/journal/JournalGuide` (pages and chapters), text mirrored in `en_us.json` | The how-to: short paragraphs, at most 6 a page, at most 240 characters each. Keys as `[key:name]` tokens, money as `[money]`. |
+| Before hatching | `neoforge/moment/Watching` | The pinned goal of the day, what is left of it, and one next step; the ship over the shore shows where to go. |
 | How-to scenes | `core/journal/JournalScenes` | 3 or 4 steps per page, played on a strip in the journal. Every page needs one. |
 | Goal line and next steps | `core/civ/CivGuide` (town), `core/voyage/VoyageGuide` (space), `neoforge/progress/LoopGoals` | The gold pinned line is the stage's point; the tracker under it is the next one to three steps. |
 | The first city | `core/civ/CivLesson`, `neoforge/civ/CivLessons` | Four introductions done once by hand, one at a time: one tracker line for the next thing to do, and a light over the place. |

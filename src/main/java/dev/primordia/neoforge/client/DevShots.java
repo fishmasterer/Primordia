@@ -174,6 +174,8 @@ public final class DevShots {
     static final boolean NEW = "new".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=valley}: a new world's first moments, as whoever made it sees them ({@link NewShots}). */
     static final boolean VALLEY = "valley".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=firstday}: a new player's day as a human, from the ledge to the ship's light ({@link FirstDayShots}). */
+    static final boolean FIRST_DAY = "firstday".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=below}: finds, giants and bosses of the sea and the caves, in an ordinary world ({@link BelowShots}). */
     static final boolean BELOW = "below".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=space}: a town's first steps in space, from the pad to its first sale ({@link FirstSpaceShots}); also a part of the release ones. */
@@ -266,7 +268,7 @@ public final class DevShots {
             mc.createWorldOpenFlows().createFreshLevel("primordia-shots",
                     new LevelSettings("primordia-shots", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT),
                     new WorldOptions(20261215L, false, false),
-                    ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(ATLAS || SCREENS || GLIDE || ROOMS || FLY || RELEASE || TRY || AIR || VALLEY || TRIBE || BELOW || GATE || SPACE ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions(),
+                    ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(ATLAS || SCREENS || GLIDE || ROOMS || FLY || RELEASE || TRY || AIR || VALLEY || FIRST_DAY || TRIBE || BELOW || GATE || SPACE ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions(),
                     null);
             return;
         }
@@ -357,6 +359,10 @@ public final class DevShots {
             BelowShots.tick(mc, tick);
             return;
         }
+        if (FIRST_DAY) {
+            FirstDayShots.tick(mc, tick);
+            return;
+        }
         if (VALLEY) {
             NewShots.valley(mc, tick);
             return;
@@ -419,6 +425,10 @@ public final class DevShots {
         }
         if (PARTY || SIEGE) {
             if (SIEGE ? SiegeShots.run(mc, tick) : PartyShots.run(mc, tick)) mc.stop();
+            return;
+        }
+        if (TourShots.ON) {
+            if (TourShots.run(mc, tick)) mc.stop();
             return;
         }
         if (HUD) {
@@ -732,7 +742,7 @@ public final class DevShots {
             }
             case 740 -> shot(mc, "after-12-camp-totem");
             case 745 -> mc.setScreen(new HatchChoiceScreen(new dev.primordia.neoforge.network.OpenHatchChoicePayload(
-                    net.minecraft.core.BlockPos.ZERO, false, "hatch.sea.water_at|188|north-west")));
+                    net.minecraft.core.BlockPos.ZERO, false, "hatch.sea.water_at|188|north-west", "swimmer")));
             case 765 -> shot(mc, "after-13-hatch-choice");
             case 770 -> mc.setScreen(new dev.primordia.neoforge.client.editor.EditorScreen(mc.player, wearing("mammoth_tusks", "mammoth_pelt", "mammoth_pillars")));
             case 800 -> shot(mc, "after-14-mammoth-parts");

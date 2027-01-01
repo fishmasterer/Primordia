@@ -10,6 +10,7 @@
   "defence": 1
  },
  "abilities": [
+  "primordia:ram",
   "primordia:intimidate"
  ],
  "diet": "omnivore",

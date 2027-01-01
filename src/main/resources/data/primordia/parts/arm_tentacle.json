@@ -1,5 +1,8 @@
 {
   "model": "primordia:parts/arm_tentacle",
+  "abilities": [
+    "primordia:climb"
+  ],
   "slot": "arm",
   "blunt": true,
   "socket": "side",
