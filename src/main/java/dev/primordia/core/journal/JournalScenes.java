@@ -147,6 +147,11 @@ public final class JournalScenes {
                     step("A lunge bites what it hits.", "With a bite part.", you(Spot.LEFT), wild(Spot.RIGHT), key("ability1", Spot.ABOVE_LEFT), glyph("ability_lunge", Spot.ABOVE_MID)),
                     step("A roar.", "Intimidate scares enemies away.", you(Spot.LEFT), wild(Spot.RIGHT), key("ability2", Spot.ABOVE_LEFT), glyph("ability_roar", Spot.ABOVE_MID)),
                     step("See all your moves.", "Hold [key:stance] for the Moves page.", you(Spot.MID), key("stance", Spot.ABOVE_MID)))),
+            new Scene("body_work", List.of(
+                    step("Hold no tool.", "Your parts do the work.", you(Spot.MID)),
+                    step("Dig with claws, gnaw with jaws.", "Earth and wood, each by its own part.", you(Spot.LEFT), item("minecraft:dirt", Spot.MID), item("minecraft:oak_log", Spot.RIGHT)),
+                    step("Break stone with horns or a club.", "You get what a stone pickaxe would.", you(Spot.LEFT), item("minecraft:cobblestone", Spot.MID), item("minecraft:raw_iron", Spot.ABOVE_MID)),
+                    step("Craft a pickaxe for the rest.", "Gold and diamonds are too hard for a body.", you(Spot.LEFT), item("minecraft:iron_pickaxe", Spot.ABOVE_LEFT), item("minecraft:diamond", Spot.RIGHT)))),
             new Scene("social", List.of(
                     step("Walk up to a wild creature.", "Not too fast: running scares it.", you(Spot.LEFT), wild(Spot.RIGHT)),
                     step("Press [key:stance] for social stance.", "Your ability keys become displays.", you(Spot.MID), wild(Spot.RIGHT), key("stance", Spot.ABOVE_MID), glyph("stance_social", Spot.ABOVE_LEFT)),
@@ -942,7 +947,12 @@ public final class JournalScenes {
             new Scene("journal", List.of(
                     step("Press [key:journal] to open this Journal.", "Or use it from your hand.", you(Spot.MID), item("primordia:journal", Spot.ABOVE_MID)),
                     step("You: what to do next.", "The compass points to your goal.", you(Spot.MID), glyph("nest_home", Spot.ABOVE_MID)),
-                    step("Species: everyone you met.", "Find a herd leads you to one.", wild(Spot.MID), glyph("rapport", Spot.ABOVE_MID)))));
+                    step("Species: everyone you met.", "Find a herd leads you to one.", wild(Spot.MID), glyph("rapport", Spot.ABOVE_MID)))),
+            new Scene("monsters", List.of(
+                    step("A small body slips by.", "Monsters notice it later.", you(Spot.LEFT), item("minecraft:zombie_head", Spot.RIGHT)),
+                    step("One holds back from a big body.", "It waits until two more come.", you(Spot.LEFT), bar(1, Spot.ABOVE_LEFT), item("minecraft:zombie_head", Spot.RIGHT)),
+                    step("Each kind has a fear.", "Creepers keep off a body with Pounce.", you(Spot.LEFT), item("minecraft:creeper_head", Spot.RIGHT)),
+                    step("Flare at a living one.", "It backs off for 5 seconds.", you(Spot.LEFT), glyph("display_flare", Spot.ABOVE_LEFT), item("minecraft:spider_eye", Spot.RIGHT)))));
 
     public static Optional<Scene> forPage(String pageId) {
         for (Scene s : SCENES) if (s.page().equals(pageId)) return Optional.of(s);

@@ -4,8 +4,10 @@ import dev.primordia.core.anim.Clip;
 import dev.primordia.core.anim.HandMoves;
 import dev.primordia.core.look.CreatureLook;
 import dev.primordia.core.look.Grasp;
+import dev.primordia.core.work.BodyWork;
 import dev.primordia.neoforge.client.look.CreatureLooks;
 import dev.primordia.neoforge.data.PartDataLoader;
+import dev.primordia.neoforge.form.BareWork;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
@@ -66,7 +68,7 @@ final class UsesHands {
             if (held.getItem() instanceof PickaxeItem) return HandMoves.pick(arms, p.getXRot());
             if (held.getItem() instanceof AxeItem) return HandMoves.axe(arms);
             if (held.getItem() instanceof ShovelItem || held.getItem() instanceof HoeItem) return HandMoves.shovel(arms);
-            return null; // claws and fists, as they do
+            return bare(p, f);
         }
         if (begins && !held.isEmpty()) {
             boolean with = p.swingingArm != InteractionHand.OFF_HAND;
@@ -89,6 +91,23 @@ final class UsesHands {
             case CROSSBOW -> HandMoves.wind(arms, CrossbowItem.getChargeDuration(p.getUseItem(), p));
             case SPYGLASS, TOOT_HORN -> HandMoves.raise(mouth);
             default -> null;
+        };
+    }
+
+    /** A body that does a tool's work without one moves as with that tool, with its arms or its head. Anything else is claws and fists, as they do. */
+    @Nullable
+    private static Clip bare(Player p, ClientForms.Form f) {
+        if (!(p.pick(p.blockInteractionRange() + 0.5, 1, false) instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return null;
+        var kind = BareWork.at(p, p.level().getBlockState(hit.getBlockPos())).orElse(null);
+        if (kind == null) return null;
+        var with = BodyWork.with(f.genome, PartDataLoader.INSTANCE, kind);
+        if (with == BodyWork.With.OTHER) return null;
+        boolean arms = with == BodyWork.With.ARMS;
+        return switch (kind) {
+            case STONE -> HandMoves.pick(arms, p.getXRot());
+            case WOOD -> HandMoves.axe(arms);
+            case EARTH -> HandMoves.shovel(arms);
+            case PLANTS -> null; // a blade's own cut
         };
     }
 

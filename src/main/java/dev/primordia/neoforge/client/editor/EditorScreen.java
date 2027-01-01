@@ -2322,6 +2322,7 @@ public class EditorScreen extends Screen implements Slides {
     private Playing playing(Genome g, Dressing on) {
         CreatureProfile p = StatCalculator.profile(g, PartDataLoader.INSTANCE);
         var bare = ownBody() ? dev.primordia.core.editor.BodyReading.player(p.stats(), dev.primordia.core.anim.BodyFit.of(g, PartDataLoader.INSTANCE), growth())
+                .withWork(swimEditor() ? java.util.Map.of() : dev.primordia.core.work.BodyWork.of(g, PartDataLoader.INSTANCE))
                 : dev.primordia.core.editor.BodyReading.companion(p.stats());
         // Its plain blows are those of what is on its arms or in its mouth.
         var blow = weapons(g, on).stream().filter(w -> w.family().way == Way.BLOW).findFirst();
@@ -2390,7 +2391,8 @@ public class EditorScreen extends Screen implements Slides {
             }
             if (over(mouseX, mouseY, x, ry - 2, w, rh))
                 pendingTip = lookedAt != null ? r.text() : r.text() + (i < stats.length ? "\n" + Tidepool.tr("stat." + STAT_NAMES[stats[i]]) + statSources(stats[i], STAT_FORMAT[stats[i]])
-                        + (i == 0 ? "\n" + Tidepool.tr("stat.armour") + statSources(3, STAT_FORMAT[3]) : "")
+                        + (i == 0 ? "\n" + Tidepool.tr("stat.armour") + statSources(3, STAT_FORMAT[3]) + night(is) : "")
+                        : i > stats.length ? "\n" + Tidepool.tr("editor.plays.work.tip")
                         : "\n" + work(is.of()) + (feelsElements() && !wide ? "\n" + home(is) : ""));
         }
         if (homes) {
@@ -2627,6 +2629,13 @@ public class EditorScreen extends Screen implements Slides {
         return new dev.primordia.core.dwell.Elements.Body(dev.primordia.neoforge.form.Forms.get(minecraft.player).born(), p.profile().abilities());
     }
 
+    /** How the night sees the body being made ({@code docs/monsters.md}), on a line of its own, or nothing where it doesn't look. */
+    private String night(Playing p) {
+        if (!ownBody() || dev.primordia.neoforge.stage.Stages.isSpawnling(minecraft.player) || !dev.primordia.neoforge.vanilla.MonsterReads.on()) return "";
+        return "\n" + Tidepool.tr("editor.night.seen." + dev.primordia.core.wild.MonsterSight.seen(dev.primordia.core.anim.BodyFit.of(p.of(), PartDataLoader.INSTANCE).height(), p.profile().abilities()))
+                + " " + Tidepool.tr("editor.night.prey." + dev.primordia.core.wild.MonsterSight.prey(dev.primordia.core.editor.BodyReading.playerHealth(p.profile().stats(), growth())));
+    }
+
     /** "At home in: Land, Sea". */
     private String home(Playing p) {
         return Tidepool.tr("editor.home", elements(p).reach().stream().map(d -> Tidepool.tr("dwelling." + d.id())).collect(java.util.stream.Collectors.joining(", ")));
@@ -2708,7 +2717,7 @@ public class EditorScreen extends Screen implements Slides {
             String adds = adds(part.stats());
             if (!adds.isEmpty()) lines.add(adds);
             else if (lines.isEmpty() && changes.isEmpty()) lines.add(Tidepool.tr(part.stats().speed() != 0 || part.stats().jump() != 0 ? "editor.plays.small"
-                    : part.moves().isEmpty() && part.diet() == dev.primordia.core.progress.Diet.NONE && part.abilities().isEmpty() ? "editor.plays.looks" : "editor.plays.same"));
+                    : part.moves().isEmpty() && part.diet() == dev.primordia.core.progress.Diet.NONE && part.abilities().isEmpty() && part.work().isEmpty() ? "editor.plays.looks" : "editor.plays.same"));
             dev.primordia.core.companion.SenseRules.of(part).ifPresent(s -> lines.add(Tidepool.tr(s.key())));
             lines.add(Tidepool.tr("editor.plays.adds_complexity", part.complexity()));
         }

@@ -3,7 +3,10 @@ package dev.primordia.neoforge.debug;
 import dev.primordia.core.journal.JournalExtras;
 import dev.primordia.core.progress.StageBadges;
 import dev.primordia.neoforge.data.Journals;
+import dev.primordia.core.genome.GenomeEdits;
+import dev.primordia.core.genome.PartPlacement;
 import dev.primordia.core.home.HomeFinds;
+import dev.primordia.core.part.PartSlot;
 import dev.primordia.core.progress.DnaRewards;
 import dev.primordia.core.stage.Stage;
 import dev.primordia.core.tribe.RivalTribe;
@@ -36,6 +39,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.levelgen.Heightmap;
 
@@ -79,6 +83,7 @@ final class EarlyTests {
                 Evolution.set(p, d.addDna(1000));
                 return "Every part is unlocked, and a Nest is beside you";
             });
+            case "body_work" -> then(nest(p), () -> bodyWork(p));
             case "friends" -> then(creature(p, 1), () -> herd(p));
             case "fighting" -> then(nest(p), () -> TestTools.boss(p, "alpha"));
             case "apex" -> then(creature(p, DnaRewards.MAX_LEVEL), () -> {
@@ -160,6 +165,7 @@ final class EarlyTests {
                 give(p, Items.BREAD, 8);
                 return "You have a Nest, armour to put on, and meat and bread";
             });
+            case "monsters" -> then(creature(p, 1), () -> strong(p));
             case "apex_moves" -> then(tribe(p), () -> {
                 ApexTests.moves(p, ApexTests.FRIEND);
                 give(p, Items.WHEAT_SEEDS, 16);
@@ -258,6 +264,39 @@ final class EarlyTests {
         if (!Stages.isSpawnling(p)) return NO + "only a Spawnling can open them";
         dev.primordia.neoforge.tidepool.PoolFind.showAll(p);
         return "A lump of food, eggs and ice are in the water before you";
+    }
+
+    /** A body that digs, gnaws and breaks stone, in Survival with nothing in hand, and blocks to work on. */
+    private static String bodyWork(ServerPlayer p) {
+        var g = Forms.genome(p).orElseThrow();
+        g = g.withParts(g.parts().stream().map(x -> PartDataLoader.INSTANCE.get(x.partId()).filter(d -> d.slot().is(PartSlot.MOUTH)).isEmpty() ? x
+                : new PartPlacement("primordia:mouth_fangs", x.seg(), x.angleDeg(), x.offset(), x.scale(), x.mirror())).toList());
+        for (String part : List.of("primordia:arm_claw", "primordia:horns_ram"))
+            if (g.parts().stream().noneMatch(x -> x.partId().equals(part))) g = GenomeEdits.addPart(g, PartDataLoader.INSTANCE.get(part).orElseThrow());
+        Forms.set(p, Optional.of(g));
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        give(p, Items.WOODEN_PICKAXE, 1);
+        int free = p.getInventory().getFreeSlot();
+        if (free >= 0 && free < 9) {
+            p.getInventory().selected = free;
+            p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(free));
+        }
+        return "You have claws, fangs and ram horns. " + blocks(p);
+    }
+
+    /** What a body can work on, in a row across the player's way. */
+    static String blocks(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        BlockPos middle = DebugTools.inFront(p, 4);
+        var across = p.getDirection().getClockWise();
+        var row = List.of(Blocks.DIRT, Blocks.DIRT, Blocks.OAK_LOG, Blocks.OAK_LOG, Blocks.STONE, Blocks.IRON_ORE, Blocks.GOLD_ORE);
+        int n = 0;
+        for (int i = 0; i < row.size(); i++) {
+            BlockPos at = middle.relative(across, i - row.size() / 2);
+            for (int up = 0; up < 3 && !level.getBlockState(at).canBeReplaced(); up++) at = at.above();
+            if (level.getBlockState(at).canBeReplaced() && level.setBlockAndUpdate(at, row.get(i).defaultBlockState())) n++;
+        }
+        return n == 0 ? NO + "there is no room for the blocks here" : "Dirt, logs, stone, iron ore and gold ore are in front of you";
     }
 
     /** Three wild creatures of one kind beside a player, in the open if there is any near. */
@@ -441,5 +480,40 @@ final class EarlyTests {
         for (Item i : food) give(p, i, 16);
         for (String good : dev.primordia.neoforge.tribe.TribeTrade.wants(p.server, r)) give(p, net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(good)), 64);
         return r.name() + " camp straight north of you. If you don't see it, it is built in a few seconds";
+    }
+
+    /** What {@link #monster} brings. */
+    static final List<String> MONSTERS = List.of("zombie", "zombies", "skeleton", "creeper", "spider");
+
+    /** Minecraft's monsters, twelve blocks ahead of a player. */
+    static String monster(ServerPlayer p, String what) {
+        if (!MONSTERS.contains(what)) return NO + "use one of " + String.join(", ", MONSTERS);
+        ServerLevel level = p.serverLevel();
+        var type = switch (what) {
+            case "skeleton" -> net.minecraft.world.entity.EntityType.SKELETON;
+            case "creeper" -> net.minecraft.world.entity.EntityType.CREEPER;
+            case "spider" -> net.minecraft.world.entity.EntityType.SPIDER;
+            default -> net.minecraft.world.entity.EntityType.ZOMBIE;
+        };
+        BlockPos middle = DebugTools.inFront(p, 12);
+        int n = 0, many = what.equals("zombies") ? 3 : 1;
+        for (int i = 0; i < many; i++) {
+            var m = type.spawn(level, level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, middle.offset(i * 2 - many + 1, 0, 0)), net.minecraft.world.entity.MobSpawnType.COMMAND);
+            if (m == null) break;
+            m.addTag(TestTools.TAG);
+            n++;
+        }
+        return n == 0 ? NO + "there is no room for it here, or the difficulty is Peaceful" : n == 1 ? "A " + what + " is ahead of you" : n + " zombies are ahead of you";
+    }
+
+    /** A body no zombie takes on alone, at night. */
+    private static String strong(ServerPlayer p) {
+        var g = Forms.genome(p).orElseThrow();
+        for (String part : List.of("primordia:body_fur", "primordia:woolly_fleece", "primordia:mammoth_pelt", "primordia:body_shell", "primordia:leg_talon"))
+            if (g.parts().stream().noneMatch(x -> x.partId().equals(part))) g = dev.primordia.core.genome.GenomeEdits.addPart(g, PartDataLoader.INSTANCE.get(part).orElseThrow());
+        Forms.set(p, Optional.of(g));
+        p.setHealth(p.getMaxHealth());
+        WorldClock.skipToNight(p.server);
+        return "It is night, and your body has " + Math.round(p.getMaxHealth()) + " health. A zombie takes on " + Math.round(20 * dev.primordia.core.wild.FoodChain.MAX_PREY_HEALTH) + " by itself";
     }
 }

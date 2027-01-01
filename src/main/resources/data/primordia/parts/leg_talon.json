@@ -21,5 +21,8 @@
  "display": {
   "type": "primordia:dance",
   "power": 1
- }
+ },
+ "work": [
+  "earth"
+ ]
 }

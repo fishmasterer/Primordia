@@ -18,6 +18,23 @@ Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it the
 - [ ] Save, quit and load again after trying the new systems.
   - **Should happen:** Nothing is lost.
 
+### Working without tools
+
+Dig, gnaw, cut and break stone with your own body, with no tool in hand.
+
+**Set it up:** A Survival body with claws, biting jaws and ram horns, and dirt, logs, stone, iron ore and gold ore in front of you.
+
+- [ ] With an empty hand, break the dirt and the logs.
+  - **Should happen:** The dirt goes as fast as with a stone shovel, the logs as with a wooden axe.
+- [ ] Break the stone and the iron ore.
+  - **Should happen:** You get cobblestone and raw iron. Your head swings at the block.
+- [ ] Break the gold ore.
+  - **Should happen:** It breaks slowly and drops nothing.
+- [ ] Hold the wooden pickaxe and break stone.
+  - **Should happen:** The tool does the work, as it always did.
+- [ ] Use the Nest and open the editor.
+  - **Should happen:** The panel at the left says what your body does to earth, wood and stone.
+
 ### Your body over the hotbar
 
 Your own creature shows your health, hunger and armour, and dying is a scene of its own.
@@ -34,6 +51,23 @@ Your own creature shows your health, hunger and armour, and dying is a scene of 
   - **Should happen:** A shell breaks before your eyes, and you are at your Nest.
 - [ ] Earn one of Minecraft's advancements.
   - **Should happen:** It comes at the right on a scrap of hide, and its name writes itself.
+
+### How monsters see you
+
+Minecraft's monsters read your body: one alone holds back from a strong one, and each kind has something it keeps off.
+
+**Set it up:** It is night, and you have a strong body with the legs to pounce and a fleece to Flare with.
+
+- [ ] Press One zombie, stand still, then walk up to it.
+  - **Should happen:** It stops six to eight blocks off and faces you, and within three blocks it fights. Left alone it waits 20 seconds, or 5 on Hard.
+- [ ] Press Three zombies.
+  - **Should happen:** They come straight at you.
+- [ ] Press Creeper.
+  - **Should happen:** It keeps away from you, as from a cat, and never hisses unless you corner it.
+- [ ] Press Spider. In the social stance, use Flare once it is near.
+  - **Should happen:** It backs away from you for five seconds. A second Flare does nothing for half a minute.
+- [ ] Open the editor and hold the mouse over zombie hits survived.
+  - **Should happen:** The last line says how far off the night sees you, and whether a lone zombie leaves you alone.
 
 ## 0.50.0
 

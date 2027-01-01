@@ -240,6 +240,20 @@ tasks.register('vanillaBridgeTests', JavaExec) {
     mainClass = 'dev.primordia.core.vanilla.VanillaBridgeTests'
 }
 tasks.named('check') { dependsOn 'vanillaBridgeTests' }
+tasks.register('bodyWorkTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of what a body does to blocks with no tool in hand (docs/body-work.md).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.BodyWorkTests'
+}
+tasks.named('check') { dependsOn 'bodyWorkTests' }
+tasks.register('monsterSightTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of what monsters make of a body.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.wild.MonsterSightTests'
+}
+tasks.named('check') { dependsOn 'monsterSightTests' }
 tasks.register('journalTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free creature journal tests.'
