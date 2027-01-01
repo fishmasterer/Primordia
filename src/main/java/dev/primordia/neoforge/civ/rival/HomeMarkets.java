@@ -225,7 +225,7 @@ public final class HomeMarkets {
             return;
         }
         if (!loaded(level, h.at().getX(), h.at().getZ(), h.shape().yard + 1)) return;
-        if (Doors.foreign(level, RivalCityWorld.claimant(c.id()), h.at())) { // somebody took the ground: it looks for another spot
+        if (Claims.ownerAt(server, level.dimension(), h.at()).isPresent()) { // somebody took the ground, or the city itself, where nobody may dig: it looks for another spot
             Doors.hide(server, c.id());
             Doors.home(server, c.id(), null);
             return;
