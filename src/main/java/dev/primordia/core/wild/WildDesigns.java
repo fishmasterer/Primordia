@@ -270,6 +270,13 @@ public final class WildDesigns {
         return score;
     }
 
+    /** Whether a species' mouth belongs on the kind of animal its home body is. */
+    public static boolean faceSuits(Genome g, PartLookup lookup) {
+        String kit = g.parts().stream().map(PartPlacement::partId).filter(id -> id.contains(":" + dev.primordia.core.look.BodyKit.PREFIX + "home_")).findFirst().orElse(null);
+        return kit != null && g.parts().stream().map(PartPlacement::partId).filter(id -> lookup.get(id).filter(d -> d.slot().is(PartSlot.MOUTH)).isPresent())
+                .allMatch(id -> SUITS.get(kindOf(kit)).contains(bare(id)));
+    }
+
     /** The sculpted body one species of a plan wears, its own for good: the one its mouth and legs suit best, and by its id when they suit both alike. */
     public static String kitOf(BodyPlan body, Genome g, PartLookup lookup) {
         List<String> kits = kitsOf(body);

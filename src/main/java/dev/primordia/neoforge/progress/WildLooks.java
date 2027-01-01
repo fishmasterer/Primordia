@@ -28,13 +28,19 @@ public final class WildLooks extends SavedData {
     private static volatile int now;
     private int era;
 
-    /** Whether this world's species are made for their land. */
-    public static boolean lands() { return now >= 1; }
+    /** Which way this world's own species are made. */
+    public static int era() { return now; }
+
+    /** Which way a niche's species is made here: as the world's own, or for a newcomer at least the way it came with. */
+    public static int era(dev.primordia.core.wild.spawn.Niche niche) { return Math.max(now, niche.since()); }
+
+    /** Whether species made this way are made for their land. */
+    public static boolean lands(int era) { return era >= 1; }
 
     /** The parts this world's species are drawn from. */
     public static WildPool pool() { return pool(now); }
 
-    /** The parts of the species of a world whose data says {@code era}. */
+    /** The parts that species made the way {@code era} says are drawn from. */
     public static WildPool pool(int era) { return era >= 2 ? WildPool.SECOND : WildPool.FIRST; }
 
     /** For tests: makes species the old way or the new, whatever the world says. */

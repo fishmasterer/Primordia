@@ -102,7 +102,7 @@ public final class LowTribes {
         for (Holder<Biome> biome : List.of(here, level.registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(own))) {
             String id = SpawnProbe.biomeId(biome);
             List<Niche> herds = Habitats.resolve(id, SpawnProbe.biomeTags(biome)).niches().stream()
-                    .filter(n -> n.slot() < 0 && Dwelling.of(n.context()) == home && n.herdMax() >= 4).toList();
+                    .filter(n -> n.slot() < 0 && !n.newcomer() && Dwelling.of(n.context()) == home && n.herdMax() >= 4).toList();
             if (!herds.isEmpty()) return Optional.of(WildSpawns.designForNiche(level, id, biome, herds.get(Math.floorMod(seed, herds.size()))));
         }
         return Optional.empty();

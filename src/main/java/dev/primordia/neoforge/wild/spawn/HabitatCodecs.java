@@ -88,9 +88,10 @@ public final class HabitatCodecs {
             enumSet(Weather.class).optionalFieldOf("weather", Set.of()).forGetter(Niche::weather),
             WHERE.optionalFieldOf("where", Niche.Where.ANY).forGetter(Niche::where),
             lowerEnum(Niche.Rhythm.class).optionalFieldOf("rhythm", Niche.Rhythm.DIURNAL).forGetter(Niche::rhythm),
-            BODY.optionalFieldOf("body", Niche.Body.ANY).forGetter(Niche::body)
-    ).apply(i, (id, slot, ctx, bucket, weight, herd, time, weather, where, rhythm, body) ->
-            new Niche(id, slot, ctx, bucket, weight, herd[0], herd[1], time, weather, where, rhythm, body)));
+            BODY.optionalFieldOf("body", Niche.Body.ANY).forGetter(Niche::body),
+            Codec.INT.optionalFieldOf("since", 0).forGetter(Niche::since)
+    ).apply(i, (id, slot, ctx, bucket, weight, herd, time, weather, where, rhythm, body, since) ->
+            new Niche(id, slot, ctx, bucket, weight, herd[0], herd[1], time, weather, where, rhythm, body, since)));
 
     public static final Codec<Habitat> HABITAT = RecordCodecBuilder.create(i -> i.group(
             listOrOne(Codec.STRING).fieldOf("biomes").forGetter(Habitat::biomes),

@@ -37,6 +37,7 @@ fixes which generated species fills it.
 | niche `weather` | `clear`, `rain`, `thunder` | `rain` also fits a thunderstorm |
 | niche `where` | `sky`, `min_y`, `max_y`, `min_light`, `max_light`, `on`, `near_blocks`, `near_fluid`, `min_depth`, `perch` | Blocks are ids or `#tags`; fluids are `water` or `lava` |
 | niche `rhythm` | `diurnal`, `nocturnal`, `crepuscular`, `restless` | How the herd spends its day |
+| niche `since` | default 0 | A newcomer's niche: see [Newcomers](#newcomers-new-species-for-old-worlds) |
 | niche `body` | `diet`, `plans`, `abilities`, `move`, `scale`, `parts` | Limits on the generated body. `parts` are always worn; a mouth among them replaces its own |
 
 Which file wins: a file naming the biome's id beats one matching by tag, which beats a fallback. Shared `c:` biome
@@ -254,6 +255,31 @@ A niche with no original species gets a species of its own in each biome, built 
 are swapped for a wild mouth of the right diet. The `more_<habitat>.json` merge files add 19 such niches across
 the overworld and Nether habitats (diggers, striders, scavengers, bark crawlers, den stalkers, river brutes,
 snow hoppers, mud tanks, shell tanks, ember skitters and more).
+
+### Newcomers: new species for old worlds
+
+A world's species are drawn from its seed each time, from the parts there were when it was begun (`WildPool`, `WildLooks`), so a new
+part can't go to the species a world has. Sky, 1 Jan 2027, asked for the new mouths and wings in old worlds all the same. They come on
+**newcomers**: whole new species beside the old ones, which stay as they were. The eight `newcomers_<land>.json` files add one niche to each
+land whose fossils hold a new part, the same lands where the species of new worlds wear it:
+
+| Land | Newcomers | Part |
+| --- | --- | --- |
+| River | Bill dabblers | Duck bill |
+| Beach | Sand probers | Long bill |
+| Swamp | Wide gapers | Wide gape |
+| Desert | Horn bills | Horned beak |
+| Jungle | Stag jaws | Stag jaws |
+| Birch forest | Bark sippers | Tube snout |
+| Windswept hills | Great wings | Great wings |
+| Flowers | Flower wings | Insect wings |
+
+- **`"since": 2`** on the niche makes its species the way number 2 of `WildLooks` says (with lands, and the parts of 0.49.0) in every world,
+  whenever it was begun. `body.parts` is then asked of the draw like a diet: up to 24 designs are tried for one that wears it.
+- **To add more** (parts, or bodies with a `WildLooks` number of their own): write a merge file with a niche `id` no habitat has and `since` that number.
+  Never change the `id`, `plans`, `diet`, `parts` or `since` of one that is out, for worlds have its species; how often and when it comes may change.
+- **Nothing that picks by number may count them** (`Niche.newcomer()`): the friends an apex asks for, the sea's and caves' free tribes,
+  far shoals, the four original species and old planets' life all leave them out.
 
 ### Species that belong to their land
 
