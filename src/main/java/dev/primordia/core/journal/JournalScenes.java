@@ -772,6 +772,10 @@ public final class JournalScenes {
                     step("Take one under Missions.", "Or find it by a relic.", you(Spot.LEFT), item("primordia:journal", Spot.ABOVE_MID)),
                     step("Follow the way to its site.", "The bar says what to do.", you(Spot.LEFT), item("minecraft:compass", Spot.ABOVE_MID), wild(Spot.RIGHT)),
                     step("Finish it together.", "Everyone there is paid.", you(Spot.LEFT), kin(Spot.RIGHT), glyph("gem_dna", Spot.ABOVE_MID)))),
+            new Scene("adventure_ways", List.of(
+                    step("Each way suits a body.", "Chat names all three.", you(Spot.LEFT), item("minecraft:water_bucket", Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("Crouch to push or open.", "Then anybody walks through.", you(Spot.LEFT), item("minecraft:copper_door", Spot.ABOVE_MID)),
+                    step("Bring the body you lack.", "A friend opens it for you.", you(Spot.LEFT), kin(Spot.RIGHT), item("minecraft:copper_door", Spot.ABOVE_MID)))),
             new Scene("gear", List.of(
                     step("Earn a badge on foot.", "It gives a piece of gear.", you(Spot.LEFT), item("primordia:gear_jump_pack", Spot.ABOVE_MID), glyph("gem_dna", Spot.RIGHT)),
                     step("Use it to put it on.", "It sits beside your armour.", you(Spot.LEFT), item("primordia:gear_shield_band", Spot.ABOVE_MID), item("minecraft:iron_chestplate", Spot.RIGHT)),

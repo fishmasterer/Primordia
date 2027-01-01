@@ -22,8 +22,12 @@ import dev.primordia.core.voyage.TerraRules;
 import dev.primordia.core.voyage.adventure.Adventure;
 import dev.primordia.core.voyage.adventure.Adventure.Act;
 import dev.primordia.core.voyage.adventure.Adventure.Goal;
+import dev.primordia.core.voyage.adventure.AdventurePath;
 import dev.primordia.core.voyage.adventure.AdventureRules;
 import dev.primordia.core.voyage.adventure.AdventureRules.State;
+import dev.primordia.core.voyage.adventure.SitePieces;
+import dev.primordia.core.voyage.adventure.SitePlan;
+import dev.primordia.core.voyage.adventure.Way;
 import dev.primordia.core.voyage.ship.Rooms;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.neoforge.Primordia;
@@ -104,6 +108,8 @@ public final class Adventures {
     /** How near a player keeps a finished site from being taken away under them. */
     private static final int LEAVE = 40;
     private static final float FRIEND_HEALTH = 30;
+    /** For how many seconds something that was driven off is seen running. */
+    private static final int FLEES = 6;
 
     // ---- saved -------------------------------------------------------------------------------------------------
 
@@ -115,8 +121,10 @@ public final class Adventures {
      * @param ex    where the way ends, for a goal that has one
      * @param raised whether its ruin has been put up
      * @param played whether one of the party has played today
+     * @param ways   its {@link SitePlan} as written, or "" for one from before there were ways
+     * @param open   which of its ways stand open, a bit for each
      */
-    record Run(UUID team, String adventure, String giver, String planet, int serial, int x, int y, int z, int ex, int ez, boolean raised, int goal, int count, int left, int days, long day, boolean played) {
+    record Run(UUID team, String adventure, String giver, String planet, int serial, int x, int y, int z, int ex, int ez, boolean raised, int goal, int count, int left, int days, long day, boolean played, String ways, int open) {
         String key() {
             return team + "|" + planet;
         }
@@ -131,35 +139,63 @@ public final class Adventures {
         }
 
         Run with(State s) {
-            return s.equals(state()) ? this : new Run(team, adventure, giver, planet, serial, x, y, z, ex, ez, raised, s.goal(), s.count(), s.left(), days, day, played);
+            return s.equals(state()) ? this : new Run(team, adventure, giver, planet, serial, x, y, z, ex, ez, raised, s.goal(), s.count(), s.left(), days, day, played, ways, open);
         }
 
         Run raisedNow() {
-            return new Run(team, adventure, giver, planet, serial, x, y, z, ex, ez, true, goal, count, left, days, day, played);
+            return new Run(team, adventure, giver, planet, serial, x, y, z, ex, ez, true, goal, count, left, days, day, played, ways, open);
         }
 
         Run on(int days, long day, boolean played) {
-            return new Run(team, adventure, giver, planet, serial, x, y, z, ex, ez, raised, goal, count, left, days, day, played);
+            return new Run(team, adventure, giver, planet, serial, x, y, z, ex, ez, raised, goal, count, left, days, day, played, ways, open);
+        }
+
+        Run opened(int arm) {
+            return new Run(team, adventure, giver, planet, serial, x, y, z, ex, ez, raised, goal, count, left, days, day, played, ways, open | 1 << arm);
+        }
+
+        @Nullable
+        SitePlan plan() {
+            return ways.isEmpty() ? null : SitePlan.read(ways).orElse(null);
         }
     }
 
     /** How often a player has finished an adventure, and the last day they did. */
     record Finished(int times, long day) {}
 
+    /** What a player has learnt on adventures: how often by each kind of way and each path, and their steps towards parts. */
+    record Learned(Map<String, Integer> ways, Map<String, Integer> paths, Map<String, Integer> parts) {
+        static final Learned NONE = new Learned(Map.of(), Map.of(), Map.of());
+
+        Learned way(String id) { return new Learned(WorldCodecs.with(ways, id, ways.getOrDefault(id, 0) + 1), paths, parts); }
+
+        Learned path(String id) { return new Learned(ways, WorldCodecs.with(paths, id, paths.getOrDefault(id, 0) + 1), parts); }
+
+        Learned part(String id, int steps) { return new Learned(ways, paths, steps <= 0 ? WorldCodecs.without(parts, id) : WorldCodecs.with(parts, id, steps)); }
+    }
+
     /** @param serial how many adventures there have been, so each has a number of its own */
-    record Book(int serial, Map<String, Run> runs, Map<String, SiteBuilder.Undo> ground, Map<UUID, Map<String, Finished>> finished) {
-        static final Book EMPTY = new Book(0, Map.of(), Map.of(), Map.of());
+    record Book(int serial, Map<String, Run> runs, Map<String, SiteBuilder.Undo> ground, Map<UUID, Map<String, Finished>> finished, Map<UUID, Learned> learned) {
+        static final Book EMPTY = new Book(0, Map.of(), Map.of(), Map.of(), Map.of());
+
+        Learned learned(UUID player) {
+            return learned.getOrDefault(player, Learned.NONE);
+        }
+
+        Book learned(UUID player, Learned to) {
+            return new Book(serial, runs, ground, finished, WorldCodecs.with(learned, player, to));
+        }
 
         Book run(Run r) {
-            return r.equals(runs.get(r.key())) ? this : new Book(Math.max(serial, r.serial()), WorldCodecs.with(runs, r.key(), r), ground, finished);
+            return r.equals(runs.get(r.key())) ? this : new Book(Math.max(serial, r.serial()), WorldCodecs.with(runs, r.key(), r), ground, finished, learned);
         }
 
         Book without(Run r) {
-            return new Book(serial, WorldCodecs.without(runs, r.key()), ground, finished);
+            return new Book(serial, WorldCodecs.without(runs, r.key()), ground, finished, learned);
         }
 
         Book ground(String site, @Nullable SiteBuilder.Undo u) {
-            return new Book(serial, runs, u == null ? WorldCodecs.without(ground, site) : WorldCodecs.with(ground, site, u), finished);
+            return new Book(serial, runs, u == null ? WorldCodecs.without(ground, site) : WorldCodecs.with(ground, site, u), finished, learned);
         }
 
         Finished of(UUID player, String adventure) {
@@ -168,7 +204,7 @@ public final class Adventures {
 
         Book finished(UUID player, String adventure, long day) {
             Finished f = new Finished(of(player, adventure).times() + 1, day);
-            return new Book(serial, runs, ground, WorldCodecs.with(finished, player, WorldCodecs.with(finished.getOrDefault(player, Map.of()), adventure, f)));
+            return new Book(serial, runs, ground, WorldCodecs.with(finished, player, WorldCodecs.with(finished.getOrDefault(player, Map.of()), adventure, f)), learned);
         }
     }
 
@@ -199,18 +235,27 @@ public final class Adventures {
                 WorldCodecs.field(Codec.INT, "Left", 0).forGetter(Run::left),
                 WorldCodecs.field(Codec.INT, "Days", 1).forGetter(Run::days),
                 WorldCodecs.field(Codec.LONG, "Day", 0L).forGetter(Run::day),
-                WorldCodecs.flag("Played").forGetter(Run::played)
-        ).apply(i, (team, adventure, giver, planet, serial, at, raised, goal, count, left, days, day, played) ->
-                new Run(team, adventure, giver, planet, serial, at.x(), at.y(), at.z(), at.ex(), at.ez(), raised, goal, count, left, days, day, played)));
+                WorldCodecs.flag("Played").forGetter(Run::played),
+                WorldCodecs.field(Codec.STRING, "Ways", "").forGetter(Run::ways),
+                WorldCodecs.field(Codec.INT, "Open", 0).forGetter(Run::open)
+        ).apply(i, (team, adventure, giver, planet, serial, at, raised, goal, count, left, days, day, played, ways, open) ->
+                new Run(team, adventure, giver, planet, serial, at.x(), at.y(), at.z(), at.ex(), at.ez(), raised, goal, count, left, days, day, played, ways, open)));
         private static final Codec<Finished> FINISHED = RecordCodecBuilder.create(i -> i.group(
                 WorldCodecs.field(Codec.INT, "Times", 1).forGetter(Finished::times),
                 WorldCodecs.field(Codec.LONG, "Day", -1L).forGetter(Finished::day)
         ).apply(i, Finished::new));
+        private static final Codec<Map<String, Integer>> COUNTS = WorldCodecs.map(Codec.STRING, Codec.INT);
+        private static final Codec<Learned> LEARNED = RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.field(COUNTS, "Ways", Map.of()).forGetter(Learned::ways),
+                WorldCodecs.field(COUNTS, "Paths", Map.of()).forGetter(Learned::paths),
+                WorldCodecs.field(COUNTS, "Parts", Map.of()).forGetter(Learned::parts)
+        ).apply(i, Learned::new));
         static final Codec<Book> CODEC = RecordCodecBuilder.create(i -> i.group(
                 WorldCodecs.field(Codec.INT, "Serial", 0).forGetter(Book::serial),
                 WorldCodecs.field(WorldCodecs.map(Codec.STRING, RUN), "Runs", Map.of()).forGetter(Book::runs),
                 WorldCodecs.field(WorldCodecs.map(Codec.STRING, SiteBuilder.Undo.CODEC), "Ground", Map.of()).forGetter(Book::ground),
-                WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, WorldCodecs.map(Codec.STRING, FINISHED)), "Finished", Map.of()).forGetter(Book::finished)
+                WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, WorldCodecs.map(Codec.STRING, FINISHED)), "Finished", Map.of()).forGetter(Book::finished),
+                WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, LEARNED), "Learned", Map.of()).forGetter(Book::learned)
         ).apply(i, Book::new));
 
         public static final WorldStore.Kind<Book, Data> KIND = WorldStore.kind(NAME, SaveFormats.ADVENTURES, CODEC, () -> Book.EMPTY, Data::new);
@@ -228,13 +273,41 @@ public final class Adventures {
     // ---- the moment's state ------------------------------------------------------------------------------------
 
     /** What is out in the world for an adventure. None of it is saved: a restart puts it out again and the goal goes on. */
-    private static final class Live {
+    static final class Live {
         final ServerBossEvent bar = new ServerBossEvent(Component.empty(), BossEvent.BossBarColor.BLUE, BossEvent.BossBarOverlay.PROGRESS);
         final Set<UUID> foes = new HashSet<>();
         @Nullable UUID wreck, one, carrier;
         /** Whether the beast or the friend of this goal has died, and whether this goal's ambush has come. */
         boolean dead, ambushed;
-        int hits, empty, told;
+        int hits, empty, guided;
+        /** Who watches the front, whether it has fallen, and whether somebody was winning it, or the beast, over when last seen. */
+        @Nullable UUID guard;
+        boolean guardFell, guardWooed, wooed;
+        /** Who has heard of the ways in, and of each way; which arm a player was last in. */
+        final Set<UUID> heard = new HashSet<>();
+        final Set<String> told = new HashSet<>();
+        final Map<UUID, Integer> last = new HashMap<>();
+        /** What is left of each way's weight, and for how many seconds a friend has been at it. */
+        final double[] weight = {Way.DOOR_WEIGHT, Way.DOOR_WEIGHT, Way.DOOR_WEIGHT};
+        final int[] friend = new int[SitePlan.ARMS];
+        /** For how many seconds a player has kept low at something. */
+        private final Map<String, Integer> work = new HashMap<>();
+        /** What the party has done at this goal, the roars each foe has heard, those that run and for how long yet, and those that came for nothing. */
+        AdventurePath.Tally tally = AdventurePath.Tally.NONE;
+        final Map<UUID, Integer> heardRoar = new HashMap<>(), flees = new HashMap<>();
+        final Set<UUID> fooled = new HashSet<>();
+        AdventureRules.Hiding hiding = AdventureRules.Hiding.STAND;
+        /** The hollow what is kept was last taken from. */
+        int from = -1;
+
+        /** A second of keeping low at something. Whether it is done. */
+        boolean work(Player p, String at) {
+            return work.merge(p.getUUID() + at, 1, Integer::sum) >= AdventureRules.WORK && work.remove(p.getUUID() + at) != null;
+        }
+
+        void rest(Player p, String at) {
+            work.remove(p.getUUID() + at);
+        }
     }
 
     private static final ServerScoped<Map<String, Live>> live = ServerScoped.of(HashMap::new); // memory-only: put out again after a restart
@@ -252,11 +325,18 @@ public final class Adventures {
         bus.addListener((LivingDeathEvent e) -> {
             if (!(e.getEntity() instanceof CreatureEntity c) || !c.getPersistentData().contains(OF)) return;
             Live l = live.get().get(c.getPersistentData().getString(OF));
-            if (l != null && c.getUUID().equals(l.one)) l.dead = true;
+            if (l == null) return;
+            if (c.getUUID().equals(l.guard)) l.guardFell = true;
+            if (c.getUUID().equals(l.one)) l.dead = true;
+            boolean friend = c.getPersistentData().getBoolean(FRIEND);
+            if (!friend && (c.getUUID().equals(l.one) || l.foes.contains(c.getUUID()) && e.getSource().getEntity() != null)) l.tally = l.tally.kill();
         });
         // Players can't spoil a rescue by hurting who is being rescued.
         bus.addListener((LivingIncomingDamageEvent e) -> {
-            if (e.getSource().getEntity() instanceof Player && e.getEntity() instanceof CreatureEntity c && c.getPersistentData().getBoolean(FRIEND)) e.setCanceled(true);
+            if (!(e.getEntity() instanceof CreatureEntity c) || !c.getPersistentData().getBoolean(FRIEND)) return;
+            // Nor does a low roof or a flooded way hurt them while they are on somebody's back.
+            boolean squeezed = c.isPassenger() && (e.getSource().is(net.minecraft.world.damagesource.DamageTypes.IN_WALL) || e.getSource().is(net.minecraft.world.damagesource.DamageTypes.DROWN));
+            if (squeezed || e.getSource().getEntity() instanceof Player) e.setCanceled(true);
         });
         // Nor win them over: they are on their way home.
         bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract e) -> {
@@ -264,6 +344,12 @@ public final class Adventures {
                 e.setCanceled(true);
                 e.setCancellationResult(InteractionResult.FAIL);
             }
+        });
+        // What is carried goes from hand to hand: use a friend with it.
+        bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract e) -> {
+            if (!(e.getEntity() instanceof ServerPlayer p) || e.getHand() != InteractionHand.MAIN_HAND || !(e.getTarget() instanceof LivingEntity to) || !hand(p, to)) return;
+            e.setCanceled(true);
+            e.setCancellationResult(InteractionResult.SUCCESS);
         });
         // A ruin is only lent: its blocks give nothing, so going again can't be a quarry, and blasts leave it standing.
         bus.addListener((BlockDropsEvent e) -> {
@@ -276,12 +362,69 @@ public final class Adventures {
         });
         // What is carried takes every blow its carrier takes.
         bus.addListener((LivingDamageEvent.Post e) -> {
-            if (!(e.getEntity() instanceof ServerPlayer p) || e.getNewDamage() <= 0) return;
+            LivingEntity p = e.getEntity();
+            if (e.getNewDamage() <= 0 || p.level().isClientSide) return;
             for (Live l : live.get().values()) if (p.getUUID().equals(l.carrier)) {
                 l.hits++;
-                p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.GLASS_HIT, SoundSource.PLAYERS, 1f, 0.7f);
+                p.level().playSound(null, p.blockPosition(), SoundEvents.GLASS_HIT, SoundSource.PLAYERS, 1f, 0.7f);
             }
         });
+    }
+
+    /** Hands what a player carries to another of the party, or to a creature of theirs. */
+    static boolean hand(ServerPlayer p, LivingEntity to) {
+        for (var e : live.get().entrySet()) {
+            Live l = e.getValue();
+            if (!p.getUUID().equals(l.carrier)) continue;
+            Run r = Data.get(p.server).get().runs().values().stream().filter(x -> x.site().equals(e.getKey())).findFirst().orElse(null);
+            Adventure a = r == null ? null : Adventure.REGISTRY.get(r.adventure()).orElse(null);
+            if (a == null) return false;
+            Goal g = AdventureRules.goal(a, r.state());
+            boolean ours = to instanceof ServerPlayer o ? RelicHunt.team(p.server, o.getUUID()).equals(r.team()) : to instanceof CreatureEntity c && c.isOwnedBy(p) && !c.isDowned();
+            if (g.act() != Act.CARRY || !ours || !to.isAlive()) return false;
+            l.carrier = to.getUUID();
+            l.tally = l.tally.hand();
+            p.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+            p.removeEffect(MobEffects.WEAKNESS);
+            if (to instanceof ServerPlayer o) Notify.alert(o, Notify.text("voyage.adventure.taken", g.who()));
+            Notify.bar(p, Notify.Tone.NEWS, "voyage.adventure.handed", g.who(), to.getDisplayName());
+            p.serverLevel().playSound(null, to.blockPosition(), SoundEvents.AMETHYST_BLOCK_PLACE, SoundSource.PLAYERS, 1f, 1.4f);
+            return true;
+        }
+        return false;
+    }
+
+    /** A player roared: what comes for an adventure's thing may turn and run. Called with how far the roar reached. */
+    public static void roared(ServerPlayer p, double radius) {
+        if (live.get().isEmpty()) return;
+        for (Live l : live.get().values()) for (CreatureEntity c : out(p.serverLevel(), l)) {
+            if (c.distanceTo(p) > radius || l.flees.containsKey(c.getUUID())) continue;
+            if (l.heardRoar.merge(c.getUUID(), 1, Integer::sum) < AdventureRules.nerve(c.getMaxHealth(), p.getMaxHealth())) continue;
+            l.flees.put(c.getUUID(), FLEES);
+            l.tally = l.tally.scare();
+            c.setTarget(null);
+            p.serverLevel().sendParticles(ParticleTypes.POOF, c.getX(), c.getY() + c.getBbHeight(), c.getZ(), 6, 0.3, 0.2, 0.3, 0.02);
+        }
+    }
+
+    /** What was driven off runs for the front and is gone. */
+    private static void flee(PlanetLevel planet, Run r, Live l) {
+        for (UUID id : List.copyOf(l.flees.keySet())) {
+            int left = l.flees.merge(id, -1, Integer::sum);
+            for (ServerLevel at : List.of(planet, planet.getServer().getLevel(Interiors.KEY))) {
+                if (at == null || !(at.getEntity(id) instanceof CreatureEntity c)) continue;
+                c.setTarget(null);
+                SitePlan plan = r.plan();
+                Vec3 to = plan == null || at != planet ? c.position().add(c.getLookAngle().scale(6)) : AdventureWays.mouth(r, plan, false, null, 0);
+                c.getNavigation().moveTo(to.x, to.y, to.z, 1.5);
+                if (left > 0) continue;
+                at.sendParticles(ParticleTypes.POOF, c.getX(), c.getY() + 0.5, c.getZ(), 10, 0.4, 0.4, 0.4, 0.02);
+                if (!kept(c)) c.discard();
+            }
+            if (left > 0) continue;
+            l.flees.remove(id);
+            l.foes.remove(id);
+        }
     }
 
     /** Whether this is a block of a ruin an adventure put up and has yet to take away. */
@@ -299,7 +442,7 @@ public final class Adventures {
         for (Run r : List.copyOf(Data.get(server).get().runs().values())) if (r.planet().equals(planet)) end(server, r, null, List.of(), false);
         Data.get(server).update(b -> {
             Map<String, SiteBuilder.Undo> g = new HashMap<>(b.ground());
-            return g.keySet().removeIf(k -> k.contains("|" + planet + "|")) ? new Book(b.serial(), b.runs(), Map.copyOf(g), b.finished()) : b;
+            return g.keySet().removeIf(k -> k.contains("|" + planet + "|")) ? new Book(b.serial(), b.runs(), Map.copyOf(g), b.finished(), b.learned()) : b;
         });
     }
 
@@ -384,7 +527,9 @@ public final class Adventures {
             return false;
         }
         State s = AdventureRules.start(a);
-        d.update(b -> b.run(new Run(team, id, giver, planet, serial, at[0], at[1], at[2], at[3], at[4], false, s.goal(), s.count(), s.left(), a.days(), WorldClock.day(p.server), true)));
+        long roll = Empires.seed(p.server) ^ (team + "|" + planet).hashCode() * 0xD6E8FEB86659FD93L ^ serial;
+        SitePlan plan = a.aboard() ? SitePlan.ship(Math.floorMod(serial, 4)) : SitePlan.roll(roll);
+        d.update(b -> b.run(new Run(team, id, giver, planet, serial, at[0], at[1], at[2], at[3], at[4], false, s.goal(), s.count(), s.left(), a.days(), WorldClock.day(p.server), true, plan.write(), 0)));
         for (ServerPlayer o : party(p.server, team)) {
             Notify.chat(o, Notify.Tone.NEWS, "voyage.adventure.starts", a.name(), a.text());
             Notify.title(o, Component.literal(a.name()), Notify.text("voyage.adventure.sub"));
@@ -409,7 +554,7 @@ public final class Adventures {
         List<int[]> taken = new ArrayList<>();
         for (Run r : Data.get(server).get().runs().values()) if (r.planet().equals(planet)) taken.add(new int[]{r.x(), r.z()});
         Data.get(server).get().ground().forEach((k, u) -> { if (k.contains("|" + planet + "|")) taken.add(new int[]{u.x(), u.z()}); });
-        int reach = a.aboard() ? 10 : a.site().radius, uneven = a.aboard() ? 6 : a.site().level + 2;
+        int reach = a.aboard() ? 10 : SitePlan.RADIUS, uneven = a.aboard() ? 6 : SitePlan.LEVEL;
         for (int n = 0; n < AdventureRules.TRIES; n++) {
             int[] by = AdventureRules.place(seed, n);
             int x = px + by[0], z = pz + by[1];
@@ -470,8 +615,10 @@ public final class Adventures {
     private static void second(MinecraftServer server) {
         long today = WorldClock.day(server);
         for (ServerPlayer p : List.copyOf(server.getPlayerList().getPlayers())) {
+            if (!(p.level() instanceof PlanetLevel)) AdventureWays.stone(p, false);
             if (p.isSpectator() || !(p.level() instanceof PlanetLevel level)) continue;
             String planet = Planets.dim(level);
+            AdventureWays.stone(p, Data.get(server).get().runs().values().stream().anyMatch(r -> r.raised() && !r.ways().isEmpty() && r.planet().equals(planet) && flat(p, r.x(), r.z()) < AdventureRules.STONE_RANGE));
             arrive(p, level, planet, RelicHunt.team(server, p.getUUID()), today);
             tidy(p, level, planet);
         }
@@ -536,7 +683,8 @@ public final class Adventures {
     @Nullable
     private static Run play(MinecraftServer server, PlanetLevel level, Adventure a, Run r, Live l, List<ServerPlayer> here, List<ServerPlayer> aboard, int plot) {
         double nearest = here.stream().mapToDouble(p -> flat(p, r.x(), r.z())).min().orElse(0);
-        int reach = a.aboard() ? 4 : a.site().radius + 2;
+        SitePlan plan = r.plan();
+        int reach = a.aboard() ? 4 : plan != null ? SitePlan.RADIUS : a.site().radius + 2;
         Run now = r;
         if (nearest < AdventureRules.PARTY_RANGE && SiteBuilder.loaded(level, r.x(), r.z(), reach)) {
             if (a.aboard()) wreck(level, r, l);
@@ -547,21 +695,24 @@ public final class Adventures {
                         end(server, r, a, here, false);
                         return null;
                     }
-                    return new Run(r.team(), r.adventure(), r.giver(), r.planet(), r.serial(), at[0], at[1], at[2], at[3], at[4], false, r.goal(), r.count(), r.left(), r.days(), r.day(), r.played());
+                    return new Run(r.team(), r.adventure(), r.giver(), r.planet(), r.serial(), at[0], at[1], at[2], at[3], at[4], false, r.goal(), r.count(), r.left(), r.days(), r.day(), r.played(), r.ways(), 0);
                 }
-                SiteBuilder.Undo u = SiteBuilder.raise(level, new Site(a.site(), r.x(), r.z(), Math.floorMod(r.serial(), 4), r.site().hashCode()), r.y());
+                SiteBuilder.Undo u = plan != null ? SiteBuilder.raise(level, SitePieces.build(a.site(), plan, r.site().hashCode()), r.x(), r.y(), r.z()) : SiteBuilder.raise(level, new Site(a.site(), r.x(), r.z(), Math.floorMod(r.serial(), 4), r.site().hashCode()), r.y());
                 Data.get(server).update(b -> b.ground(r.site(), u));
                 now = r.raisedNow();
             }
         }
+        if (plan != null) now = AdventureWays.second(level, now, plan, l, a.aboard(), here);
+        flee(level, now, l);
         Goal g = AdventureRules.goal(a, now.state());
         boolean inside = a.aboard();
+        boolean entered = plan == null ? nearest <= AdventureRules.REACH : now.raised() && here.stream().anyMatch(p -> plan.at(p.getX() - r.x() - 0.5, p.getY() - r.y(), p.getZ() - r.z() - 0.5) == SitePlan.INSIDE);
         // Where the goal's thing is: in the ruin, or at the helm of the ship.
         ServerLevel at = inside && plot != 0 ? server.getLevel(Interiors.KEY) : level;
         Vec3 thing = inside && plot != 0 ? helm(server, plot) : new Vec3(r.x() + 0.5, r.y(), r.z() + 0.5);
         List<ServerPlayer> by = inside && plot != 0 ? aboard : inside && g.act() != Act.CARRY ? List.of() : here;
         AdventureRules.Seen seen = switch (g.act()) {
-            case REACH -> new AdventureRules.Seen(inside ? !aboard.isEmpty() : nearest <= AdventureRules.REACH, 0, false, false);
+            case REACH -> new AdventureRules.Seen(inside ? !aboard.isEmpty() : entered, 0, false, false);
             case DEFEND -> defend(level, at, thing, g, now, l, by, inside);
             case DEFEAT -> defeat(level, thing, g, now, l, here);
             case ESCORT -> escort(level, thing, g, now, l, here);
@@ -570,6 +721,14 @@ public final class Adventures {
         guide(level, at, thing, g, now, l, here, inside);
         var step = AdventureRules.step(a, now.state(), seen);
         now = now.with(step.state());
+        if (step.outcome() == AdventureRules.Outcome.NEXT || step.outcome() == AdventureRules.Outcome.DONE) AdventurePath.of(g.act(), l.tally).ifPresent(how -> {
+            List<ServerPlayer> all = new ArrayList<>(here);
+            all.addAll(aboard);
+            for (ServerPlayer p : all) if (aboard.contains(p) || flat(p, r.x(), r.z()) <= AdventureRules.PARTY_RANGE) {
+                AdventureWays.path(p, how);
+                Notify.chat(p, Notify.Tone.NEWS, "voyage.adventure.path." + g.act().id + "." + how.id, g.who());
+            }
+        });
         switch (step.outcome()) {
             case GOES_ON -> {}
             case NEXT -> {
@@ -600,39 +759,110 @@ public final class Adventures {
 
     // ---- the goals ---------------------------------------------------------------------------------------------
 
-    private static AdventureRules.Seen defend(PlanetLevel planet, ServerLevel at, Vec3 thing, Goal g, Run r, Live l, List<ServerPlayer> by, boolean inside) {
-        boolean near = by.stream().anyMatch(p -> p.position().distanceTo(thing) <= AdventureRules.HOLD);
-        if (near && AdventureRules.wave(g, r.count())) foes(planet, at, thing, g, r, l, by, inside);
-        // A foe left alone goes for the thing and gnaws at it. One that is being fought has no time to.
-        int gnaw = 0;
+    private static AdventureRules.Seen defend(PlanetLevel planet, ServerLevel at, Vec3 stand, Goal g, Run r, Live l, List<ServerPlayer> by, boolean inside) {
+        SitePlan plan = inside ? null : r.plan();
+        boolean near = by.stream().anyMatch(p -> p.position().distanceTo(stand) <= AdventureRules.HOLD);
+        if (near && AdventureRules.wave(g, r.count())) {
+            l.hiding = l.hiding.wave();
+            if (l.hiding.hollow() >= 0 && !l.hiding.hidden()) for (ServerPlayer p : by) Notify.bar(p, Notify.Tone.DANGER, "voyage.adventure.found_out", g.who());
+            foes(planet, at, stand, g, r, l, by, inside);
+        }
+        ServerPlayer mover = plan == null ? null : move(at, stand, g, r, plan, l, by);
+        Vec3 thing = mover != null ? mover.position() : l.hiding.hollow() >= 0 ? AdventureWays.hollow(r, plan, l.hiding.hollow()) : stand;
+        boolean hidden = mover == null && l.hiding.hidden();
+        // A foe left alone goes for the thing and gnaws at it. One that is being fought has no time to, and one that can't find it looks about.
+        int gnaw = 0, fooled = 0;
         for (CreatureEntity c : out(at, l)) {
             ServerPlayer close = near(by, c.position(), 8);
             c.setTarget(close);
-            if (close == null) c.getNavigation().moveTo(thing.x, thing.y, thing.z, 1.1);
+            Vec3 to = hidden ? stand : thing;
+            if (close == null) c.getNavigation().moveTo(to.x, to.y, to.z, 1.1);
             boolean fought = c.getLastHurtByMob() != null && c.tickCount - c.getLastHurtByMobTimestamp() < 60;
-            if (near && !fought && c.position().distanceTo(thing) <= AdventureRules.GNAW + c.getBbWidth() / 2) gnaw++;
+            if (!near || fought || c.position().distanceTo(to) > AdventureRules.GNAW + c.getBbWidth() / 2) continue;
+            if (!hidden) gnaw += mover == null ? 1 : 0;
+            else if (l.fooled.add(c.getUUID())) fooled++;
         }
+        if (fooled > 0) l.tally = l.tally.fool(fooled);
         if (gnaw > 0) at.playSound(null, BlockPos.containing(thing), SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, SoundSource.HOSTILE, 0.4f, 1.2f);
-        return new AdventureRules.Seen(near, gnaw, false, false);
+        int hits = l.hits;
+        l.hits = 0;
+        return new AdventureRules.Seen(near, gnaw + hits, false, false);
+    }
+
+    /** What is kept can be taken up by keeping low at it, and put in a hollow of the heart's back wall. Who has it in hand now, if anybody. */
+    @Nullable
+    private static ServerPlayer move(ServerLevel at, Vec3 stand, Goal g, Run r, SitePlan plan, Live l, List<ServerPlayer> by) {
+        if (l.carrier == null) {
+            Vec3 thing = l.hiding.hollow() >= 0 ? AdventureWays.hollow(r, plan, l.hiding.hollow()) : stand;
+            for (ServerPlayer p : by) {
+                if (!p.isShiftKeyDown() || p.position().distanceTo(thing) > AdventureRules.TAKE) l.rest(p, "lift");
+                else if (l.work(p, "lift")) {
+                    l.carrier = p.getUUID();
+                    l.from = l.hiding.hollow();
+                    l.hiding = AdventureRules.Hiding.STAND;
+                    Notify.bar(p, Notify.Tone.HINT, "voyage.adventure.lifted", g.who());
+                    return p;
+                }
+            }
+            return null;
+        }
+        ServerPlayer p = by.stream().filter(x -> x.getUUID().equals(l.carrier) && x.isAlive()).findFirst().orElse(null);
+        if (p == null || plan.at(p.getX() - r.x() - 0.5, p.getY() - r.y(), p.getZ() - r.z() - 0.5) != SitePlan.INSIDE) { // it goes back on its stand
+            l.carrier = null;
+            l.hiding = AdventureRules.Hiding.STAND;
+            return null;
+        }
+        at.sendParticles(ParticleTypes.END_ROD, p.getX(), p.getY() + p.getBbHeight() + 0.4, p.getZ(), 2, 0.1, 0.1, 0.1, 0);
+        for (int n = 0; n < 2; n++) {
+            Vec3 hollow = AdventureWays.hollow(r, plan, n);
+            if (n == l.from) continue;
+            light(at, hollow, ParticleTypes.HAPPY_VILLAGER);
+            if (p.position().distanceTo(hollow) > AdventureRules.TUCK) continue;
+            l.carrier = null;
+            l.hiding = AdventureRules.Hiding.in(n);
+            l.fooled.clear();
+            at.playSound(null, p.blockPosition(), SoundEvents.DECORATED_POT_INSERT, SoundSource.PLAYERS, 1f, 0.8f);
+            Notify.bar(p, Notify.Tone.NEWS, "voyage.adventure.tucked", g.who());
+            return null;
+        }
+        return p;
     }
 
     private static AdventureRules.Seen defeat(PlanetLevel level, Vec3 thing, Goal g, Run r, Live l, List<ServerPlayer> here) {
         ServerPlayer p = near(here, thing, 48);
         CreatureEntity beast = one(level, l);
+        if (!l.dead && beast == null && l.wooed) { // won over, and gone to its new home already
+            l.dead = true;
+            l.tally = l.tally.calm();
+        }
         if (!l.dead && beast == null && p != null) {
-            beast = make(level, level, Finds.guardianDesign(level, r.serial()), thing.add(9, 0, 0), r);
+            SitePlan plan = r.plan();
+            Vec3 den = plan == null ? thing.add(9, 0, 0) : AdventureWays.back(r, plan);
+            beast = make(level, level, Finds.guardianDesign(level, r.serial()), den, r);
             beast.setRank(StageGoals.Rank.ALPHA);
             beast.setGivenName(g.who());
             BlockPos at = BlockPos.containing(thing);
-            LairSites.settle(level, beast, at.east(9), at);
+            LairSites.settle(level, beast, BlockPos.containing(den), at);
             level.addFreshEntity(beast);
             level.playSound(null, at, SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 1f, 0.8f);
             l.one = beast.getUUID();
             if (!l.ambushed) foes(level, level, thing, g, r, l, here, false);
             l.ambushed = true;
         }
-        if (beast != null && beast.isKnockedOut()) l.dead = true; // stunned is beaten, and it may live
-        else if (beast != null && beast.getTarget() == null && p != null) beast.setTarget(p);
+        if (beast != null && !l.dead) {
+            l.wooed = beast.impress().active();
+            if (AdventureWays.calm(beast, here)) {
+                l.dead = true;
+                l.tally = l.tally.calm();
+                beast.setTarget(null);
+                beast.getPersistentData().remove(OF); // it goes its own way
+                l.one = null;
+            } else if (beast.isKnockedOut()) { // stunned is beaten, and it may live
+                l.dead = true;
+                l.tally = l.tally.stun();
+            } else if (AdventureWays.courted(beast, here)) beast.setTarget(null);
+            else if (beast.getTarget() == null && p != null) beast.setTarget(p);
+        }
         hunt(level, l, here);
         return new AdventureRules.Seen(p != null, 0, false, l.dead);
     }
@@ -655,8 +885,23 @@ public final class Adventures {
             l.one = friend.getUUID();
         }
         if (friend == null) return new AdventureRules.Seen(false, 0, false, l.dead);
-        ServerPlayer p = near(here, friend.position(), 24);
-        if (p != null && friend.distanceTo(p) > 3) friend.getNavigation().moveTo(p, 1.25);
+        ServerPlayer p = friend.getVehicle() instanceof ServerPlayer bearer ? bearer : near(here, friend.position(), 24);
+        friend.setAirSupply(friend.getMaxAirSupply());
+        if (!friend.isPassenger()) for (ServerPlayer o : here) {
+            if (!o.isShiftKeyDown() || o.distanceTo(friend) > 3 || o.isVehicle() || o.isPassenger()) l.rest(o, "bear");
+            else if (l.work(o, "bear")) {
+                Way.Body b = AdventureWays.body(o);
+                if (b.height() < AdventureRules.BEARS && !b.strong()) Notify.bar(o, Notify.Tone.NOTE, "voyage.adventure.too_small", g.who());
+                else if (friend.startRiding(o, true)) {
+                    o.connection.send(new net.minecraft.network.protocol.game.ClientboundSetPassengersPacket(o)); // nobody tells a player of their own riders
+                    Notify.bar(o, Notify.Tone.NEWS, "voyage.adventure.on_back", g.who());
+                    break;
+                }
+            }
+        }
+        if (p != null) l.tally = l.tally.went(friend.isPassenger());
+        if (friend.isPassenger()) friend.getNavigation().stop();
+        else if (p != null && friend.distanceTo(p) > 3) friend.getNavigation().moveTo(p, 1.25);
         else friend.getNavigation().stop();
         double left = flat(friend, r.ex(), r.ez());
         if (!l.ambushed && left < g.distance() * 0.6 && p != null) {
@@ -668,19 +913,30 @@ public final class Adventures {
         return new AdventureRules.Seen(p != null, 0, left <= AdventureRules.ARRIVE && p != null, l.dead);
     }
 
+    /** Who has what is carried: one of the party, or a creature of theirs it was handed to. */
+    @Nullable
+    private static LivingEntity carrier(MinecraftServer server, Live l, PlanetLevel level, List<ServerPlayer> here, List<ServerPlayer> aboard) {
+        if (l.carrier == null) return null;
+        ServerPlayer p = server.getPlayerList().getPlayer(l.carrier);
+        if (p != null) return p.isAlive() && (here.contains(p) || aboard.contains(p)) ? p : null;
+        for (ServerLevel at : List.of(level, server.getLevel(Interiors.KEY) == null ? level : server.getLevel(Interiors.KEY)))
+            if (at.getEntity(l.carrier) instanceof CreatureEntity c && c.isAlive() && !c.isDowned()) return c;
+        return null;
+    }
+
     private static AdventureRules.Seen carry(MinecraftServer server, PlanetLevel level, ServerLevel at, Vec3 thing, Goal g, Run r, Live l, List<ServerPlayer> here, List<ServerPlayer> aboard, List<ServerPlayer> by, boolean inside) {
-        ServerPlayer has = l.carrier == null ? null : server.getPlayerList().getPlayer(l.carrier);
-        if (l.carrier != null && (has == null || !has.isAlive() || !here.contains(has) && !aboard.contains(has))) { // it is back where it was
+        LivingEntity has = carrier(server, l, level, here, aboard);
+        if (l.carrier != null && has == null) { // it is back where it was
             l.carrier = null;
-            has = null;
             for (ServerPlayer p : here) Notify.bar(p, Notify.Tone.NOTE, "voyage.adventure.left_behind", g.who());
         }
         // Aboard, it can only be taken up inside.
         if (has == null && (!inside || at != level)) {
-            has = near(by, thing, AdventureRules.TAKE);
-            if (has != null) {
+            ServerPlayer takes = near(by, thing, AdventureRules.TAKE);
+            if (takes != null) {
+                has = takes;
                 l.carrier = has.getUUID();
-                Notify.alert(has, Notify.text("voyage.adventure.taken", g.who()));
+                Notify.alert(takes, Notify.text("voyage.adventure.taken", g.who()));
                 at.playSound(null, has.blockPosition(), SoundEvents.AMETHYST_BLOCK_PLACE, SoundSource.PLAYERS, 1f, 1.2f);
                 if (!l.ambushed) foes(level, at, thing, g, r, l, by, inside);
                 l.ambushed = true;
@@ -689,9 +945,21 @@ public final class Adventures {
         int hits = l.hits;
         l.hits = 0;
         if (has == null) return new AdventureRules.Seen(false, 0, false, false);
-        has.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 0, true, false));
+        if (has instanceof ServerPlayer p) {
+            Way.Body b = AdventureWays.body(p);
+            if (!b.strong()) p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 0, true, false));
+            if (b.arms() < AdventureRules.SPARE_ARMS) p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 30, 0, true, false)); // its hands are full
+        }
         ((ServerLevel) has.level()).sendParticles(ParticleTypes.END_ROD, has.getX(), has.getY() + has.getBbHeight() + 0.4, has.getZ(), 2, 0.1, 0.1, 0.1, 0);
-        hunt(at, l, by);
+        if (inside || r.plan() == null) hunt(at, l, by);
+        else for (CreatureEntity c : out(level, l)) { // they come in to look, and go for whoever they see
+            if (c.getTarget() != null && c.getTarget().isAlive() && c.distanceTo(c.getTarget()) < 32) continue;
+            LivingEntity seen = AdventureWays.sees(c, has) ? has : here.stream().filter(p -> AdventureWays.sees(c, p)).findFirst().orElse(null);
+            c.setTarget(seen);
+            if (seen == null) c.getNavigation().moveTo(thing.x, thing.y, thing.z, 1);
+        }
+        LivingEntity who = has;
+        if (hits > 0 || out((ServerLevel) has.level(), l).stream().anyMatch(c -> c.getTarget() == who)) l.tally = l.tally.notice();
         return new AdventureRules.Seen(true, hits, has.level() == level && flat(has, r.ex(), r.ez()) <= AdventureRules.ARRIVE, false);
     }
 
@@ -700,7 +968,7 @@ public final class Adventures {
         boolean out = g.act() == Act.ESCORT || g.act() == Act.CARRY && l.carrier != null;
         if (out) light(level, new Vec3(r.ex() + 0.5, level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, r.ex(), r.ez()), r.ez() + 0.5), ParticleTypes.HAPPY_VILLAGER);
         else if (g.act() != Act.DEFEAT) light(at, thing, ParticleTypes.END_ROD);
-        if (++l.told % TELL_EVERY != 1) return;
+        if (++l.guided % TELL_EVERY != 1) return;
         for (ServerPlayer p : here) {
             double dx = (out ? r.ex() : r.x()) + 0.5 - p.getX(), dz = (out ? r.ez() : r.z()) + 0.5 - p.getZ(), d = Math.hypot(dx, dz);
             if (d > (out ? AdventureRules.ARRIVE : TELL_FROM)) Notify.bar(p, Notify.Tone.HINT, "voyage.adventure.way", (int) Math.round(d), Notify.text("voyage.life.compass." + SurveyRules.compass(dx, dz)));
@@ -723,7 +991,7 @@ public final class Adventures {
 
     private static List<CreatureEntity> out(ServerLevel level, Live l) {
         List<CreatureEntity> out = new ArrayList<>();
-        for (UUID id : l.foes) if (level.getEntity(id) instanceof CreatureEntity c && c.isAlive() && !c.isKnockedOut()) out.add(c);
+        for (UUID id : l.foes) if (level.getEntity(id) instanceof CreatureEntity c && c.isAlive() && !c.isKnockedOut() && !l.flees.containsKey(id)) out.add(c);
         return out;
     }
 
@@ -733,10 +1001,10 @@ public final class Adventures {
     }
 
     private static void hunt(ServerLevel level, Live l, List<ServerPlayer> of) {
-        for (CreatureEntity c : out(level, l)) if (c.getTarget() == null || !c.getTarget().isAlive()) c.setTarget(near(of, c.position(), 32));
+        for (CreatureEntity c : out(level, l)) if (!l.flees.containsKey(c.getUUID()) && (c.getTarget() == null || !c.getTarget().isAlive())) c.setTarget(near(of, c.position(), 32));
     }
 
-    private static CreatureEntity make(PlanetLevel planet, ServerLevel level, @Nullable Genome design, Vec3 at, Run r) {
+    static CreatureEntity make(PlanetLevel planet, ServerLevel level, @Nullable Genome design, Vec3 at, Run r) {
         CreatureEntity c = java.util.Objects.requireNonNull(Primordia.CREATURE.get().create(level));
         c.setGenome(design != null ? design : Presets.ALL.get("starter").apply(UUID.randomUUID()));
         c.moveTo(at.x, at.y, at.z, level.getRandom().nextFloat() * 360, 0);
@@ -752,7 +1020,9 @@ public final class Adventures {
             Genome design = Finds.guardianDesign(planet, r.serial());
             if (inside && design != null) design = GenomeEdits.reshape(design, 0.8, 0.18);
             Vec3 at;
-            if (inside) at = door(level.getServer(), plot(l)).add((i % 2) * 0.6 - 0.3, 0, (i / 2) * 0.6 - 0.3);
+            SitePlan plan = inside || g.act() == Act.ESCORT ? null : r.plan();
+            if (plan != null) at = AdventureWays.front(r, plan, i); // walls all round: they come as anybody may
+            else if (inside) at = door(level.getServer(), plot(l)).add((i % 2) * 0.6 - 0.3, 0, (i / 2) * 0.6 - 0.3);
             else {
                 double a = level.getRandom().nextDouble() * Math.PI * 2;
                 at = round.add(Math.cos(a) * 14, 0, Math.sin(a) * 14);
@@ -760,7 +1030,7 @@ public final class Adventures {
             CreatureEntity c = make(planet, level, design, at, r);
             if (!inside) LairSites.settle(level, c, BlockPos.containing(at), BlockPos.containing(round));
             level.addFreshEntity(c);
-            c.setTarget(near(by, c.position(), 32));
+            if (plan == null || g.act() != Act.CARRY) c.setTarget(near(by, c.position(), 32));
             l.foes.add(c.getUUID());
         }
         if (n > 0) level.playSound(null, BlockPos.containing(round), SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 0.6f, 1.6f);
@@ -769,10 +1039,15 @@ public final class Adventures {
     /** The next goal starts with nothing left of the last but the ruin. */
     private static void next(MinecraftServer server, Live l) {
         discard(server, l);
-        l.dead = l.ambushed = false;
+        l.dead = l.ambushed = l.wooed = false;
+        l.tally = AdventurePath.Tally.NONE;
+        l.hiding = AdventureRules.Hiding.STAND;
+        l.from = -1;
+        for (Set<UUID> some : List.of(l.heardRoar.keySet(), l.flees.keySet(), l.fooled)) some.clear();
+        l.work.clear();
         l.carrier = null;
         l.hits = 0;
-        l.told = 0;
+        l.guided = 0;
     }
 
     /** Whether a creature is no longer the adventure's to put away: somebody won it over, or stunned it and still may. */
@@ -781,14 +1056,21 @@ public final class Adventures {
     }
 
     private static void discard(MinecraftServer server, Live l) {
-        Set<UUID> all = new HashSet<>(l.foes);
-        if (l.one != null) all.add(l.one);
-        for (UUID id : all) for (ServerLevel level : server.getAllLevels()) if (level.getEntity(id) instanceof CreatureEntity c) {
-            if (kept(c)) c.getPersistentData().remove(OF);
-            else c.discard();
-        }
+        for (UUID id : l.foes) away(server, id);
+        if (l.one != null) away(server, l.one);
         l.foes.clear();
         l.one = null;
+    }
+
+    private static void away(MinecraftServer server, UUID id) {
+        for (ServerLevel level : server.getAllLevels()) if (level.getEntity(id) instanceof CreatureEntity c) {
+            if (kept(c)) c.getPersistentData().remove(OF);
+            else {
+                Entity bearer = c.getVehicle();
+                c.discard();
+                if (bearer instanceof ServerPlayer p) p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetPassengersPacket(p));
+            }
+        }
     }
 
     // ---- the ship ----------------------------------------------------------------------------------------------
@@ -801,7 +1083,7 @@ public final class Adventures {
         w.dress(ShipLayout.starter(Hull.HAULER));
         w.run = r.site();
         w.team = r.team();
-        w.moveTo(r.x() + 0.5, r.y() + 0.2, r.z() + 0.5, Math.floorMod(r.serial() * 77, 360), 0);
+        w.moveTo(r.x() + 0.5, r.y() + 0.2, r.z() + 0.5, r.plan() == null ? Math.floorMod(r.serial() * 77, 360) : (90 + 90 * r.plan().quarter(0)) % 360, 0); // its Bay door is the front
         level.addFreshEntity(w);
         l.wreck = w.getUUID();
     }
@@ -839,8 +1121,15 @@ public final class Adventures {
 
         @Override
         public InteractionResult interact(Player player, InteractionHand hand) {
-            if (player instanceof ServerPlayer p && hand == InteractionHand.MAIN_HAND) goIn(p, this);
+            if (player instanceof ServerPlayer p && hand == InteractionHand.MAIN_HAND && mayGoIn(p)) goIn(p, this);
             return InteractionResult.sidedSuccess(level().isClientSide);
+        }
+
+        /** Whether the side of it they stand at lets them in. Somebody else's party is told off by {@link #goIn}. */
+        private boolean mayGoIn(ServerPlayer p) {
+            if (!RelicHunt.team(p.server, p.getUUID()).equals(team)) return true;
+            Run r = Data.get(p.server).get().runs().values().stream().filter(x -> x.site().equals(run)).findFirst().orElse(null);
+            return r == null || r.plan() == null || AdventureWays.mayBoard(p, r, r.plan(), live(r), this);
         }
 
         @Override
@@ -890,6 +1179,7 @@ public final class Adventures {
         int dna = AdventureRules.dna(a, before.times(), before.day() == today);
         d.update(b -> b.finished(p.getUUID(), r.adventure(), today));
         if (dna > 0) Progression.giveDna(p, dna, "the adventure " + a.name());
+        if (dna > 0 && Jumps.level(p.server, r.planet()) instanceof PlanetLevel level) AdventureWays.step(p, level, r.serial());
         if (before.times() == 0) a.gear().ifPresent(k -> reward(p, k));
         Notify.Toast.of("adventures").title("voyage.adventure.done", a.name()).detail(Notify.text(r.giver().isEmpty() ? "voyage.adventure.done_found" : "voyage.adventure.done_job", dna)).send(p);
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.REWARD_CHIME.get(), SoundSource.PLAYERS, 0.8f, 1f);
@@ -905,6 +1195,9 @@ public final class Adventures {
     /** Takes in the creatures and the ship, with everybody in it put out first. */
     private static void putAway(MinecraftServer server, Run r, Live l) {
         next(server, l);
+        if (l.guard != null) away(server, l.guard);
+        l.guard = null;
+        l.guardFell = l.guardWooed = false;
         if (l.wreck == null) return;
         var b = Boarding.ofPrize(l.wreck);
         if (b != null) Boarding.end(server, b, false);
@@ -976,6 +1269,42 @@ public final class Adventures {
     /** Makes a planet's adventures as if they had never been, but for what was finished. */
     public static void forTestsForget(MinecraftServer server, String planet) {
         forget(server, planet);
+    }
+
+    /** How a party's site is laid out, and which of its ways stand open, a bit for each. */
+    public static Optional<SitePlan> forTestsPlan(MinecraftServer server, UUID team, String planet) {
+        return Optional.ofNullable(Data.get(server).get().runs().get(team + "|" + planet)).map(Run::plan);
+    }
+
+    public static int forTestsOpen(MinecraftServer server, UUID team, String planet) {
+        return Data.get(server).get().runs().get(team + "|" + planet).open();
+    }
+
+    /** Lays a party's site out another way, before it stands. */
+    public static void forTestsPlan(MinecraftServer server, UUID team, String planet, SitePlan plan) {
+        Data.get(server).update(b -> {
+            Run r = b.runs().get(team + "|" + planet);
+            return b.run(new Run(r.team(), r.adventure(), r.giver(), r.planet(), r.serial(), r.x(), r.y(), r.z(), r.ex(), r.ez(), r.raised(), r.goal(), r.count(), r.left(), r.days(), r.day(), r.played(), plan.write(), 0));
+        });
+    }
+
+    public static Optional<UUID> forTestsGuard(MinecraftServer server, UUID team, String planet) {
+        return Optional.ofNullable(live(Data.get(server).get().runs().get(team + "|" + planet)).guard);
+    }
+
+    public static boolean forTestsHand(ServerPlayer p, LivingEntity to) {
+        return hand(p, to);
+    }
+
+    /** How often a player has gone by a kind of way or a path, by its id. */
+    public static int learned(ServerPlayer p, String id) {
+        Learned l = Data.get(p.server).get().learned(p.getUUID());
+        return l.ways().getOrDefault(id, l.paths().getOrDefault(id, 0));
+    }
+
+    /** Steps towards parts that are begun. */
+    public static int forTestsSteps(ServerPlayer p) {
+        return Data.get(p.server).get().learned(p.getUUID()).parts().values().stream().mapToInt(Integer::intValue).sum();
     }
 
     public static boolean forTestsOfRuin(ServerLevel level, BlockPos pos) {

@@ -538,6 +538,8 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Kindling | The Forgeheart's gift: a belt tool that raises a planet to Living in one use, 42 uses for a town, for good (name is a placeholder) | staff, wand |
 | Relic; set | A rare thing found on a planet, one of a set of five; a team finds each spot's once. A finished set pays once (names are placeholders) | artifact, collectible |
 | Adventure; party, site | A small mission on foot; the town or lone player it belongs to; the ruin or ship put out for it | quest, dungeon, instance |
+| Way; flooded way, way over a drop, low hole, dark way, burning or frozen way, way of bad air, heavy door, guarded front | One of the three ways into an adventure's site, each easy for a different body. Code says arm, heart and piece | route, entrance, lane |
+| Guard (of a front); hollow | The hunter that watches a site's front; a place in its back wall to hide what is kept | sentry; stash |
 | Captain's gear; Shield Band, Jump Pack, Glider, Striders, Mender, Pack Caller | What a captain wears on foot beside armour, one piece each in the shield, movement and helper slots, in tiers I to III | equipment, gadget, implant |
 | Catalogue; card | The part of the Journal's Story with a card for everything a player has met or made; one card is one creature, outfit, hut, building, vehicle, ship, planet, star, empire or relic | Sporepedia, encyclopedia, collection |
 | Shared shelf | The Catalogue's list of designs players on this server chose to share | gallery, market |

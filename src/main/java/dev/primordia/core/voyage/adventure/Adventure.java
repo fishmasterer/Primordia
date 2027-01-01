@@ -78,6 +78,7 @@ public record Adventure(String name, String text, Site.Kind site, boolean relic,
         if (goals.size() < 2 || goals.size() > 5 || goals.getFirst().act() != Act.REACH) throw new IllegalArgumentException("Two to five goals, and the first is to get there");
         if (site != null && !SITES.contains(site)) throw new IllegalArgumentException("No adventure can be played at a " + site.name().toLowerCase(Locale.ROOT));
         if (site == null && goals.stream().anyMatch(g -> g.act() == Act.DEFEAT || g.act() == Act.ESCORT)) throw new IllegalArgumentException("A ship's rooms are too small for a beast or somebody to walk with");
+        if (site != null && goals.stream().anyMatch(g -> g.distance() > 0 && g.distance() < SitePlan.RADIUS + 8)) throw new IllegalArgumentException("The way ends outside the site");
         if (days < 1 || dna < 0 || pay < 0 || standing < 0) throw new IllegalArgumentException("Days, DNA, pay and standing are never less than nothing");
     }
 
