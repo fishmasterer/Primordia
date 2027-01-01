@@ -111,6 +111,7 @@ final class WreckMoves {
     }
 
     void tick(ServerLevel level) {
+        Wading.hers(boss, level, "wreck", ApexMoves.WRECK_SWIMS);
         CombatState combat = boss.combat();
         Kind now = combat.phase() == Phase.STRIKE ? combat.kind() : null;
         if (door >= 0) {

@@ -21,7 +21,7 @@ Drawings of each are in the project files under `arenas/`.
 | `GROVE` | Vinefang Stalker | Spiked logs on ropes, snapjaws, vines up to a road of boughs |
 | `LAKE` | Frostmane Colossus | Cracked ice, a snow shelf, ice pillars, hot pools |
 | `CAVE` | Nightbellow | Stone teeth, light crystals, warm wind |
-| `SHIP` | Wreckback | The tide, cannons, powder barrels, a mast |
+| `SHIP` | Wreckback | The tide, cannons, powder barrels, a mast. The tide comes two blocks up: a block over the level beach, deeper in its dips |
 | `MESA` | Redcrag Ravager | Rock stacks, boulders on the ledge, a mine cart round it |
 | `TEMPLE` | Dunesting Tyrant | Stone floors, gongs, quicksand |
 | `WOOD` | Rootcrown Hart | Root walls, hives, mushrooms to bounce on, the heart root |

@@ -2,9 +2,11 @@ package dev.primordia.neoforge.entity;
 
 import dev.primordia.core.companion.ApexMoves;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -12,8 +14,8 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 
 /**
- * Server side: whoever fights the Miremother finds their feet in her water. On its bed they go as fast as on land, and swimming half
- * as well as that, as with Depth Strider; it wears off a moment after she has lost sight of them. Not saved.
+ * Server side: whoever fights the Miremother or the Wreckback finds their feet in its water. On its bed they go as fast as on land, and swimming half
+ * as well as that, as with Depth Strider; it wears off a moment after it has lost them. Not saved.
  */
 public final class Wading {
     private Wading() {}
@@ -33,6 +35,19 @@ public final class Wading {
                 return true;
             });
         });
+    }
+
+    /**
+     * The water is its own, if it has this {@code body}: it swims after whom it fights at {@code swims} blocks a second and never goes
+     * round the water, and they find their feet in it. Every apex carries every apex's moves, so each asks for its own body.
+     */
+    static void hers(CreatureEntity boss, ServerLevel level, String body, double swims) {
+        if (boss.tickCount % 10 != 0 || !body.equals(boss.apexBody())) return;
+        LivingEntity aim = boss.combat().aim();
+        boss.setSwimPace(aim == null ? 0 : swims);
+        if (aim == null) return;
+        boss.setPathfindingMalus(PathType.WATER, 0);
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, boss.getBoundingBox().inflate(ApexMoves.WADE_RANGE, 12, ApexMoves.WADE_RANGE), boss.partMoves()::isFoe)) keep(e);
     }
 
     /** It wades from now on, and for a little while after this was last said. */

@@ -602,7 +602,7 @@ public final class ArenaThings implements ArenaHandler, ArenaWorks.Out {
     }
 
     /** How many blocks the tide rises, and how far out from the middle it is seen to. */
-    private static final int DEEP = 3, SEA = 70;
+    private static final int DEEP = 2, SEA = 70;
 
     /** The hollow runs dry, from the top down, and what lay on the water with it. */
     private void drain() {
