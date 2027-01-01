@@ -218,7 +218,7 @@ final class Melee {
         double dx = e.x - f.x, dz = e.z - f.z, d = Math.max(1e-6, Math.hypot(dx, dz));
         List<Fighter> out = new ArrayList<>(2);
         for (Fighter o : f.army.enemy.fighters) {
-            if (o == e || !o.up()) continue;
+            if (o == e || !o.up() || o.aloft || o.under) continue;
             double ox = o.x - f.x, oz = o.z - f.z;
             if (Math.abs(ox) > 6 || Math.abs(oz) > 6) continue;
             double far = Math.hypot(ox, oz);

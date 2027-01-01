@@ -58,7 +58,13 @@ public record Troop(int index, String id, Role role, int tier, double health, do
         /** Good against those who shoot, and its first blow after a run knocks its foe down. */
         FAST,
         /** Only the braced stop its charge. */
-        HEAVY
+        HEAVY,
+        /** On a battlefield it crosses over a line and comes down behind it ({@code core/battle/Passage}). */
+        FLIES,
+        /** The same under it, where there is earth. */
+        DIGS,
+        /** Water doesn't slow it: it lies in it, and strikes harder from it. */
+        SWIMS
     }
 
     /**
@@ -83,8 +89,8 @@ public record Troop(int index, String id, Role role, int tier, double health, do
     /** The parts a role fights with: those of these names, and any that shoots or gives at least this much. */
     public record Wears(Set<String> parts, boolean shoots, Map<String, Double> stats) {}
 
-    /** What a body must be like, all of it: one of these parts, these numbers at least or below, and whether it shoots or is quick. */
-    public record Body(Set<String> parts, boolean shoots, boolean quick, Map<String, Double> least, Map<String, Double> below) {}
+    /** What a body must be like, all of it: one of these parts, this that it can do, these numbers at least or below, and whether it shoots or is quick. */
+    public record Body(Set<String> parts, String can, boolean shoots, boolean quick, Map<String, Double> least, Map<String, Double> below) {}
 
     private static final String FILE = "/data/primordia/troops.json";
     private static volatile Listed list;
@@ -150,7 +156,11 @@ public record Troop(int index, String id, Role role, int tier, double health, do
     /** The troop a line begins with. */
     public Troop root() {
         Troop t = this;
-        while (!t.first()) t = t.from().get(0);
+        // Those of every land are a line of their own, though each land's first troop can become one.
+        while (!t.first()) {
+            Troop now = t;
+            t = t.from().stream().filter(x -> x.role == now.role).findFirst().orElse(t.from().get(0));
+        }
         return t;
     }
 
@@ -196,7 +206,7 @@ public record Troop(int index, String id, Role role, int tier, double health, do
     }
 
     private static Body body(JsonObject b) {
-        return new Body(Set.copyOf(strings(b, "parts")), is(b, "shoots"), is(b, "quick"), numbers(b, "_from"), numbers(b, "_below"));
+        return new Body(Set.copyOf(strings(b, "parts")), b.has("can") ? "primordia:" + b.get("can").getAsString() : "", is(b, "shoots"), is(b, "quick"), numbers(b, "_from"), numbers(b, "_below"));
     }
 
     private static boolean is(JsonObject o, String key) {

@@ -73,3 +73,4 @@ doesn't send it, and a line says that it isn't known yet.
 ## What goes by it
 
 - **Battles**: how each people holds and breaks, and its hours ([battle-ai.md](battle-ai.md), "Bodies, ground and hour").
+- **Sieges**: what a city has against wings, and whether it feels somebody dig ([sieges.md](sieges.md), "Over the wall and under it").

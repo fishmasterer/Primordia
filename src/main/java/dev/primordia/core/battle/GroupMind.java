@@ -196,6 +196,8 @@ final class GroupMind {
             case HARRY -> circles && g.range() > 0 && prey != null ? 1 : 0;
             case GUARD_SIDE -> rides && !(plan == Plan.RIDERS_FIRST && !joined) && !(joined && !stands && !leaving && backed()) ? 1.2 : circles ? 0.5 : 0;
             case GO_ROUND -> !rides || !joined || stands || leaving || prey == null ? 0 : g.job == Job.GO_ROUND && g.round < 3 || facing(prey) != g && behind(prey) ? 1.2 : 0;
+            case FLY_OVER, DIG_UNDER -> g.pass == null || g.pass.over != (j == Job.FLY_OVER) || leaving || prey == null ? 0 : g.job == j && g.round == 2 && now - g.roundSince < 200 || crosses(now, joined) ? CROSSES : 0;
+            case LIE_IN_WATER -> lies(now, leaving) ? CROSSES : 0;
             case VANGUARD -> rides && plan == Plan.RIDERS_FIRST && !joined ? 1.2 : 0;
             case PULL_BACK -> pullBack() * (leaving && !g.foot() ? 1.5 : 1);
             case RESERVE -> 0.04;
@@ -204,6 +206,50 @@ final class GroupMind {
             case RUN -> leaving && c.nearHome ? ABOVE_ALL : 0;
             case REGROUP -> 0;
         };
+    }
+
+    /** What crossing over or under them is worth to those who can, and lying in water to those who swim: more than anything else at the time. */
+    private static final double CROSSES = 2.2;
+
+    /** Whether now is the time to cross. Fliers go once the lines are about to meet. Diggers are long about it, so they go down as soon as they are near enough, but never out of a fight they are in, nor from a line that can't hold without them, nor to come up behind as many as they are: those would swallow them. */
+    private boolean crosses(int now, boolean joined) {
+        Group t = roundFor();
+        if (g.pass.over) return joined && g.pass.open(now, t);
+        return g.job == Job.DIG_UNDER ? g.pass.open(now, t) : !g.engaged(now) && t != null && g.count() > t.count() && holds() && g.pass.may(now, t);
+    }
+
+    /** Whether the line holds without this group: the rest who fight hand to hand on foot are at least half as many as the enemy's. */
+    private boolean holds() {
+        int own = 0, theirs = 0;
+        for (Group o : army.groups) if (o != g && o.fights() && o.foot()) own += o.count();
+        for (Group e : army.enemy.groups) if (e.fights() && e.foot()) theirs += e.count();
+        return own * 2 >= theirs;
+    }
+
+    /** How far from their post swimmers go for water, and how near the enemy comes before they look whether it comes for them. */
+    private static final double WATER = 26, RISES = 15;
+    private double[] water;
+    private int waterAt = -10_000;
+
+    /** Whether there is water by its post for swimmers to lie in, and no fight to go to. */
+    private boolean lies(int now, boolean leaving) {
+        if (!g.has(Troop.Trait.SWIMS) || leaving || near == null || !army.commander.plan().waits()) return false; // an army on the march takes them along
+        if (now - waterAt > 200) {
+            waterAt = now;
+            water = null;
+            double least = WATER, tx = x(near) - g.postX, tz = z(near) - g.postZ, t = Math.max(1, Math.hypot(tx, tz));
+            for (int dz = -24; dz <= 24; dz += 4) for (int dx = -24; dx <= 24; dx += 4) {
+                double x = g.postX + dx, z = g.postZ + dz;
+                if (!battle.ground.wet(x, z) || !battle.ground.wet(x + 2, z + 2) || !battle.ground.wet(x - 2, z - 2)) continue;
+                double far = Math.hypot(dx, dz) - (battle.ground.deep(x, z) ? 5 : 0) - 0.3 * (dx * tx + dz * tz) / t; // sooner deep water, and on their way here
+                if (Math.hypot(x(near) - x, z(near) - z) < RISES || far >= least) continue;
+                least = far;
+                water = new double[]{x, z};
+            }
+        }
+        if (water == null || now - g.lastStruck <= 100) return false;
+        boolean comes = Math.hypot(x(near) - water[0], z(near) - water[1]) <= RISES;
+        return comes ? near.foe == g : !army.commander.met; // they let whoever comes for them wade in, and rise for a fight that is elsewhere
     }
 
     /** How much of a group of shooters it still is: all of one while half have something left to shoot. */
@@ -338,6 +384,8 @@ final class GroupMind {
                 yield e == null ? Order.goTo(g.postX, g.postZ, g.postFaceX, g.postFaceZ, Shape.LINE) : Order.of(Order.Kind.CHARGE, Shape.WEDGE, e);
             }
             case GO_ROUND -> Order.of(g.side >= 0 ? Order.Kind.GO_ROUND_LEFT : Order.Kind.GO_ROUND_RIGHT, Shape.WEDGE, roundFor());
+            case FLY_OVER, DIG_UNDER -> Order.of(g.side >= 0 ? Order.Kind.GO_ROUND_LEFT : Order.Kind.GO_ROUND_RIGHT, Shape.LINE, roundFor());
+            case LIE_IN_WATER -> Order.goTo(water[0], water[1], near == null ? c.faceX : x(near) - water[0], near == null ? c.faceZ : z(near) - water[1], Shape.LINE);
             case VANGUARD -> { // all of them in one body before the line
                 double all = 0, before = 0;
                 for (Group o : army.groups) if (o.riders() && o.fights()) {
@@ -370,6 +418,7 @@ final class GroupMind {
         if (g.round > 0 && now != null && now.fights()) return now;
         if (now != null && now.fights() && (g.order.kind() == Order.Kind.GO_ROUND_LEFT || g.order.kind() == Order.Kind.GO_ROUND_RIGHT)) return now;
         Group best = prey;
+        if (g.pass != null && !g.pass.over) return best; // diggers come up behind whoever stands before them
         double most = -1e9;
         for (Group e : army.enemy.groups) if (e.fights() && !e.fast() && army.sight.knows(e, battle.now())) {
             double w = (e.shooters() ? 1.2 : 0.6) - 0.6 * others(e) + e.strength() * 0.01;

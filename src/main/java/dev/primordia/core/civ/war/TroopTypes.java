@@ -35,9 +35,10 @@ public final class TroopTypes {
      *
      * @param first   the troop it starts as; nothing if no line takes it
      * @param quality how good it is at that, 1 to 3
+     * @param can     what its body can do, by {@link Abilities}
      * @param land    the biome its species is from, "" if that isn't known
      */
-    public record Fit(Optional<Troop> first, int quality, String land, Set<String> parts, boolean shoots, boolean quick, Map<String, Double> numbers) {
+    public record Fit(Optional<Troop> first, int quality, String land, Set<String> parts, Set<String> can, boolean shoots, boolean quick, Map<String, Double> numbers) {
         /** Whether it can be one of these: every troop on the way there takes its body. */
         public boolean serves(Troop t) {
             return takes(t) && (t.first() || t.from().stream().anyMatch(this::serves));
@@ -58,7 +59,7 @@ public final class TroopTypes {
         }
 
         private boolean meets(Troop.Body b) {
-            return (b.parts().isEmpty() || b.parts().stream().anyMatch(parts::contains)) && (!b.shoots() || shoots) && (!b.quick() || quick)
+            return (b.parts().isEmpty() || b.parts().stream().anyMatch(parts::contains)) && (b.can().isEmpty() || can.contains(b.can())) && (!b.shoots() || shoots) && (!b.quick() || quick)
                     && b.least().entrySet().stream().allMatch(e -> numbers.getOrDefault(e.getKey(), 0.0) >= e.getValue())
                     && b.below().entrySet().stream().allMatch(e -> numbers.getOrDefault(e.getKey(), 0.0) < e.getValue());
         }
@@ -82,9 +83,9 @@ public final class TroopTypes {
         n.put("tough", takes / Math.max(1e-6, deals));
         n.put("speed", s.speed());
         n.put("sight", s.perception());
-        Fit f = new Fit(Optional.empty(), 1, land, Set.copyOf(on), Shot.isRanged(p.abilities()), s.speed() >= QUICK || p.abilities().contains(Abilities.GLIDE), Map.copyOf(n));
+        Fit f = new Fit(Optional.empty(), 1, land, Set.copyOf(on), Set.copyOf(p.abilities()), Shot.isRanged(p.abilities()), s.speed() >= QUICK || p.abilities().contains(Abilities.GLIDE), Map.copyOf(n));
         Optional<Troop> first = f.lines().stream().findFirst();
-        return new Fit(first, first.map(t -> good(t.role(), n)).orElse(1), land, f.parts, f.shoots, f.quick, f.numbers);
+        return new Fit(first, first.map(t -> good(t.role(), n)).orElse(1), land, f.parts, f.can, f.shoots, f.quick, f.numbers);
     }
 
     private static int good(Troop.Role r, Map<String, Double> numbers) {

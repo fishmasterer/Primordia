@@ -79,7 +79,7 @@ public final class BattleSim {
             double pace = now < f.downUntil ? 0 : f.pace * f.speed * battle.pace(f) * (battle.wades(f) ? dev.primordia.core.field.FieldWork.WADES : 1);
             double nx = f.x + f.goX * pace + f.pushX + f.thrownX, nz = f.z + f.goZ * pace + f.pushZ + f.thrownZ;
             f.thrownX = f.thrownZ = 0;
-            if (!battle.ground.solid(nx, nz) || battle.ground.solid(f.x, f.z)) {
+            if (f.aloft() || f.under() || !battle.ground.solid(nx, nz) || battle.ground.solid(f.x, f.z)) {
                 f.x = nx;
                 f.z = nz;
             } else if (!battle.ground.solid(nx, f.z)) f.x = nx;

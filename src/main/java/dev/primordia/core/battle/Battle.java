@@ -101,6 +101,7 @@ public final class Battle {
         g.body = body.wide;
         g.deep = body.deep;
         g.standing.addAll(create(g, troop, count, body, captain));
+        g.pass = a.mob ? null : Passage.of(this, g, troop.role());
         if (a.mob) g.stance = Group.Stance.CHARGE;
         a.groups.add(g);
         minds.add(new GroupMind(this, g));
@@ -177,7 +178,7 @@ public final class Battle {
         Fighter f = new Fighter(nextFighter++, g.army, troop.role(), tier, SquadTuning.now().fieldHealth() * body.health * troop.health() * (led ? 1.6 : 1), body.damage * troop.damage() * (led ? 1.3 : 1),
                 body.speed * troop.role().speed(), body.reach + arms.reach(), body.wide, body.deep);
         f.group = g;
-        f.breed = body.breed;
+        f.breed = troop.role().has(Troop.Trait.SWIMS) ? body.breed.swimming() : body.breed;
         f.arms = arms;
         f.knows = kit.kinds();
         f.captain = led;
@@ -225,6 +226,22 @@ public final class Battle {
         return hour;
     }
 
+    private boolean rains;
+
+    /** Whether it rains or snows now: nobody flies in that. It may change as a battle goes on; who is in the air comes down as they would. */
+    public void rains(boolean is) {
+        rains = is;
+    }
+
+    public boolean rains() {
+        return rains;
+    }
+
+    /** One has come down from the sky or up from the ground beside another. */
+    void startled(Fighter who, Fighter by) {
+        fear.startle(who);
+    }
+
     /** A side fights beside its own city or town: a herd never breaks there. Before the first tick. */
     public void atHome(Army a) {
         a.defendsHome = true;
@@ -242,16 +259,16 @@ public final class Battle {
 
     /** What the ground leaves of its pace. */
     public double pace(Fighter f) {
-        return ground.pace(f.x, f.z, f.breed, f.bulk());
+        return f.aloft || f.under ? 1 : ground.pace(f.x, f.z, f.breed, f.bulk());
     }
 
     /** What mud alone leaves of it: the game's own water slows whoever it slows. */
     public double sinks(Fighter f) {
-        return ground.sinks(f.x, f.z, f.breed, f.bulk());
+        return f.aloft || f.under ? 1 : ground.sinks(f.x, f.z, f.breed, f.bulk());
     }
 
     private void vigour(Fighter f) {
-        f.vigour = (f.worn ? BreedTuning.now(BreedTuning.Key.TANK_WORN) : 1) * (f.breed.known() && !f.breed.swims() && ground.wet(f.x, f.z) ? BreedTuning.now(BreedTuning.Key.WADES) : 1);
+        f.vigour = (f.worn ? BreedTuning.now(BreedTuning.Key.TANK_WORN) : 1) * (f.breed.known() && !f.breed.swims() && ground.wet(f.x, f.z) ? BreedTuning.now(BreedTuning.Key.WADES) : f.has(Troop.Trait.SWIMS) && ground.wet(f.x, f.z) ? BreedTuning.now(BreedTuning.Key.SWIM_STRIKES) : 1);
     }
 
     /** Forms both sides up in their zones. Fighters' places say where to make their creatures. */
@@ -322,7 +339,7 @@ public final class Battle {
 
     /** Whether a body stands among the other side's stakes, which it can only wade through ({@link FieldWork#WADES}). */
     public boolean wades(Fighter f) {
-        if (works.isEmpty() || !ground.staked(f.x, f.z)) return false;
+        if (works.isEmpty() || f.aloft || f.under || !ground.staked(f.x, f.z)) return false;
         int bx = (int) Math.floor(f.x), bz = (int) Math.floor(f.z);
         for (FieldWork w : works.keySet()) if (w.side() != f.army.home) for (int i = 0; i < FieldWork.LONG; i++) if (w.x(i) == bx && w.z(i) == bz) return true;
         return false;
@@ -368,6 +385,10 @@ public final class Battle {
             g.middle();
             if (g.surprises < 0 && g.engaged(now)) g.surprises = now - a.enemy.sight.of(g).since <= SURPRISE ? now + (int) (20 * BreedTuning.now(BreedTuning.Key.STALKER_LASTS)) : 0;
             if (a.mob) continue;
+            if (g.pass != null && g.pass.going()) {
+                g.pass.tick(now);
+                continue;
+            }
             minds.get(g.id).tick(now);
             drills.get(g.id).tick(now);
         }
@@ -378,6 +399,7 @@ public final class Battle {
         for (Army a : armies) for (Fighter f : a.fighters) if (f.up() && !f.played) {
             if (now % 5 == f.thinkAt % 5) vigour(f);
             soldier.tick(f, now);
+            if (f.crosses) continue;
             melee.tick(f, now);
             stakes(f);
         }
@@ -420,7 +442,7 @@ public final class Battle {
         List<Fighter> up = new ArrayList<>();
         for (Army a : armies) for (Fighter f : a.fighters) {
             f.pushX = f.pushZ = 0;
-            if (f.up()) up.add(f);
+            if (f.up() && !f.aloft && !f.under) up.add(f);
         }
         apart(up);
     }
