@@ -29,7 +29,7 @@ import java.util.UUID;
  *   <li>The built-in wild species never go away (the original's hand-made creatures can't be turned off either), so
  *       the share of player herds is capped at {@link #MAX_CHANCE}.</li>
  *   <li>Wild cousins carry only parts wild life carries anyway (starter and fossil parts). Loot-only and
- *       command-only parts are left off, because befriending a wild creature teaches every part it has. A design
+ *       command-only parts and those of Minecraft's mobs are left off, because befriending a wild creature teaches every part it has. A design
  *       that can't stand without them doesn't spawn.</li>
  *   <li>A wild cousin is its own wild species, with an id made from the player species' id. Killing or befriending
  *       one changes your standing with the wild line, never with the player or their species.</li>
@@ -56,8 +56,9 @@ public final class PlayerDesigns {
         return Stage.order(stage) >= Stage.order(Stage.CREATURE);
     }
 
-    /** True for parts a wild creature may carry: starter parts, fossil parts and their tiers. */
-    public static boolean wildPart(PartDefinition def) {
+    /** True for parts a wild creature may carry: starter parts, fossil parts and their tiers, but no Minecraft mob's own ({@link dev.primordia.core.progress.MobParts#isMobs}). */
+    public static boolean wildPart(PartDefinition def, PartLookup lookup) {
+        if (dev.primordia.core.progress.MobParts.isMobs(def.id(), lookup)) return false;
         UnlockRule.Type t = def.unlock().type();
         return t == UnlockRule.Type.STARTER || t == UnlockRule.Type.FOSSIL
                 || t == UnlockRule.Type.REFINE; // a player's cousins keep the better tiers they wear
@@ -72,7 +73,7 @@ public final class PlayerDesigns {
         Genome body = s.body();
         List<PartPlacement> kept = new ArrayList<>();
         for (PartPlacement p : body.parts()) {
-            if (lookup.get(p.partId()).filter(PlayerDesigns::wildPart).isPresent()) kept.add(p);
+            if (lookup.get(p.partId()).filter(d -> wildPart(d, lookup)).isPresent()) kept.add(p);
         }
         if (kept.isEmpty()) return Optional.empty();
         Genome g = new Genome(body.format(), wildId(s.id()), s.name().isBlank() ? body.name() : s.name(),

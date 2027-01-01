@@ -324,7 +324,7 @@ public final class EarlyDeeds {
         List<String> lacks = new ArrayList<>();
         for (PartPlacement part : body.parts()) {
             String id = PartTiers.baseOf(part.partId());
-            if (!have.contains(id) && PartDataLoader.INSTANCE.get(id).isPresent() && !lacks.contains(id)) lacks.add(id);
+            if (!have.contains(id) && dev.primordia.neoforge.progress.Progression.bodiesTeach(id) && PartDataLoader.INSTANCE.get(id).isPresent() && !lacks.contains(id)) lacks.add(id);
         }
         if (lacks.isEmpty()) return false;
         Samples.give(p, lacks.get(p.getRandom().nextInt(lacks.size())), null);

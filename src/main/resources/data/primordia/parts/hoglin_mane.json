@@ -1,0 +1,23 @@
+{
+ "model": "primordia:parts/hoglin_mane",
+ "slot": "detail",
+ "socket": "surface",
+ "complexity": 6,
+ "cost": 45,
+ "reach": 0.5,
+ "stats": {
+  "defence": 1,
+  "health": 2
+ },
+ "unlock": {
+  "type": "mob",
+  "mob": "minecraft:hoglin"
+ },
+ "display": {
+  "type": "primordia:flare",
+  "power": 2
+ },
+ "abilities": [
+  "primordia:intimidate"
+ ]
+}

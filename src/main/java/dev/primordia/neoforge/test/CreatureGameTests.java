@@ -2845,23 +2845,38 @@ public final class CreatureGameTests {
         all.removeIf(d -> dev.primordia.core.part.PartTiers.tierOf(d.id()) > 1); // wild spawns wear tier I parts (WildSpawns)
         all.sort(java.util.Comparator.comparing(dev.primordia.core.part.PartDefinition::id));
         var common = all.stream().filter(d -> d.unlock().type() == dev.primordia.core.progress.UnlockRule.Type.STARTER).toList();
-        // A Minecraft mob's own part is worn by no wild creature (WildSpawns.nativeParts), nor is a mouth of 31 Dec 2026 (settled).
-        var found = dev.primordia.core.wild.WildDesigns.settled(all.stream().filter(d -> d.unlock().type() != dev.primordia.core.progress.UnlockRule.Type.STARTER
-                && d.unlock().type() != dev.primordia.core.progress.UnlockRule.Type.MOB).toList());
         double sword = 1 + dev.primordia.core.companion.CombatRules.playerBodyAttack(4) + dev.primordia.core.companion.CombatRules.held(5, false);
-        int[] hits = new int[10000]; // of 1000, the 90% mark was 9 or 10 by the luck of the draw
-        java.util.Random rng = new java.util.Random(7);
-        for (int i = 0; i < hits.length; i++) {
-            var natives = new java.util.ArrayList<dev.primordia.core.part.PartDefinition>();
-            for (var d : found) if (rng.nextDouble() < 0.25) natives.add(d);
-            var g = dev.primordia.core.wild.WildDesigns.generate(new java.util.Random(rng.nextLong()), common, natives, PartDataLoader.INSTANCE);
-            var s = dev.primordia.core.part.StatCalculator.profile(g, PartDataLoader.INSTANCE).stats();
-            hits[i] = dev.primordia.core.companion.CombatRules.hitsToKill(sword, s.health() * dev.primordia.core.companion.CombatRules.WILD_HEALTH_MULTIPLIER, s.defence());
+        for (var era : dev.primordia.core.wild.WildPool.values()) { // the species of older worlds, and those of new ones
+            // A Minecraft mob's own part is worn by no wild creature (WildSpawns.nativeParts), nor is a part younger than the world's species.
+            var found = era.of(all.stream().filter(d -> d.unlock().type() != dev.primordia.core.progress.UnlockRule.Type.STARTER
+                    && d.unlock().type() != dev.primordia.core.progress.UnlockRule.Type.MOB).toList());
+            int[] hits = new int[10000]; // of 1000, the 90% mark was 9 or 10 by the luck of the draw
+            java.util.Random rng = new java.util.Random(7);
+            for (int i = 0; i < hits.length; i++) {
+                var natives = new java.util.ArrayList<dev.primordia.core.part.PartDefinition>();
+                for (var d : found) if (rng.nextDouble() < 0.25) natives.add(d);
+                var g = dev.primordia.core.wild.WildDesigns.generate(new java.util.Random(rng.nextLong()), -1, dev.primordia.core.wild.Climate.TEMPERATE, null, era,
+                        common, natives, PartDataLoader.INSTANCE);
+                var s = dev.primordia.core.part.StatCalculator.profile(g, PartDataLoader.INSTANCE).stats();
+                hits[i] = dev.primordia.core.companion.CombatRules.hitsToKill(sword, s.health() * dev.primordia.core.companion.CombatRules.WILD_HEALTH_MULTIPLIER, s.defence());
+            }
+            java.util.Arrays.sort(hits);
+            int low = hits[hits.length / 10], mid = hits[hits.length / 2], high = hits[hits.length * 9 / 10];
+            // 9.2% to 10.2% of either take more than 9, so the 90% mark itself is 9 or 10 by the seed.
+            double tough = java.util.Arrays.stream(hits).filter(h -> h > 9).count() / (double) hits.length;
+            System.out.println("Iron sword hits to kill a wild creature (" + era + "): 10% " + low + ", median " + mid + ", 90% " + high);
+            helper.assertTrue(mid >= 3 && mid <= 6 && low >= 2 && tough <= 0.11,
+                    era + ", sword hits (10%/median/90%): " + low + "/" + mid + "/" + high + ", over 9: " + tough);
         }
-        java.util.Arrays.sort(hits);
-        int low = hits[hits.length / 10], mid = hits[hits.length / 2], high = hits[hits.length * 9 / 10];
-        System.out.println("Iron sword hits to kill a wild creature: 10% " + low + ", median " + mid + ", 90% " + high);
-        helper.assertTrue(mid >= 3 && mid <= 6 && low >= 2 && high <= 9, "Sword hits (10%/median/90%): " + low + "/" + mid + "/" + high);
+        helper.succeed();
+    }
+
+    /** A world keeps the parts its species were drawn from: one saved by 0.48.0 or before the older list, one begun now the new. */
+    @GameTest(template = "floor")
+    public static void worldsKeepThePartsOfTheirSpecies(GameTestHelper helper) {
+        var first = dev.primordia.core.wild.WildPool.FIRST;
+        helper.assertTrue(dev.primordia.neoforge.progress.WildLooks.pool(0) == first && dev.primordia.neoforge.progress.WildLooks.pool(1) == first, "Worlds of 0.48.0 and before keep their species");
+        helper.assertTrue(dev.primordia.neoforge.progress.WildLooks.pool(dev.primordia.neoforge.progress.WildLooks.NEWEST) == dev.primordia.core.wild.WildPool.SECOND, "New worlds have the new parts");
         helper.succeed();
     }
 

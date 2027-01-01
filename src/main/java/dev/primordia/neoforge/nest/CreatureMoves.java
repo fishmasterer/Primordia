@@ -271,6 +271,7 @@ public final class CreatureMoves {
         c.setGroupOwner(null);
         c.setOwnerUUID(null);
         c.setTame(false, true);
+        c.dropMobParts();
         c.clearRestriction();
     }
 

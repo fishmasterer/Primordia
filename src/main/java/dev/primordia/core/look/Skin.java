@@ -27,6 +27,24 @@ public record Skin(float[] uv, boolean glow) {
         f[face * 4 + 3] = (float) (y + h);
     }
 
+    /** The picture of a length cut out of the box across its z axis, from one side (-1 to 1) to the other. */
+    public Skin slice(double from, double to) {
+        float[] f = uv.clone();
+        double a = (1 + from) / 2, b = (1 + to) / 2;
+        cut(f, 0, 0, 1 - b, 1 - a);
+        cut(f, 1, 0, a, b);
+        cut(f, 2, 1, 1 - b, 1 - a);
+        cut(f, 3, 1, a, b);
+        return new Skin(f, glow);
+    }
+
+    private static void cut(float[] f, int face, int axis, double from, double to) {
+        int i = face * 4 + axis;
+        float lo = f[i], hi = f[i + 2];
+        f[i] = (float) (lo + (hi - lo) * from);
+        f[i + 2] = (float) (lo + (hi - lo) * to);
+    }
+
     private static final double EDGE = 0.998;
 
     /**
