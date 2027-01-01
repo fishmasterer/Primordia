@@ -96,8 +96,8 @@ final class UsesHands {
         int was = swung;
         swung = p.swinging ? p.swingTime : -1;
         Minecraft mc = Minecraft.getInstance();
-        if (p == mc.player) return mc.gameMode != null && mc.gameMode.isDestroying();
-        // Nobody else's game says so, but the arm of one who digs starts over again and again, and it looks at a block.
+        if (p == mc.player && mc.gameMode != null && mc.gameMode.isDestroying()) return true;
+        // Nobody else's game says so, and the player's own forgets it when they look away with the button held and back at the same block. But the arm of one who digs starts over again and again, and it looks at a block.
         return p.swinging && was > swung && p.pick(p.blockInteractionRange() + 0.5, 1, false) instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK;
     }
 
