@@ -106,17 +106,20 @@ public final class HomeMarkets {
     /** What its keepers say of it, if it has one. */
     static Optional<Component> line(ServerPlayer p, RivalCity c, UUID town) {
         return of(p.server, c).map(h -> {
-            String key = h.shape().name().toLowerCase(java.util.Locale.ROOT);
-            if (at(p, c)) return Notify.text("civ.home.here_" + key);
+            if (at(p, c)) return Notify.text(h.shape() == HomeShape.ROOST ? "civ.home.here_roost" : "civ.home.here_burrow");
             BlockPos k = keeper(h);
-            MutableComponent out = Notify.text("civ.home.there_" + key, Where.describe(p, c.dim(), k.getX(), k.getY(), k.getZ()));
+            MutableComponent out = Notify.text(there(h), Where.describe(p, c.dim(), k.getX(), k.getY(), k.getZ()));
             return out.append(" ").append(Notify.text(toll(p, c, town) == 0 ? "civ.doors.toll_yours" : "civ.home.toll"));
         });
     }
 
+    private static String there(Doors.Home h) {
+        return h.shape() == HomeShape.ROOST ? "civ.home.there_roost" : "civ.home.there_burrow";
+    }
+
     /** The same for the Atlas, which is read anywhere. */
     static Optional<Component> book(MinecraftServer server, RivalCity c) {
-        return of(server, c).map(h -> Notify.text("civ.home.there_" + h.shape().name().toLowerCase(java.util.Locale.ROOT),
+        return of(server, c).map(h -> Notify.text(there(h),
                 dev.primordia.core.text.Coords.of(keeper(h).getX(), keeper(h).getY(), keeper(h).getZ())).append(" ").append(Notify.text("civ.home.toll")));
     }
 

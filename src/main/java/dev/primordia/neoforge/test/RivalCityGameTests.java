@@ -726,7 +726,7 @@ public final class RivalCityGameTests {
         var server = level.getServer();
         var body = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(UUID.randomUUID());
         dev.primordia.neoforge.species.SpeciesRegistry.get(server).ensureWild(body, body.name());
-        RivalCity c = city(helper, 13000, body.id());
+        RivalCity c = city(helper, 70_500, body.id());
         helper.assertTrue(RivalCityWorld.lay(level, c) == RivalCityLayout.Site.GOOD, "laid");
         RivalCity laid = RivalCityData.get(server).get(c.id()).orElseThrow();
         for (int i = 0; i < 30 && RivalCityWorld.builtSize(RivalCityData.get(server).shown(c.id())).isEmpty(); i++) RivalCityWorld.grow(level, laid);
