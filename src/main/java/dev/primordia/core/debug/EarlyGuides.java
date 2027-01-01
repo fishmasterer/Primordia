@@ -92,6 +92,7 @@ final class EarlyGuides {
             new Guide("apex_arena", "Apexes in their arenas", BODY, "0.47.0", "Fight any of the twelve apexes in its own arena, alone, with companions or with others. Nothing in it counts.",
                     "You in the arena of the badlands apex, with companions of yours or lent ones.",
                     List.of(step("Fight it, and leave or win.", "You are back where you stood, with the same things, health and companions as before."),
+                            step("In the plains apex's arena, as a body one block tall, stand in the wheat and attack the apex behind it.", "Every blow lands on the apex, not on the wheat."),
                             step("Switch Companions off with the button below, then press Snowy apex.", "You face it alone."),
                             step("Under Bosses and raids, light another player's name, then pick an apex.", "They are asked in chat. When they join, you are brought to the arena together."),
                             step("Go down in that fight, with the other player near.", "They can help you up, even if you aren't on one team.")),

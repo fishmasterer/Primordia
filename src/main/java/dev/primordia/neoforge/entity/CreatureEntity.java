@@ -289,6 +289,8 @@ public class CreatureEntity extends TamableAnimal {
     private int shyTicks;
     /** Downed near a fight with an alpha, giant or apex: it gets up when the clock runs out instead of dying (not saved). */
     private boolean bossDown;
+    /** How often it has gone down in the apex's arena it stands in (not saved: it is gone when that fight is). */
+    private int arenaDowns;
     /** Its part in the wild food chain: what it hunts or runs from ({@link dev.primordia.neoforge.wild.FoodChains}). */
     private final dev.primordia.neoforge.wild.FoodChains.State foodChain = new dev.primordia.neoforge.wild.FoodChains.State();
 
@@ -2016,6 +2018,20 @@ public class CreatureEntity extends TamableAnimal {
 
     public BossCoop coop() { return coop; }
 
+    /** How much heart each player's pack has against it, as an apex ({@link BossHeart}). */
+    private final BossHeart heart = new BossHeart(this);
+
+    public BossHeart heart() { return heart; }
+
+    /** The share of the blow being struck now that a faint-hearted pack gets through ({@link BossHeart#takes}). */
+    private double heartTakes = 1;
+
+    /** After its armour, not before: armour turns a weak blow better than a strong one, and the share should be what it says. */
+    @Override
+    protected float getDamageAfterArmorAbsorb(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        return super.getDamageAfterArmorAbsorb(source, amount) * (float) heartTakes;
+    }
+
     /** A player hurts this wild event creature by about so much: it grows tougher for each one after the first who does it real harm, as a boss does. */
     public void struckByPlayer(net.minecraft.world.entity.player.Player p, float amount) { coop.struck(p, amount); }
 
@@ -3467,6 +3483,11 @@ public class CreatureEntity extends TamableAnimal {
                 Bonds.heldOn(this);
                 return;
             }
+            // In an apex's arena it is got up as often as a player is: once. The next time it falls, it is out of the fight.
+            if (arenaCopy() && arenaDowns++ >= dev.primordia.core.crown.ArenaRules.PACK_REVIVES) {
+                dev.primordia.neoforge.arena.ArenaPacks.fell(this);
+                return;
+            }
             entityData.set(DOWNED, true);
             downedTicks = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.DOWNED_SECONDS) * 20;
             setTarget(null);
@@ -3474,7 +3495,7 @@ public class CreatureEntity extends TamableAnimal {
             bossDown = isTame() && spared();
             temper.knockedOut(source);
             if (getOwner() instanceof ServerPlayer owner) {
-                Notify.alert(owner, Notify.text(bossDown ? "entity.creature_entity.down_gets_up_in_seconds" : "entity.creature_entity.down_feed_within_seconds", getName().getString(), downedTicks / 20).withStyle(net.minecraft.ChatFormatting.RED));
+                Notify.alert(owner, Notify.text(bossDown ? "entity.creature_entity.down_gets_up_in_seconds" : arenaCopy() ? "entity.creature_entity.down_feed_once_within_seconds" : "entity.creature_entity.down_feed_within_seconds", getName().getString(), downedTicks / 20).withStyle(net.minecraft.ChatFormatting.RED));
             }
             return;
         }
@@ -3534,6 +3555,7 @@ public class CreatureEntity extends TamableAnimal {
             double lands = packFight.braced(source);
             if (lands <= 0) return false;
             amount *= (float) (lands * coop.takes());
+            heartTakes = heart.takes(source);
         }
         // Where the hit came from: armoured sides take less, the soft side more, and a spent or stunned creature
         // is open, guards off. Each has its own sound so you learn a body by fighting it.
@@ -3571,9 +3593,11 @@ public class CreatureEntity extends TamableAnimal {
             if (source.getDirectEntity() instanceof dev.primordia.neoforge.form.SpitGlob g && g.rapid()) lastBlow(0); // each of a player's shots counts
         }
         boolean hurt = super.hurt(source, amount);
+        heartTakes = 1;
         if (side != null) bossSides.after(side);
         if (hurt && !onField()) HitSides.feedback(this, hit, source);
         if (hurt && !level().isClientSide) {
+            if (source.getEntity() instanceof ServerPlayer leader) heart.struck(leader);
             combat.hurt(amount);
             brain.kit().hurt(source, amount);
         }
