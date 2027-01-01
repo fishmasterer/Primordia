@@ -38,6 +38,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -81,7 +82,9 @@ public final class CityMissionGameTests {
         List<UUID> ring = RivalCities.ensureRing(p.server, t);
         RivalCityData data = RivalCityData.get(p.server);
         for (UUID id : ring) data.get(id).ifPresent(c -> data.put(c.at(c.x(), 64, c.z())));
-        return new Place(p, p.server, tribe, t, ring);
+        Place w = new Place(p, p.server, tribe, t, ring);
+        clearStrip(w);
+        return w;
     }
 
     /** A delivery is taken from as many stacks as it needs, pays the fund once and lifts the relation; one never made costs it. */
@@ -238,9 +241,25 @@ public final class CityMissionGameTests {
         return (CreatureEntity) GapAsks.forTestsThing(w.town.id(), w.ring.get(i)).orElseThrow();
     }
 
-    /** On the ground so far east of the Hall. */
+    /** From a Hall south to the middle of the free strip between its row of arenas and the next. */
+    private static final int STRIP = 7;
+
+    /**
+     * On open ground so far east of the Hall, in the strip between two rows of arenas. Straight east of it stand the arenas of whichever tests come
+     * later, each walled and roofed with barriers: one place would be on a roof and the next on the ground behind its wall, out of each other's sight.
+     */
     private static BlockPos off(Place w, int x) {
-        return w.p.serverLevel().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, w.hall().offset(x, 0, 0));
+        return w.hall().offset(x, -1, STRIP); // an arena's floor lies a block above the land
+    }
+
+    /** Takes out of the strip what earlier tests built there, and fills what they dug, as far as these tests reach. */
+    private static void clearStrip(Place w) {
+        var level = w.p.serverLevel();
+        for (BlockPos b : BlockPos.betweenClosed(off(w, 0).offset(0, -1, -1), off(w, 64).offset(0, 12, 1))) {
+            boolean floor = b.getY() < off(w, 0).getY();
+            if (floor ? !level.getBlockState(b).isFaceSturdy(level, b, net.minecraft.core.Direction.UP) : !level.getBlockState(b).isAir())
+                level.setBlock(b, (floor ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 2 | 16);
+        }
     }
 
     private static void go(ServerPlayer p, BlockPos at) {
@@ -357,7 +376,8 @@ public final class CityMissionGameTests {
         var way = CityNeeds.scent(lost.getX(), lost.getZ());
         Tracks.forTestsForget();
         SkillGameTests.atNight(level, () -> {
-            go(w.p, level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(way.get(0).x(), 0, way.get(0).z())));
+            // On the level of the ground all the way, not over the roofs of the arenas between.
+            go(w.p, BlockPos.containing(way.get(0).x(), lost.getY(), way.get(0).z()));
             int turns = 0, known = 0;
             for (; turns < 15 && !mission(w, 0).sprung(); turns++) {
                 step(w, 0, 1);
@@ -368,7 +388,7 @@ public final class CityMissionGameTests {
                 var last = smelt.get(smelt.size() - 1);
                 double dx = last.toX() - last.x(), dz = last.toZ() - last.z(), on = smelt.size() > known ? 0 : 8 / Math.hypot(dx, dz);
                 known = smelt.size();
-                go(w.p, level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(last.x() + dx * on, 0, last.z() + dz * on)));
+                go(w.p, BlockPos.containing(last.x() + dx * on, lost.getY(), last.z() + dz * on));
             }
             helper.assertTrue(mission(w, 0).sprung() && turns > 1, "Found by following it: " + turns);
             helper.assertTrue(Tracks.found(w.p, dim).isEmpty(), "and the scent is of no more use");
@@ -416,7 +436,7 @@ public final class CityMissionGameTests {
         helper.assertTrue(hidden.isAlive() && w.state(0) == State.ACTIVE, "Nothing takes them while nobody has found them");
         go(w.p, off(w, 28));
         step(w, 0, 300);
-        helper.assertTrue(mission(w, 0).sprung() && w.state(0) == State.ACTIVE && mission(w, 0).from() >= 130, "Halfway: " + mission(w, 0));
+        helper.assertTrue(mission(w, 0).sprung() && w.state(0) == State.ACTIVE && mission(w, 0).from() >= 130, "Halfway: " + mission(w, 0) + ", " + w.p.position() + " and " + hidden.position());
         GapAsks.forTestsRestart(w.server);
         step(w, 0, 200);
         helper.assertTrue(w.state(0) == State.ACTIVE, "Not yet");
