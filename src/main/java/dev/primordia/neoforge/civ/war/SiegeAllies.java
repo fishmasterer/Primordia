@@ -47,7 +47,7 @@ public final class SiegeAllies {
     /** How much of all who stormed a city were the town's own, as the lords joined. */
     private static final ServerScoped<Map<UUID, Double>> SHARE = ServerScoped.of(HashMap::new); // memory-only: gone with the assault it is for
 
-    public static final int THANKS_LEAST = 8, THANKS_MOST = 20;
+    public static final int THANKS_LEAST = 5, THANKS_MOST = 12;
 
     /** Whether the lords of a city's side and the town of a siege leave each other be: then both may besiege the same city. */
     static boolean joint(MinecraftServer server, UUID by, Sieges.Siege s) {

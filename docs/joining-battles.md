@@ -2,7 +2,7 @@
 
 When two rival lords at war are about to fight and a town is at war with one of them, its players near may fight beside the other. It
 is then a battle on a battlefield (`docs/battlefields.md`) with both lords in it in person (`docs/leaders.md`, "On the field"). This
-is part of a larger plan (https://claude.ai/artifact/BGCJg7oZnqnbSsHq9ETqTR). None of the numbers is playtested.
+is part of a larger plan (https://claude.ai/artifact/BGCJg7oZnqnbSsHq9ETqTR). None of the numbers is playtested. Thanks are measured against the 5 a city gives whoever beats a lord that threatened it (`Thanks`): a battle beside a lord is worth about that, a city stormed with him up to twice as much.
 
 Code: `Roamers.clash` and `Roamers.waits` (the wait), `LordMeetings.offer`, `join` and `sides` (who may, and the battle),
 `LordMeetings.rides` (another town coming to it), `FieldLedger.Allied` and `FieldForce.with` (one side of two kinds of army),
@@ -56,9 +56,9 @@ Once one player has taken a side, the battle is open to others near until the ho
 - **Loot and captives** are shared by what each one's troops who stood on the field were worth (`docs/loot.md`, "With friends").
   The lord's part of everything, the money too, is his and gone with him. Money goes to each winning town's own fund by what
   its players' troops were worth. A lord's fallen troops, and what he carried, are loot for whoever beat his side.
-- **The lord's city and his ruler's** think 5 to 15 better of the town, by how much of the side's strength was the town's as it
+- **The lord's city and his ruler's** think 3 to 8 better of the town, by how much of the side's strength was the town's as it
   began; half of that when they lost together.
-- **The other lord's city** thinks 5 worse of the town.
+- **The other lord's city** thinks 3 worse of the town.
 - Both hold for every town that came, each by the side it stood on, and each town is told what came of it.
 - **The wars.** What each party lost counts for the war between the two sides, and what the enemy lost counts for the town's war
   with them too.
@@ -82,7 +82,7 @@ lords. Code: `SiegeAllies`, with `LordSieges.may` (both camps stand), `Stormers.
 - **Called off or beaten off,** the lords have their troops again and both camps stand.
 - **Won,** the city is the lords' side's, as if they had taken it themselves (`docs/sieges.md`, "Taken"). The town has no say in
   what becomes of it. It gets a part of the spoils first: a fifth of the city's stock and purse, times the share of all who
-  stormed that were the town's own. The lord's city and his ruler's think 8 to 20 better of the town, by that same share. It
+  stormed that were the town's own. The lord's city and his ruler's think 5 to 12 better of the town, by that same share. It
   counts as a city taken in the town's own war, and as a siege won.
 - **If the lords storm by themselves** while the town is in camp and take the city, the town's siege is over and it is told so.
   The lords decide that by their own weighing, as ever; the town can be first by sounding its assault.

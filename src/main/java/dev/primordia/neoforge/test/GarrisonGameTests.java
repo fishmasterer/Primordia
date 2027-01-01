@@ -791,7 +791,7 @@ public final class GarrisonGameTests {
             }).thenWaitUntil(() -> helper.assertTrue(Fields.decided(at.p) && Fields.leave(at.p), "It ends")).thenExecute(() -> {
                 try {
                     int now = dev.primordia.neoforge.civ.rival.RivalCities.relation(server, friend, at.town);
-                    helper.assertTrue(now >= thought + 5 && now <= thought + 15, "Eighteen beat six, and the friend's city thinks better of the town: " + thought + " to " + now);
+                    helper.assertTrue(now >= thought + 3 && now <= thought + 8, "Eighteen beat six, and the friend's city thinks better of the town: " + thought + " to " + now);
                     helper.assertTrue(dev.primordia.neoforge.civ.war.Roamers.get(server, ally.id()).isPresent(), "The lord they fought beside is still on the road");
                     helper.assertTrue(dev.primordia.neoforge.civ.war.Roamers.get(server, enemy.id()).map(r -> r.roster().size() < 6).orElse(true), "And the one they fought is beaten");
                 } finally {
@@ -881,7 +881,7 @@ public final class GarrisonGameTests {
                     helper.assertTrue(Fields.leave(at.p), "The first goes home");
                     Fields.leave(other.p);
                     int now = dev.primordia.neoforge.civ.rival.RivalCities.relation(server, friend, other.town);
-                    helper.assertTrue(now <= thought - 5, "The friend's city thinks worse of the town that fought for its enemy: " + thought + " to " + now);
+                    helper.assertTrue(now <= thought - 3, "The friend's city thinks worse of the town that fought for its enemy: " + thought + " to " + now);
                 } finally {
                     over.run();
                 }

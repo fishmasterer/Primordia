@@ -105,7 +105,7 @@ public final class LordMeetings {
 
     private static final String JOIN = "lord:join" + CityTalkPayload.CLOSES;
     /** What a city thinks better of a town whose army fought beside its lord and won, at the least and the most, by how much of the side's strength was the town's; half of it when they lost together. And what the other lord's city thinks worse. */
-    static final int THANKS_LEAST = 5, THANKS_MOST = 15, GRUDGE = 5;
+    static final int THANKS_LEAST = 3, THANKS_MOST = 8, GRUDGE = 3;
 
     /** Whether a lord's party is in a battle that players have a part in, on either side: lords settle nothing among themselves meanwhile. */
     public static boolean inBattle(UUID party) {
