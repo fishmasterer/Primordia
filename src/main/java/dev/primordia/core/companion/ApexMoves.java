@@ -272,6 +272,10 @@ public final class ApexMoves {
     public static final int CROAKS = 3, CROAK_EVERY_TICKS = 11;
     public static final double CROAK_FIRST = 3, CROAK_REACH = 10, CROAK_DRY = 0.8;
 
+    /** Its water: how fast it swims after somebody, blocks a second, and how far round it and how long after it those it fights wade, ticks. */
+    public static final double MIRE_SWIMS = 5, WADE_RANGE = 40;
+    public static final int WADE_TICKS = 60;
+
     /** How far past its body its {@code n}th croak reaches, from 0. */
     public static double croakReach(int n) { return CROAK_FIRST + n * (CROAK_REACH - CROAK_FIRST) / (CROAKS - 1); }
 

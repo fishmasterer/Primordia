@@ -92,7 +92,22 @@ final class MireMoves {
         return true;
     }
 
+    /** Whether this is the Miremother herself: every apex carries these moves. */
+    @Nullable private Boolean mire;
+
+    /** The water is hers: she swims after whom she fights faster than they walk, and they find their feet in it ({@link Wading}). */
+    private void water(ServerLevel level) {
+        if (mire == null) mire = "mire".equals(boss.apexBody());
+        if (!mire) return;
+        LivingEntity aim = boss.combat().aim();
+        boss.setSwimPace(aim == null ? 0 : ApexMoves.MIRE_SWIMS);
+        if (aim == null || boss.tickCount % 10 != 0) return;
+        boss.setPathfindingMalus(net.minecraft.world.level.pathfinder.PathType.WATER, 0); // or she would go round by the mud flats
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, boss.getBoundingBox().inflate(ApexMoves.WADE_RANGE, 12, ApexMoves.WADE_RANGE), boss.partMoves()::isFoe)) Wading.keep(e);
+    }
+
     void tick(ServerLevel level) {
+        water(level);
         CombatState combat = boss.combat();
         Kind now = combat.phase() == Phase.STRIKE ? combat.kind() : null;
         if (held != null) {

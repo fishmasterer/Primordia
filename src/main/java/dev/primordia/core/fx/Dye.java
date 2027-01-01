@@ -16,7 +16,7 @@ public enum Dye {
             case SAND -> new String[]{"sand", "sand", "sandstone_top"};
             case SNOW -> new String[]{"snow", "snow", "powder_snow"};
             case DUST -> new String[]{"stone", "cobblestone", "andesite"};
-            case WATER -> new String[]{"blue_ice", "packed_ice", "light_blue_concrete_powder"};
+            case WATER -> new String[]{WATER_ITSELF, WATER_ITSELF, "white_concrete_powder"}; // and foam
             case MAGMA -> new String[]{"magma", "blackstone", "magma"};
             case ASH -> new String[]{"gray_concrete_powder", "basalt_side", "black_concrete_powder"};
             case LEAF -> new String[]{"azalea_leaves", "moss_block", "azalea_leaves"};
@@ -47,7 +47,13 @@ public enum Dye {
     String tone(int n) { return "block/" + blocks()[Math.min(n, blocks().length - 1)]; }
 
     /** How many frames that move a block's texture has, one under the other. */
-    static int frames(String block) { return switch (block) { case "block/magma" -> 3; case "block/sea_lantern" -> 5; default -> 1; }; }
+    static int frames(String block) { return switch (block) { case "block/magma" -> 3; case "block/sea_lantern" -> 5; case "block/" + WATER_ITSELF, "minecraft:block/" + WATER_ITSELF -> 32; default -> 1; }; }
+
+    /** The game's own picture of water. It is grey, and whoever draws it gives it the colour the water has there ({@link #isWater}). */
+    public static final String WATER_ITSELF = "water_still";
+
+    /** Whether a texture is that one. */
+    public static boolean isWater(String block) { return block.endsWith("block/" + WATER_ITSELF); }
 
     /** It lies over the ground, so that it is this and not the ground that is lifted. */
     boolean covers() { return this == WATER || this == SNOW || this == MAGMA; }

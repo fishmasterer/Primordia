@@ -1099,6 +1099,31 @@ public final class BossPhaseGameTests {
         });
     }
 
+    /** Whoever she fights goes through her water as over land, and no longer once she is gone; another apex gives nobody that. */
+    @GameTest(template = "floor", batch = "mireWade", timeoutTicks = 600)
+    public static void thoseTheMiremotherFightsWade(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.SWAMP, Kind.TONGUE, Kind.FLOP, Kind.BUBBLES);
+        CreatureEntity foe = stands(a, a.player(0, 0, 20), boss, 0, 8);
+        var water = net.minecraft.world.entity.ai.attributes.Attributes.WATER_MOVEMENT_EFFICIENCY;
+        double before = foe.getAttributeValue(water);
+        helper.assertTrue(!dev.primordia.neoforge.entity.Wading.wades(foe), "It wades before the fight");
+        BossBrainGameTests.hit(boss, foe, 5);
+        int[] gone = {-1};
+        helper.onEachTick(() -> {
+            if (gone[0] < 0 && dev.primordia.neoforge.entity.Wading.wades(foe)) {
+                helper.assertTrue(foe.getAttributeValue(water) >= 1, "It wades, and is no quicker in the water");
+                boss.discard();
+                gone[0] = 0;
+            } else if (gone[0] >= 0) gone[0]++;
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(gone[0] > ApexMoves.WADE_TICKS + 12, "She is not long gone yet: " + gone[0]);
+            helper.assertTrue(!dev.primordia.neoforge.entity.Wading.wades(foe) && foe.getAttributeValue(water) == before, "It wades on without her");
+            a.done(foe);
+        });
+    }
+
     @GameTest(template = "floor", batch = "mireFlop", timeoutTicks = 600)
     public static void theMiremotherLandsWhereItsShadowIs(GameTestHelper helper) {
         var a = BossStuckGameTests.Arena.make(helper);

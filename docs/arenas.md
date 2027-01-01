@@ -26,7 +26,7 @@ Drawings of each are in the project files under `arenas/`.
 | `TEMPLE` | Dunesting Tyrant | Stone floors, gongs, quicksand |
 | `WOOD` | Rootcrown Hart | Root walls, hives, mushrooms to bounce on, the heart root |
 | `FIELD` | Goldenreap | Wheat to hide in, scarecrows, a windmill, hay bales |
-| `HOLLOW` | Miremother | Lily pads, gas vents, an old dam |
+| `HOLLOW` | Miremother | Lily pads, gas vents, an old dam. Shallows a block deep and mud flats; only four pools round her and the run to the dam are deep |
 | `SAVANNA` | Sunmane | Dry grass, waterholes, shade under the high rock |
 | `SLOPE` | Screeback | Stone fins, loose stone, boulder pens, a rope bridge |
 | `CITY` | Tidecrown Elder | Currents, air columns, clams, columns. All of it is under water |
