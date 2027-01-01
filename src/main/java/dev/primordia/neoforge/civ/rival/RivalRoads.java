@@ -363,7 +363,7 @@ public final class RivalRoads {
         VehicleEntity v = Vehicles.VEHICLE.get().create(level);
         if (v == null) return false;
         float yaw = CrewOrders.yawTowards(at.dx(), at.dz());
-        v.setDesign(RoadParties.design(p.kind, Civilizations.colour(level.getServer(), c)), null, true);
+        v.setDesign(CityCraft.cart(level.getServer(), c, p.kind), null, true);
         v.moveTo(stand.x, stand.y, stand.z, yaw, 0);
         v.setYBodyRot(yaw);
         v.setYHeadRot(yaw);
@@ -385,6 +385,7 @@ public final class RivalRoads {
         v.sendOut(c.id()); // the order is dropped by a vehicle with nobody aboard
         // A caravan is a party: its leader rides under a flag with their count, and guards walk beside the cart.
         Roamer caravan = p.caravan == null ? null : Roamers.get(level.getServer(), p.caravan).orElse(null);
+        if (caravan != null) Caravans.workers(level.getServer(), caravan.id()).ifPresent(g -> p.crew.forEach(e -> e.setGenome(dev.primordia.core.tribe.JobBodies.unspent(g))));
         if (caravan != null) p.guards = dev.primordia.neoforge.civ.war.CartGuards.make(level, caravan, v, p.crew.get(0), p.crew.size(), Civilizations.colour(level.getServer(), c));
         return true;
     }

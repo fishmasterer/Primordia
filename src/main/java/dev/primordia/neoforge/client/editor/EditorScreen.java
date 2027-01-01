@@ -73,6 +73,7 @@ import org.joml.Vector3f;
 import org.lwjgl.glfw.GLFW;
 
 import dev.primordia.core.tribe.JobBodies.Plan;
+import dev.primordia.core.people.BodyGood;
 import dev.primordia.core.tribe.JobPile;
 import dev.primordia.neoforge.network.JobBodyPayload;
 
@@ -2321,6 +2322,7 @@ public class EditorScreen extends Screen implements Slides {
     private Playing playing(Genome g, Dressing on) {
         CreatureProfile p = StatCalculator.profile(g, PartDataLoader.INSTANCE);
         var bare = ownBody() ? dev.primordia.core.editor.BodyReading.player(p.stats(), dev.primordia.core.anim.BodyFit.of(g, PartDataLoader.INSTANCE), growth())
+                .withWork(swimEditor() ? java.util.Map.of() : dev.primordia.core.work.BodyWork.of(g, PartDataLoader.INSTANCE))
                 : dev.primordia.core.editor.BodyReading.companion(p.stats());
         // Its plain blows are those of what is on its arms or in its mouth.
         var blow = weapons(g, on).stream().filter(w -> w.family().way == Way.BLOW).findFirst();
@@ -2390,6 +2392,7 @@ public class EditorScreen extends Screen implements Slides {
             if (over(mouseX, mouseY, x, ry - 2, w, rh))
                 pendingTip = lookedAt != null ? r.text() : r.text() + (i < stats.length ? "\n" + Tidepool.tr("stat." + STAT_NAMES[stats[i]]) + statSources(stats[i], STAT_FORMAT[stats[i]])
                         + (i == 0 ? "\n" + Tidepool.tr("stat.armour") + statSources(3, STAT_FORMAT[3]) : "")
+                        : i > stats.length ? "\n" + Tidepool.tr("editor.plays.work.tip")
                         : "\n" + work(is.of()) + (feelsElements() && !wide ? "\n" + home(is) : ""));
         }
         if (homes) {
@@ -2466,7 +2469,7 @@ public class EditorScreen extends Screen implements Slides {
     /** What the body is for: each job it does, with more of what that job brings in the better it is at it. */
     private void renderJobs(GuiGraphics g, int mouseX, int mouseY, Playing was, Playing is) {
         List<JobPile.Row> rows = JobPile.rows(plan);
-        int x = EDGE, y = 42, w = wide ? 164 : 60, rh = wide ? 19 : 13, top = bodiesH(), full = top + 9 + rows.size() * rh;
+        int x = EDGE, y = 42, w = wide ? 164 : 60, rh = wide ? 19 : 13, top = bodiesH(), full = top + 9 + (rows.size() + (plan == Plan.WORKER ? 1 : 0)) * rh;
         Hide.patch(g, x, y, w, full);
         renderBodies(g, mouseX, mouseY);
         int ry = y + top + 5;
@@ -2482,10 +2485,26 @@ public class EditorScreen extends Screen implements Slides {
             for (int k = 0; k < JobPile.FULL; k++) thing(g, r.item(), x + (wide ? 74 : 15) + k * step, ry + (rh - px) / 2, px, k < n);
             if (over(mouseX, mouseY, x, ry, w, rh)) pendingTip = name + "\n" + Tidepool.tr(n == 0 ? "work.cant." + r.job() : "editor.body.row");
         }
+        if (plan == Plan.WORKER) { // what the body itself grows for the town
+            var had0 = BodyGood.of(was.of());
+            var grows = BodyGood.of(is.of());
+            int n = grows.map(BodyGood::each).orElse(0), before = had0.map(BodyGood::each).orElse(0);
+            if (n != before) g.fill(x + 6, ry, x + w - 6, ry + rh, n > before ? 0x304FA060 : 0x30B04040);
+            String item = grows.or(() -> had0).map(BodyGood::item).orElse(BodyGood.WOOL);
+            if (wide) g.drawString(font, Tidepool.fit(font, Tidepool.tr("editor.body.grows"), 62), x + 9, ry + (rh - 7) / 2, n > before ? Hide.GOOD : n < before ? Hide.BAD : Hide.CREAM, true);
+            float px = wide ? 13 : 8, step = wide ? 16 : 8;
+            for (int k = 0; k < JobPile.FULL; k++) thing(g, item, x + (wide ? 74 : 15) + k * step, ry + (rh - px) / 2, px, k < n);
+            if (over(mouseX, mouseY, x, ry, w, rh)) pendingTip = Tidepool.tr("editor.body.grows") + "\n" + (n == 0 ? Tidepool.tr("editor.body.grows.none")
+                    : Tidepool.tr("editor.body.grows.tip", n, itemName(item))) + "\n" + Tidepool.tr("editor.body.grows.parts");
+        }
         changes = List.of();
         playsH = full;
         playsW = w;
         renderGauge(g, mouseX, mouseY, now.profile().complexity(), is.profile().complexity());
+    }
+
+    private static String itemName(String item) {
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(item)).getDescription().getString();
     }
 
     /** An item, or only its dark shape where it is still to be earned. */
@@ -2511,7 +2530,7 @@ public class EditorScreen extends Screen implements Slides {
     private void renderPile(GuiGraphics g) {
         if (rig == null || lastScale <= 0) return;
         if (pileFor != draft) {
-            List<String> is = JobPile.pile(plan, job -> earns(draft, job));
+            List<String> is = JobPile.pile(plan, BodyGood.of(draft), job -> earns(draft, job));
             if (pileFor != null && is.size() > pile.size()) {
                 pileGrew = Util.getMillis();
                 pileHad = pile.size();
@@ -2691,7 +2710,7 @@ public class EditorScreen extends Screen implements Slides {
             String adds = adds(part.stats());
             if (!adds.isEmpty()) lines.add(adds);
             else if (lines.isEmpty() && changes.isEmpty()) lines.add(Tidepool.tr(part.stats().speed() != 0 || part.stats().jump() != 0 ? "editor.plays.small"
-                    : part.moves().isEmpty() && part.diet() == dev.primordia.core.progress.Diet.NONE && part.abilities().isEmpty() ? "editor.plays.looks" : "editor.plays.same"));
+                    : part.moves().isEmpty() && part.diet() == dev.primordia.core.progress.Diet.NONE && part.abilities().isEmpty() && part.work().isEmpty() ? "editor.plays.looks" : "editor.plays.same"));
             dev.primordia.core.companion.SenseRules.of(part).ifPresent(s -> lines.add(Tidepool.tr(s.key())));
             for (var s : dev.primordia.core.sense.Sense.of(part).stream().sorted().toList()) lines.add(Tidepool.tr("editor.scouts." + s.id()));
             lines.add(Tidepool.tr("editor.plays.adds_complexity", part.complexity()));

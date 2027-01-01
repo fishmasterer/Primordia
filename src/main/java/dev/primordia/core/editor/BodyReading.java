@@ -4,6 +4,9 @@ import dev.primordia.core.anim.BodyFit;
 import dev.primordia.core.companion.CombatRules;
 import dev.primordia.core.companion.CompanionRules;
 import dev.primordia.core.part.Stats;
+import dev.primordia.core.work.BodyWork;
+
+import java.util.Map;
 
 /**
  * What a body's stats come to in play, in things a player can picture: hits, blocks and seconds.
@@ -13,8 +16,9 @@ import dev.primordia.core.part.Stats;
  * @param runs     blocks a second at a walk
  * @param sees     blocks away it notices things
  * @param jumps    blocks high
+ * @param work     what it does to blocks with no tool, and the material it works like ({@link BodyWork#of}); only a player's own body
  */
-public record BodyReading(int survives, int kills, double runs, double sees, double jumps) {
+public record BodyReading(int survives, int kills, double runs, double sees, double jumps, Map<BodyWork.Kind, Integer> work) {
     public static final double ZOMBIE_HEALTH = 20, ZOMBIE_ARMOUR = 2, ZOMBIE_DAMAGE = 3;
     /** A player's walk in blocks a second, and the body speed that walks as fast. */
     private static final double WALK = 4.317, WALK_SPEED = 0.22;
@@ -38,11 +42,14 @@ public record BodyReading(int survives, int kills, double runs, double sees, dou
     }
 
     /** The same body when a blow of it does this much. */
-    public BodyReading withBlow(double damage) { return new BodyReading(survives, CombatRules.hitsToKill(damage, ZOMBIE_HEALTH, ZOMBIE_ARMOUR), runs, sees, jumps); }
+    public BodyReading withBlow(double damage) { return new BodyReading(survives, CombatRules.hitsToKill(damage, ZOMBIE_HEALTH, ZOMBIE_ARMOUR), runs, sees, jumps, work); }
+
+    /** The same body with the work its parts do. */
+    public BodyReading withWork(Map<BodyWork.Kind, Integer> does) { return new BodyReading(survives, kills, runs, sees, jumps, does); }
 
     private static BodyReading of(double health, double armour, double attack, double runs, double sees, double jump) {
         return new BodyReading(Math.max(0, CombatRules.hitsToKill(ZOMBIE_DAMAGE, health, armour) - 1),
-                CombatRules.hitsToKill(attack, ZOMBIE_HEALTH, ZOMBIE_ARMOUR), runs, sees, jumpHeight(jump));
+                CombatRules.hitsToKill(attack, ZOMBIE_HEALTH, ZOMBIE_ARMOUR), runs, sees, jumpHeight(jump), Map.of());
     }
 
     /** How high a jump of this strength goes, falling as the game does: 0.42 clears a block. */

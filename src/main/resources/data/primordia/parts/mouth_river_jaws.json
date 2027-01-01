@@ -25,5 +25,8 @@
  },
  "moves": [
   "primordia:pin"
+ ],
+ "work": [
+  "wood"
  ]
 }

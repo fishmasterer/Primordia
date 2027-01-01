@@ -16,5 +16,8 @@
   "unlock": {
     "type": "alien"
   },
+  "work": [
+    "wood"
+  ],
   "senses": ["nose"]
 }

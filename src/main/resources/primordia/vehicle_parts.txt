@@ -131,6 +131,11 @@ v_half_dome_timber
 v_half_dome_iron
 v_ribs_timber
 v_ribs_iron
+v_pod
+v_broad_seat
+v_howdah
+v_great_cabin
+v_harness
 v_disc_wheel
 v_painted_wheel
 v_light_wheel

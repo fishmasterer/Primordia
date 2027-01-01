@@ -2,6 +2,7 @@ package dev.primordia.neoforge.voyage;
 
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.craft.CraftRules;
 import dev.primordia.core.tribe.RivalTribe;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.voyage.Outpost;
@@ -59,8 +60,16 @@ public final class Charted {
         ServerLevel level = (ServerLevel) ship.level();
         Set<String> found = scanned.get().getOrDefault(p.getUUID(), Set.of());
         List<Poi> out = new ArrayList<>();
-        for (Place x : all(p, level, ship)) if (x.known || found.contains(key(level, x.poi))) out.add(x.poi);
-        return Places.near(out, ship.getX(), ship.getY(), ship.getZ());
+        double sight = ship.sight(), own = senses(ship, sight);
+        for (Place x : all(p, level, ship))
+            if (x.known || found.contains(key(level, x.poi)) || x.poi.from(ship.getX(), ship.getY(), ship.getZ()) <= own) out.add(x.poi);
+        return Places.near(out, ship.getX(), ship.getY(), ship.getZ(), sight);
+    }
+
+    /** How near a place nobody has met yet shows without the scanner: sharp eyes pick it out, and ears hear it off the ground. 0 for plain ones. */
+    private static double senses(ShipEntity ship, double sight) {
+        boolean hears = ship.watchers().stream().anyMatch(r -> CraftRules.has(r.abilities(), CraftRules.Sense.ECHO));
+        return Places.SCAN * Math.max(sight - 1, hears ? 0.5 : 0);
     }
 
     /** The scanner sweeps the land round the ship. How many places it found that weren't on the consoles. */
@@ -69,7 +78,7 @@ public final class Charted {
         Set<String> found = scanned.get().computeIfAbsent(p.getUUID(), k -> new HashSet<>());
         int n = 0;
         for (Place x : all(p, level, ship))
-            if (!x.known && x.poi.from(ship.getX(), ship.getY(), ship.getZ()) <= Places.SCAN * ship.powered().range() && found.add(key(level, x.poi))) n++;
+            if (!x.known && x.poi.from(ship.getX(), ship.getY(), ship.getZ()) <= Places.SCAN * ship.powered().range() * ship.sight() && found.add(key(level, x.poi))) n++;
         return n;
     }
 

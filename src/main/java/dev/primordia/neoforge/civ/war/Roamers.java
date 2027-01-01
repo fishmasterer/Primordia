@@ -405,7 +405,7 @@ public final class Roamers {
 
     /** Blocks a second it makes; robbers who carry crates are slower, and a patrol, which carries nothing, is faster. */
     public static double pace(Roamer r) {
-        if (r.caravan() || r.cart()) return RoadParties.SPEED;
+        if (r.caravan() || r.cart()) return RoadParties.SPEED * Caravans.bodyNow(r.id()).pace();
         return PartyRules.march(r.roster().stacks()) * (r.loot().isPresent() ? RoamRules.LADEN : 1) * (r.guards() ? dev.primordia.core.civ.roam.PatrolRules.LIGHT : 1);
     }
 
@@ -1194,9 +1194,9 @@ public final class Roamers {
         Roamer lord = w.out.values().stream().filter(o -> (o.lord() || o.guards()) && !o.inside(w.now) && o.dim().equals(r.dim()) && strength(server, o) > own)
                 .min(Comparator.comparingDouble(o -> o.from(r.x(), r.z()))).orElse(null);
         // Traders in sight of where it hides, with no lord or patrol beside them.
-        RivalRoads.Out traders = java.util.stream.Stream.concat(w.roads.stream(), w.wagons.stream()).filter(o -> o.kind() == RoadParties.Kind.TRADE && o.at() != null && Math.hypot(o.at().x() - r.hx(), o.at().z() - r.hz()) <= RoamRules.SPIES * eyes
+        RivalRoads.Out traders = java.util.stream.Stream.concat(w.roads.stream(), w.wagons.stream()).filter(o -> o.kind() == RoadParties.Kind.TRADE && o.at() != null && Math.hypot(o.at().x() - r.hx(), o.at().z() - r.hz()) <= RoamRules.SPIES * eyes * cart(w, o).map(c -> Caravans.body(server, c).seen()).orElse(1.0)
                         && w.city(o.from()).filter(c -> c.dim().equals(r.dim())).isPresent() && answers(server, o.to())
-                        && cart(w, o).map(c -> c.dim().equals(r.dim()) && UnseenFight.dares(own, strength(server, c))).orElse(true)
+                        && cart(w, o).map(c -> c.dim().equals(r.dim()) && UnseenFight.dares(own, strength(server, c) * Caravans.body(server, c).looks())).orElse(true)
                         && w.out.values().stream().noneMatch(l -> (l.lord() || l.guards()) && !l.inside(w.now) && l.from(o.at().x(), o.at().z()) <= RoamRules.GUARDED))
                 .min(Comparator.comparingDouble(o -> Math.hypot(o.at().x() - r.hx(), o.at().z() - r.hz()))).orElse(null);
         Goal goal = RoamRules.band(r.loot().isPresent(), lord == null ? Double.MAX_VALUE : lord.from(r.x(), r.z()) / eyes, traders == null ? Double.MAX_VALUE : 0);
@@ -1319,6 +1319,7 @@ public final class Roamers {
     private static Roamer caravan(Work w, Roamer r) {
         MinecraftServer server = w.server;
         Optional<Caravans.Owner> owner = Caravans.trade(server, r.id()).owner();
+        Caravans.body(server, r); // its pace goes by this
         RivalCity home = w.city(r.city()).filter(c -> owner.isPresent() || Caravans.owns(server, c)).orElse(null);
         if (owner.isPresent() && (home == null || owner.get().ending())) return answers(server, r) ? ending(w, r, owner.get()) : r;
         if (home == null) return null;

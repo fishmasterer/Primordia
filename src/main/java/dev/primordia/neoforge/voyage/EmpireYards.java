@@ -39,7 +39,12 @@ public final class EmpireYards {
     }
 
     static List<ShipLayout> offers(MinecraftServer server, String empireId, Empire e) {
-        return Yards.offers(server.overworld().getSeed(), empireId, maker(e), e.colour());
+        return Yards.offers(server.overworld().getSeed(), empireId, maker(e), e.colour(), tall(server, empireId));
+    }
+
+    /** How tall the empire's own people stand: its ships have cockpits for them. */
+    private static double tall(MinecraftServer server, String empireId) {
+        return dev.primordia.neoforge.civ.vehicle.Riders.of(EmpireRealms.body(server.overworld(), empireId)).own();
     }
 
     /** Why the whole yard is shut to a player's town here, or empty. */

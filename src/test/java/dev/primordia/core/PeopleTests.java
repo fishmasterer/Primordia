@@ -56,6 +56,7 @@ final class PeopleTests {
         waking();
         sameForASpecies();
         shares();
+        PeopleTradeTests.run();
     }
 
     private static void ways() {

@@ -536,6 +536,7 @@ public class MarketScreen extends TroopYardScreen {
             text += " " + Tidepool.tr("market.fact.tomorrow", Tidepool.number(sells ? then.pays(0) : then.asks(0)));
         }
         say(out, text, WHITE, room);
+        if (!r.why().isEmpty()) say(out, Tidepool.tr("market.why." + r.why()), SOFT, room);
         if (!beside && !trouble().isEmpty()) return; // a small window has no room for all of it
         if (r.place().isEmpty()) say(out, Tidepool.tr("market.fact.nowhere"), SOFT, room);
         else {
@@ -597,6 +598,7 @@ public class MarketScreen extends TroopYardScreen {
         double y = titleY() + 15;
         say(f, Tidepool.tr("market.each"), EDGE, y, false, SOFT, List::of);
         say(f, Tidepool.tr("market.rank", market.trading()), EDGE, y + LINE, false, SOFT, this::rankLines);
+        if (market.fear() > 0) say(f, Tidepool.tr("market.fear"), EDGE, y + 2 * LINE, false, BAD, () -> List.of(Tidepool.tr("market.fear.why", String.format(java.util.Locale.ROOT, "%.1f%%", 100 * market.fear()))));
         int after = market.purse() + gets() - costs(), room = market.free() - crates(false) + crates(true);
         title(f, Tidepool.tr("market.purse", Tidepool.number(market.purse())), true);
         if (after != market.purse()) {
@@ -684,7 +686,7 @@ public class MarketScreen extends TroopYardScreen {
     /** The keeper's cut, in words: the market's own is already this player's, and with more Trading it is less. */
     private String cut(double trading) {
         double now = market.trading();
-        return String.format(java.util.Locale.ROOT, "%.1f%%", 100 * TradeRank.cut(market.markUp() * (1 + TradeRank.SKILL * now), Math.max(now, trading)));
+        return String.format(java.util.Locale.ROOT, "%.1f%%", 100 * TradeRank.cut((market.markUp() - market.fear()) * (1 + TradeRank.SKILL * now), Math.max(now, trading)) + 100 * market.fear());
     }
 
     private int rank() { return TradeRank.of(market.trading()); }

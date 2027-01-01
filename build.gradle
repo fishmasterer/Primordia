@@ -240,6 +240,13 @@ tasks.register('vanillaBridgeTests', JavaExec) {
     mainClass = 'dev.primordia.core.vanilla.VanillaBridgeTests'
 }
 tasks.named('check') { dependsOn 'vanillaBridgeTests' }
+tasks.register('bodyWorkTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of what a body does to blocks with no tool in hand (docs/body-work.md).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.BodyWorkTests'
+}
+tasks.named('check') { dependsOn 'bodyWorkTests' }
 tasks.register('journalTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free creature journal tests.'
@@ -876,6 +883,14 @@ tasks.register('seatedTests', JavaExec) {
     mainClass = 'dev.primordia.core.SeatedTests'
 }
 tasks.named('check') { dependsOn 'seatedTests' }
+
+tasks.register('craftTests', JavaExec) {
+    group = 'verification'
+    description = 'Checks that machines are built round the body inside them.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.CraftTests'
+}
+tasks.named('check') { dependsOn 'craftTests' }
 tasks.register('troopMoveTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of how troops move in a fight.'

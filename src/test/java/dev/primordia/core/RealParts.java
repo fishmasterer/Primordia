@@ -59,7 +59,8 @@ final class RealParts {
         return new PartDefinition(id, PartSlot.byId(json.get("slot").getAsString()).orElseThrow(), json.get("complexity").getAsInt(), json.get("cost").getAsInt(),
                 new Stats(of(s, "health"), of(s, "speed"), of(s, "attack"), of(s, "defence"), of(s, "perception"), of(s, "jump")), Set.copyOf(names(json, "abilities")),
                 json.has("reach") ? json.get("reach").getAsDouble() : 0.5, json.has("diet") ? Diet.parse(json.get("diet").getAsString()).orElseThrow() : Diet.NONE,
-                starter ? new UnlockRule(UnlockRule.Type.STARTER, "", 0) : unlock != null && unlock.has("mob") ? new UnlockRule(UnlockRule.Type.MOB, unlock.get("mob").getAsString(), 0) : UnlockRule.NONE, null, names(json, "moves"), null, "", false, dev.primordia.core.sense.Sense.parse(names(json, "senses")));
+                starter ? new UnlockRule(UnlockRule.Type.STARTER, "", 0) : unlock != null && unlock.has("mob") ? new UnlockRule(UnlockRule.Type.MOB, unlock.get("mob").getAsString(), 0) : UnlockRule.NONE, null, names(json, "moves"), null, "", false,
+                dev.primordia.core.work.BodyWork.Kind.parse(names(json, "work")), dev.primordia.core.sense.Sense.parse(names(json, "senses")));
     }
 
     private static double of(JsonObject stats, String name) {
@@ -89,7 +90,14 @@ final class RealParts {
     }
 
     /** The art of every part and tier; a tier with none of its own wears its part's. */
-    static ArtLookup art() {
+    static ArtLookup art() { return Read.ART; }
+
+    /** Read once, and only by who asks: it is every picture of every part, which takes seconds. */
+    private static final class Read {
+        static final ArtLookup ART = read();
+    }
+
+    private static ArtLookup read() {
         Map<String, PartArt> map = new HashMap<>();
         for (String id : ALL.keySet()) {
             PartArt a = art(id, id);

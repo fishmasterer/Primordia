@@ -37,8 +37,13 @@ public final class Places {
 
     /** What is shown at a place: the nearest first. */
     public static List<Poi> near(List<Poi> all, double x, double y, double z) {
+        return near(all, x, y, z, 1);
+    }
+
+    /** The same for someone who sees this much further than most. */
+    public static List<Poi> near(List<Poi> all, double x, double y, double z, double sight) {
         List<Poi> out = new ArrayList<>(all);
-        out.removeIf(p -> !p.kind().home && p.from(x, y, z) > NEAR);
+        out.removeIf(p -> !p.kind().home && p.from(x, y, z) > NEAR * sight);
         out.sort(Comparator.comparingDouble(p -> p.from(x, y, z)));
         return List.copyOf(out.size() > SHOWN ? out.subList(0, SHOWN) : out);
     }

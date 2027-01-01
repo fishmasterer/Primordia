@@ -62,9 +62,14 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
     private static final double FREE = Double.MAX_VALUE;
 
     public static FrameStats of(ShipLayout l) {
+        return of(l, 0);
+    }
+
+    /** The same with this much more pull, or less: whoever is in its harnesses is stronger than most, or nobody is. */
+    public static FrameStats of(ShipLayout l, int more) {
         List<VehiclePartSpec> all = specs(l);
         Domain domain = domain(l);
-        int weight = 0, pull = CREW_PULL, carry = 0, floats = 0, wing = 0, bag = 0, hull = 0, cargo = 0, seats = 0, power = 0, voice = 0, turn = 0, sail = 0;
+        int weight = 0, pull = CREW_PULL + more, carry = 0, floats = 0, wing = 0, bag = 0, hull = 0, cargo = 0, seats = 0, power = 0, voice = 0, turn = 0, sail = 0;
         boolean burner = false, row = false, engine = false, crate = false, steps = false, rail = false, bore = false;
         double rough = 1;
         for (Placed p : l.modules()) weight += p.variant().map(ModuleVariant::mass).orElse(0);
@@ -267,8 +272,17 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
      * @param wide   how wide they may be, beside the next one
      * @param floor  how far under it the feet have room to hang
      * @param stands whether it is a perch to stand on
+     * @param closed whether it is in a closed cabin
+     * @param edge   how far its front edge is from its middle
+     * @param ahead  how far before its middle whoever sits there may reach
+     * @param pull   for a harness, the weight a body of a person's height pulls in it, walking ahead on the ground; else 0
      */
-    public record Place(double x, double y, double z, int turn, double room, double wide, double floor, boolean stands, boolean closed) {}
+    public record Place(double x, double y, double z, int turn, double room, double wide, double floor, boolean stands, boolean closed, double edge, double ahead, int pull) {
+        /** What a body is fitted to. */
+        public dev.primordia.core.anim.Seated.Seat seat() {
+            return new dev.primordia.core.anim.Seated.Seat(edge, floor, room, wide, ahead);
+        }
+    }
 
     /** Where each animal in its pen stands, across, up and along from the vehicle's foot in blocks; empty without a pen. */
     public static List<double[]> stalls(ShipLayout l) {
@@ -313,6 +327,14 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
         double size = size(l), px = size / 16;
         for (Placed p : benches) {
             int n = VehicleParts.spec(p).orElseThrow().seats();
+            if (VehicleParts.spec(p).orElseThrow().harness()) {
+                out.add(harness(p, o, size));
+                continue;
+            }
+            if (n == 1 && p.size().cells() > 1) {
+                out.add(broad(p, o, size));
+                continue;
+            }
             for (int i = 0; i < n; i++) {
                 List<ShipLayout.Cell> cells = p.cells();
                 ShipLayout.Cell c = cells.get(cells.size() > 1 ? i % cells.size() : 0);
@@ -324,10 +346,29 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
                 out.add(new Place(size * (c.x() + 0.5 + (across ? side : 0) + o[0] / ShipLayout.WIDE), size * (c.y() + o[1] / ShipLayout.HIGH) + px * high[0],
                         size * (c.z() + 0.5 + (across ? 0 : side) + o[2] / ShipLayout.WIDE), p.turn(), high[1] < 0 ? ROOM : Math.min(ROOM, px * (high[1] - high[0])),
                         size * (pair ? 2 * SIDE + 0.1 : 0.9), px * high[0], high[0] <= PERCH,
-                        VehicleParts.spec(p).orElseThrow().comfort() == Comfort.CABIN));
+                        VehicleParts.spec(p).orElseThrow().comfort() == Comfort.CABIN, EDGE * size, dev.primordia.core.anim.Seated.AHEAD, 0));
             }
         }
         return out;
+    }
+
+    /** The place in a harness: on its own feet between the shafts, with the vehicle behind it. */
+    private static Place harness(Placed p, float[] o, double size) {
+        double x = p.cells().stream().mapToDouble(c -> c.x() + 0.5).average().orElse(0), z = p.cells().stream().mapToDouble(c -> c.z() + 0.5).average().orElse(0);
+        int y = p.cells().stream().mapToInt(ShipLayout.Cell::y).min().orElse(0);
+        return new Place(size * (x + o[0] / ShipLayout.WIDE), size * (y + o[1] / ShipLayout.HIGH), size * (z + o[2] / ShipLayout.WIDE), p.turn(), GREAT_ROOM, size * 0.9, 0, true, false, EDGE * size,
+                size, VehicleParts.spec(p).orElseThrow().pull());
+    }
+
+    /** The place on a seat for one of more than a cell: it is sat on in the middle of it all, and has all its room. */
+    private static Place broad(Placed p, float[] o, double size) {
+        List<ShipLayout.Cell> cells = p.cells();
+        double x = cells.stream().mapToDouble(c -> c.x() + 0.5).average().orElse(0), z = cells.stream().mapToDouble(c -> c.z() + 0.5).average().orElse(0), px = size / 16;
+        int y = cells.stream().mapToInt(ShipLayout.Cell::y).min().orElse(0), across = p.size().wide(), along = p.size().length();
+        double[] high = high(p, 8 * across, 8 * along);
+        return new Place(size * (x + o[0] / ShipLayout.WIDE), size * (y + o[1] / ShipLayout.HIGH) + px * high[0], size * (z + o[2] / ShipLayout.WIDE), p.turn(),
+                high[1] < 0 ? GREAT_ROOM : Math.min(GREAT_ROOM, px * (high[1] - high[0])), size * (across - 0.1), px * high[0], high[0] <= PERCH,
+                VehicleParts.spec(p).orElseThrow().comfort() == Comfort.CABIN, size * (EDGE + 0.2 * (along - 1)), size * (0.5 + 0.5 * along), 0);
     }
 
     /**
@@ -335,7 +376,11 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
      * for none. It is sat on at the highest thing there that isn't a wall or a roof.
      */
     private static double[] high(Placed p, double side) {
-        double x = 16 * (0.5 + side), z = 8, seat = -1, floor = -1, roof = -1;
+        return high(p, 16 * (0.5 + side), 8);
+    }
+
+    private static double[] high(Placed p, double x, double z) {
+        double seat = -1, floor = -1, roof = -1;
         for (var b : p.variant().map(dev.primordia.core.voyage.ship.ModuleVariant::boxes).orElse(List.of())) {
             if (b.x0() > x || b.x1() < x || b.z0() > z || b.z1() < z) continue;
             boolean glass = b.mat() == dev.primordia.core.voyage.ShipMesh.Mat.GLASS;
@@ -349,6 +394,9 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
 
     /** How far from the middle of a bench each of two sits, in cells, and the most room over a seat, in blocks. */
     private static final double SIDE = 0.24, ROOM = 2.2;
+    /** How far the front edge of a seat one cell big is from its middle, in cells, and the most room over a broad one, in blocks. */
+    public static final double EDGE = 0.28;
+    private static final double GREAT_ROOM = 3.6;
     /** The highest a part's seat is, the highest a lookout's floor is and the highest a perch to stand on is, in its file's pixels. */
     private static final double SAT = 9, LOOKOUT = 14, PERCH = 2.5;
 
@@ -370,7 +418,7 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
                 z = i == 0 ? f.hl() - 0.28 : f.hl() - 0.35 - (i + 1) / 2 * 0.9;
                 floor = i == 0 ? 0.455 : 0;
             }
-            out.add(new Place(BIG * x, BIG * y, BIG * z, 0, ROOM, BIG * (i == 0 ? 0.9 : 0.7), BIG * floor, false, false));
+            out.add(new Place(BIG * x, BIG * y, BIG * z, 0, ROOM, BIG * (i == 0 ? 0.9 : 0.7), BIG * floor, false, false, BIG * EDGE, dev.primordia.core.anim.Seated.AHEAD, 0));
         }
         return out;
     }
