@@ -18,10 +18,10 @@ public final class MobParts {
     private static final Map<String, List<String>> BY_MOB = Map.ofEntries(
             Map.entry("minecraft:cow", List.of(p("mouth_grazer"), p("detail_horns"), p("torso_belly"))),
             Map.entry("minecraft:mooshroom", List.of(p("mooshroom_caps"), p("mouth_grazer"), p("fungal_maw"))),
-            Map.entry("minecraft:sheep", List.of(p("body_fur"), p("mouth_grazer"), p("horns_ram"))),
+            Map.entry("minecraft:sheep", List.of(p("woolly_fleece"), p("body_fur"), p("mouth_grazer"), p("horns_ram"))),
             Map.entry("minecraft:goat", List.of(p("horns_goat"), p("leg_jumper"), p("chin_barbels"), p("eyes_goat"))),
             Map.entry("minecraft:pig", List.of(p("snout_barb"), p("ears_round"), p("leg_stout"))),
-            Map.entry("minecraft:hoglin", List.of(p("mouth_tusks"), p("torso_hump"), p("leg_stout"))),
+            Map.entry("minecraft:hoglin", List.of(p("hoglin_mane"), p("mouth_tusks"), p("torso_hump"), p("leg_stout"))),
             Map.entry("minecraft:chicken", List.of(p("mouth_beak"), p("wing_stub"), p("detail_crest"))),
             Map.entry("minecraft:parrot", List.of(p("mouth_beak"), p("wing_feather"), p("detail_crest"))),
             Map.entry("minecraft:rabbit", List.of(p("ears_long"), p("leg_jumper"))),
@@ -42,9 +42,9 @@ public final class MobParts {
             Map.entry("minecraft:cod", List.of(p("fin_side"), p("fin_tail"))),
             Map.entry("minecraft:salmon", List.of(p("fin_tail"), p("fin_dorsal"))),
             Map.entry("minecraft:tropical_fish", List.of(p("fin_dorsal"), p("fin_side"))),
-            Map.entry("minecraft:pufferfish", List.of(p("detail_quills"), p("fin_side"))),
-            Map.entry("minecraft:squid", List.of(p("fin_jet"), p("eyes_basic"))),
-            Map.entry("minecraft:glow_squid", List.of(p("fin_jet"), p("eyes_glow"))),
+            Map.entry("minecraft:pufferfish", List.of(p("puffer_spines"), p("detail_quills"), p("fin_side"))),
+            Map.entry("minecraft:squid", List.of(p("squid_arms"), p("fin_jet"), p("eyes_basic"))),
+            Map.entry("minecraft:glow_squid", List.of(p("squid_arms"), p("fin_jet"), p("eyes_glow"))),
             Map.entry("minecraft:dolphin", List.of(p("fin_dorsal"), p("fin_tail"), p("mouth_beak"))),
             Map.entry("minecraft:guardian", List.of(p("guardian_spikes"), p("eyes_turret"), p("fin_tail"))),
             Map.entry("minecraft:elder_guardian", List.of(p("eyes_turret"), p("spikes_back"), p("body_plates"))),
@@ -57,24 +57,24 @@ public final class MobParts {
             Map.entry("minecraft:endermite", List.of(p("torso_segments"), p("detail_antennae"))),
             Map.entry("minecraft:slime", List.of(p("acid_sac"))),
             Map.entry("minecraft:stray", List.of(p("quill_back"), p("hollow_bones"))),
-            Map.entry("minecraft:creeper", List.of(p("creeper_fuse"), p("eyes_basic"))),
+            Map.entry("minecraft:creeper", List.of(p("creeper_pods"), p("leg_stout"), p("eyes_basic"))),
             Map.entry("minecraft:zombie", List.of(p("arm_grasper"), p("mouth_basic"))),
             Map.entry("minecraft:skeleton", List.of(p("hollow_bones"), p("arm_grasper"))),
             Map.entry("minecraft:enderman", List.of(p("leg_strider"), p("eyes_glow"), p("warp_gland"))),
             Map.entry("minecraft:blaze", List.of(p("blaze_rods"), p("eyes_glow"))),
             Map.entry("minecraft:magma_cube", List.of(p("magma_treads"), p("cinder_hide"))),
-            Map.entry("minecraft:strider", List.of(p("leg_strider"), p("magma_treads"))),
+            Map.entry("minecraft:strider", List.of(p("strider_bristles"), p("leg_strider"), p("magma_treads"))),
             Map.entry("minecraft:ghast", List.of(p("mouth_spitter"), p("eyes_basic"))),
-            Map.entry("minecraft:ravager", List.of(p("horn_single"), p("head_jowls"), p("leg_armored"))),
+            Map.entry("minecraft:ravager", List.of(p("ravager_horns"), p("horn_single"), p("head_jowls"), p("leg_armored"))),
             Map.entry("minecraft:sniffer", List.of(p("mouth_snuffler"), p("snout_barb"), p("torso_ruff"), p("arm_claw"))),
             Map.entry("minecraft:warden", List.of(p("warden_horns"), p("warden_chest"), p("ear_plates"))),
             // Newer and other-dimension mobs (second vanilla audit, finding 2).
-            Map.entry("minecraft:breeze", List.of(p("fin_jet"), p("hollow_bones"))),
+            Map.entry("minecraft:breeze", List.of(p("breeze_coil"), p("fin_jet"), p("hollow_bones"))),
             Map.entry("minecraft:shulker", List.of(p("torso_shell"), p("body_shell"))),
             Map.entry("minecraft:piglin", List.of(p("snout_barb"), p("brow_ridges"))),
             Map.entry("minecraft:piglin_brute", List.of(p("mouth_tusks"), p("snout_barb"), p("brow_ridges"))),
             Map.entry("minecraft:zombified_piglin", List.of(p("snout_barb"), p("head_jowls"))),
-            Map.entry("minecraft:zoglin", List.of(p("mouth_tusks"), p("torso_hump"))),
+            Map.entry("minecraft:zoglin", List.of(p("hoglin_mane"), p("mouth_tusks"), p("torso_hump"))),
             Map.entry("minecraft:wither_skeleton", List.of(p("hollow_bones"), p("spikes_back"))),
             Map.entry("minecraft:bogged", List.of(p("hollow_bones"))),
             Map.entry("minecraft:drowned", List.of(p("fin_side"), p("arm_grasper"))),
@@ -111,6 +111,28 @@ public final class MobParts {
         return BOSSES.contains(entityId) && !bossTaken ? 1.0 : SAMPLE_CHANCE;
     }
 
+    /**
+     * Parts that are one Minecraft mob's own though fossils or chests hold them too: the Sniffer's snout and the Ender Dragon's wings. Plain
+     * insect, feathered and skin wings aren't here: a beetle or a bird of any world has those.
+     */
+    private static final java.util.Set<String> ALSO_MOBS = java.util.Set.of(p("mouth_snuffler"), p("wing_dragon"));
+
+    /**
+     * Whether a part, of any tier, is a Minecraft mob's own. No wild creature wears one, on any world, and no creature or species that
+     * wears one teaches it, a player's included: each player earns it from the mob.
+     */
+    public static boolean isMobs(String partId, dev.primordia.core.part.PartLookup parts) {
+        String base = dev.primordia.core.part.PartTiers.baseOf(partId);
+        return ALSO_MOBS.contains(base) || parts.get(base).filter(d -> d.unlock().type() == UnlockRule.Type.MOB).isPresent();
+    }
+
+    /** A body without the parts that are a Minecraft mob's own: what a kept creature goes wild with. The same body if it wears none. */
+    public static dev.primordia.core.genome.Genome without(dev.primordia.core.genome.Genome body, dev.primordia.core.part.PartLookup parts) {
+        for (int i = body.parts().size() - 1; i >= 0; i--)
+            if (isMobs(body.parts().get(i).partId(), parts)) body = dev.primordia.core.genome.GenomeEdits.removePart(body, i);
+        return body;
+    }
+
     /** The parts this mob is known for (empty for mobs with none). */
     public static List<String> of(String entityId) {
         return BY_MOB.getOrDefault(entityId, List.of());
@@ -120,7 +142,8 @@ public final class MobParts {
     private static final Map<String, String> BRED = Map.ofEntries(
             Map.entry("minecraft:goat", p("horns_goat")), Map.entry("minecraft:axolotl", p("axolotl_gills")), Map.entry("minecraft:mooshroom", p("mooshroom_caps")),
             Map.entry("minecraft:bee", p("bee_stinger")), Map.entry("minecraft:fox", p("fox_brush")),
-            Map.entry("minecraft:sniffer", p("mouth_snuffler")));
+            Map.entry("minecraft:sniffer", p("mouth_snuffler")), Map.entry("minecraft:sheep", p("woolly_fleece")),
+            Map.entry("minecraft:strider", p("strider_bristles")), Map.entry("minecraft:hoglin", p("hoglin_mane")));
 
     /** The part that breeding two of this mob teaches a player who lacks it, or null. */
     public static String bred(String entityId) { return BRED.get(entityId); }
@@ -129,7 +152,7 @@ public final class MobParts {
     public static String hint(dev.primordia.core.part.PartDefinition part) {
         for (var e : BRED.entrySet()) if (e.getValue().equals(part.id())) {
             String mob = e.getKey().substring(e.getKey().indexOf(':') + 1).replace('_', ' ');
-            return "Breed two " + mob + (mob.endsWith("x") ? "es" : "s") + ". " + part.unlock().hint();
+            return "Breed two " + mob + (mob.equals("sheep") ? "" : mob.endsWith("x") ? "es" : "s") + ". " + part.unlock().hint();
         }
         return part.unlock().hint();
     }

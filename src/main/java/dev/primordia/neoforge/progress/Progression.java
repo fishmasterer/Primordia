@@ -141,6 +141,15 @@ public final class Progression {
                 .append(Notify.text("progress.progression.msg", reason).withStyle(ChatFormatting.GRAY)), true);
     }
 
+    /**
+     * Whether a creature that wears a part can teach it, by joining, hatching, falling or losing. Not a planet family's, which is its apex's
+     * reward, and not a Minecraft mob's own, which each player earns from the mob and never from another's species.
+     */
+    public static boolean bodiesTeach(String partId) {
+        return !PartDataLoader.INSTANCE.get(partId).map(dev.primordia.core.voyage.SurveyRules::apexOnly).orElse(false)
+                && !dev.primordia.core.progress.MobParts.isMobs(partId, PartDataLoader.INSTANCE);
+    }
+
     /** Unlocks a part with a chat message and sound. Returns false if the player already had it. */
     public static boolean unlockPart(ServerPlayer player, String partId) {
         return unlockPart(player, partId, dev.primordia.core.journal.PartFind.OTHER);

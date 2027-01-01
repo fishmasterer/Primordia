@@ -115,46 +115,6 @@ def guardian_spikes():
     fine_part(s, "DETAIL", 0.5, 0.5, 0, False)
 
 
-# ------------------------------------------------------------------------------------------------ creeper
-
-def creeper_fuse():
-    """A creeper's fuse: a swelling of the hide that has slumped into a long sad face. The brow, the bridge and the cheeks are folds that stand up round
-    real hollows, and heavy lids hang half over them until it is roused, when it swells, the lids lift and light comes up from inside. Drawn standing in
-    front of the hide it is on: -Z out of it, +Y up."""
-    s = Sculpt("creeper_fuse", limb("smooth", 55)); s.bone("root"); s.bone("sac"); s.bone("lids"); s.bone("light")
-
-    def skin(c):
-        h = hash2(fl(c.x + 20) // 2, fl(c.y + 20) // 2, fl(c.z + 20) // 2, 55); r = math.hypot(c.x, c.y) / 8
-        return (min(4, c.tone + (0.7 if h < 0.18 else 0)), A if h > 0.88 and r > 0.9 else B)
-
-    def fold(c):                                                           # its underside and its foot lie in shadow
-        return (max(0, skin(c)[0] + (0.4 if c.n[1] > 0.5 else -0.7 if c.n[1] < -0.5 or c.fy == 0 else 0)), B)
-
-    def floor(c):                                                          # the hide goes down into the dark
-        if c.n[2] > -0.5: return skin(c)
-        x, y = abs(c.x), c.y
-        if 1.6 <= x < 4.4 and 1.4 <= y < 4 or x < 3.4 and -5.4 <= y < -1.8: return ramp(DARK, 4)
-        return (0.1, B)
-    for i, (w, h, z) in enumerate(((15, 15, -0.5), (18, 10, -0.44), (10, 20, -0.3))): s.box("root", (-w / 2, -h / 2 + 0.01 * i, z), (w, h, 4), mat=skin)
-    s.box("sac", (-7, -7.4, -1.3), (14, 14, 4), mat=skin); s.box("sac", (-5.4, -7, -1.9), (11, 13, 4), mat=floor)
-    for x in (1, -1):
-        k = dict(mat=fold)
-        s.box("sac", (min(x * 0.6, x * 6.8), 4, -3.7), (6, 3, 5), rot=(0, 0, -x * 13), pivot=(0, 5, 0), **k)                                 # brow, falling away outward
-        s.box("sac", (min(x * 4.8, x * 7.6), -1.6, -2.9), (3, 6, 4), rot=(0, 0, -x * 6), pivot=(x * 6, 0, 0), **k)                          # temple
-        s.box("sac", (min(x * 1.5, x * 6.5), -1.6, -3.2), (5, 2, 4), rot=(0, 0, -x * 14), pivot=(x * 1.5, 0, 0), **k)                        # cheek under the eye
-        s.box("sac", (min(x * 4, x * 7), -7.6, -2.7), (3, 6, 4), rot=(0, 0, x * 5), pivot=(x * 5, -3, 0), **k)                               # jowl
-        s.box("lids", (min(x * 1.2, x * 5.2), 2.1, -2.7), (4, 3, 2), rot=(0, 0, -x * 16), pivot=(x * 1.2, 3, 0), mat=skin)
-    s.box("sac", (-1.5, -1, -3.5), (3, 6, 5), mat=fold); s.box("sac", (-1.5, -7.8, -2.9), (3, 4, 4), mat=fold); s.box("sac", (-5, -8.6, -2.4), (10, 2, 4), mat=fold)
-    s.box("lids", (-3.8, -3.4, -2.6), (8, 2, 2), mat=skin)
-
-    def glow(c):
-        if c.n[2] > -0.5: return None
-        x, y = abs(c.x), c.y
-        return ("lit", (255, 255, 235), 255) if 1.4 <= x < 5 and 0.6 <= y < 4.4 or 1.4 <= x < 4.2 and -7 <= y < -1 or x < 1.5 and -4 <= y < -1 else None
-    s.box("light", (-5.4, -7, -1.85), (11, 13, 1), mat=glow)
-    fine_part(s, "DETAIL", 0.35, 0.46, 82, True, view="side", glow=True, min_w=64)
-
-
 # ------------------------------------------------------------------------------------------------ bee
 
 def bee_stinger():
@@ -240,7 +200,7 @@ def phantom_wings():
     fine_part(s, "WING", 0.75, 0.62, 40, True, view="top", min_w=256)
 
 
-ALL = [wither_heads, blaze_rods, mooshroom_caps, guardian_spikes, creeper_fuse, bee_stinger, fox_brush, phantom_wings]
+ALL = [wither_heads, blaze_rods, mooshroom_caps, guardian_spikes, bee_stinger, fox_brush, phantom_wings]
 
 if __name__ == "__main__":
     want = set(sys.argv[1:])

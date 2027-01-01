@@ -147,6 +147,9 @@ planet, and the horns, brow ridges, back ridge, cowl, frill, crest, back sail, t
 - **Feet** (`fine_feet.py`; Sky, 31 Dec 2026): a few big smooth shapes in proportion to the leg. A first paw was "too polygonal compared to the rest of the body", the next "so chonky".
   Toes are bones (`toe`, `prop` and the like) that `core/look/FootMotion` moves by where the foot is in its step (`core/anim/Tread`): they lift, spread and push off, webs open in water, talons
   close in the air. No box of a foot goes under the ground while it is down. `toe_joints.py` gave toes to the older feet without changing how they look.
+- **Parts of wild species** come from the list of the release their world was begun in (`WildPool`, `WildLooks`), so a new part never changes
+  the animals of a world already being played. A new part for wild life goes on the newest list while that release is not out (then write
+  `wild-species-<release>.txt` anew with `WildPoolTests print new`); once it is out, it needs a list and a number of its own.
 - **Eyes of wild species** are of their kind of animal (`WildDesigns.eyed`): owl and hawk eyes on birds, frog eyes on amphibians. A new eye goes into
   `EYES` and `LATE_EYES` there, so that no biome's animals change with it.
 - **Iris colours** are an animal's ambers, browns, greens and greys. The eyes that are mostly iris (a bone `hues`) have fuller ones too: blue, jade, violet, red.
@@ -229,9 +232,17 @@ hillside; `KeepClearPreview` draws them before and after.
 ## Parts from Minecraft's mobs
 
 A mob you would know anywhere teaches a part of its own (`"unlock": {"type": "mob", "mob": "minecraft:fox"}`), drawn in `tools/art/redesign/fine_mobs.py`
-and moved by `core/look/MobPieces.java`. Its own part comes before the ones it shares with others (`MobParts.ownFirst`), and breeding two of a gentle kind
+and `fine_beasts.py` and moved by `core/look/MobPieces.java` and `BeastPieces.java`. Its own part comes before the ones it shares with others (`MobParts.ownFirst`), and breeding two of a gentle kind
 teaches it for sure (`MobParts.bred`). `MobBalanceTests` compares each with every other part at tier I. A new one fails the tests if:
 
 - another part, or two others together, give the same or more for the same price and complexity;
 - it gives the same or more than a part that was worth having, for the same price or less;
 - it buys more of any stat per point of complexity than today's best detail or body part, since those can be stacked.
+
+## Necks
+
+Each kind of home body has a neck of its own (`Neck`): how long, how steep, how bent and how thick. Heavy bodies, shells, toads and insects have short ones or none, hunters' just clear the shoulders, and grazers, deer and tall birds hold their heads high. Each species' is up to 15% longer or shorter than its kind's, by its id. It is read from the body when a creature is drawn and never saved.
+
+- The body's size, hitbox, eye height and seat go by `CreatureRig.bodyPoint`, as if the head sat at the spine's end. Only what is drawn goes by `spinePoint`.
+- Parts between 0.74 and 0.84 of the spine stand on the neck and turn with it; from 0.84 they ride the head. Arms are held at 0.75 at most (`CreatureRig.armSeg`), and hides stop at the shoulders.
+- The head is out of the hitbox, so `CreatureEntity.headBox` is what a blow or a shot at it hits (`HeadHitMixin`). It is where the head is at rest: it doesn't follow a head that is down to eat.

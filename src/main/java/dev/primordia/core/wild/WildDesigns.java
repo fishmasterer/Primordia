@@ -80,7 +80,14 @@ public final class WildDesigns {
      */
     public static Genome generate(RandomGenerator rng, int plan, Climate climate, Land land, List<PartDefinition> common,
                                   List<PartDefinition> nativeParts, PartLookup lookup) {
-        nativeParts = settled(nativeParts);
+        return generate(rng, plan, climate, land, WildPool.FIRST, common, nativeParts, lookup);
+    }
+
+    /** @param era which parts the world's species are drawn from */
+    public static Genome generate(RandomGenerator rng, int plan, Climate climate, Land land, WildPool era, List<PartDefinition> common,
+                                  List<PartDefinition> nativeParts, PartLookup lookup) {
+        common = era.of(common);
+        nativeParts = era.of(nativeParts);
         List<PartDefinition> pool = new ArrayList<>(common);
         for (PartDefinition d : nativeParts) if (!pool.contains(d)) pool.add(d);
         pool.sort(Comparator.comparing(PartDefinition::id)); // same seed, same creature
@@ -116,24 +123,24 @@ public final class WildDesigns {
         PartDefinition fin = pick(v, nativeParts, PartSlot.FIN);
         PartDefinition leg = prefer(v, nativeParts, pool, PartSlot.LEG);
         boolean swimmer = fin != null && v.nextDouble() < body.swimChance();
-        if (fin != null) g = GenomeEdits.addPart(g, fin);
+        if (fin != null) g = WildPool.add(g, fin);
         if (leg != null && !swimmer) {
             int pairs = body.minPairs() + v.nextInt(body.maxPairs() - body.minPairs() + 1);
             // Armoured legs stack health and defence per pair (two pairs took 11 to 15 iron-sword hits, far past the
             // 3 to 6 target), so an armoured-legged creature wears as few pairs as its body plan allows.
             if (leg.stats().defence() >= ARMOURED_LEG_DEFENCE) pairs = Math.max(1, body.minPairs());
-            for (int i = 0; i < pairs; i++) g = GenomeEdits.addPart(g, leg);
+            for (int i = 0; i < pairs; i++) g = WildPool.add(g, leg);
         }
         PartDefinition mouth = prefer(v, nativeParts, pool, PartSlot.MOUTH);
-        if (mouth != null) g = GenomeEdits.addPart(g, mouth);
-        PartDefinition eyes = prefer(v, early(nativeParts), early(pool), PartSlot.EYES);
+        if (mouth != null) g = WildPool.add(g, mouth);
+        PartDefinition eyes = prefer(v, nativeParts, pool, PartSlot.EYES);
         // Heavy grazers keep the classic eyes; hunters and crawlers often wear their plan's own eye set.
         if (HEAVY.contains(body.name())) eyes = lookup.get("primordia:eyes_basic").orElse(eyes);
         else if (v.nextDouble() < 0.5) eyes = lookup.get(PLAN_EYES.getOrDefault(body.name(), "primordia:eyes_basic")).orElse(eyes);
         if (eyes != null) {
             // Eyes set high or low, big or small, and now and then a single eye in the middle of the face.
             boolean cyclops = v.nextDouble() < 0.12;
-            g = GenomeEdits.addPart(g, eyes);
+            g = WildPool.add(g, eyes);
             int e = g.parts().size() - 1;
             PartPlacement p = g.parts().get(e);
             p = GenomeEdits.withMirror(GenomeEdits.withAngle(p, cyclops ? 0 : range(v, -45, 75)), !cyclops);
@@ -146,21 +153,21 @@ public final class WildDesigns {
         // Ears (starter head shapes) give most species their own silhouette, set wide or close, upright or tilted.
         PartDefinition ears = pick(v, pool.stream().filter(d -> d.id().contains(":ears_")).toList(), PartSlot.DETAIL);
         if (ears != null && v.nextDouble() < 0.8) {
-            g = GenomeEdits.addPart(g, ears);
+            g = WildPool.add(g, ears);
             int e = g.parts().size() - 1;
             PartPlacement p = g.parts().get(e);
             g = GenomeEdits.setPart(g, e, GenomeEdits.withAngle(GenomeEdits.withSeg(p, range(v, 0.86, 0.93)), range(v, 25, 60)));
         }
         for (PartSlot extra : List.of(PartSlot.WING, PartSlot.DETAIL, PartSlot.ARM)) {
             PartDefinition d = pick(v, nativeParts, extra);
-            if (d != null && v.nextDouble() < body.extraChance()) g = GenomeEdits.addPart(g, d);
+            if (d != null && v.nextDouble() < body.extraChance()) g = WildPool.add(g, d);
         }
         g = dress(g, v, body, nativeParts, lookup);
         // A cold species' winter coat: the fur native to its biome (only drawn for cold species, so the rest keep
         // their designs). Hot species never wear fur.
         if (climate == Climate.COLD) {
             PartDefinition fur = pick(v, nativeParts.stream().filter(d -> d.id().contains("fur")).toList(), PartSlot.BODY);
-            if (fur != null && v.nextDouble() < Climate.FUR_CHANCE) g = GenomeEdits.addPart(g, fur);
+            if (fur != null && v.nextDouble() < Climate.FUR_CHANCE) g = WildPool.add(g, fur);
         }
 
         List<PartPlacement> scaled = new ArrayList<>();
@@ -176,7 +183,7 @@ public final class WildDesigns {
         // Too big for the limits: shrink the body and parts a few times before dropping extras.
         for (int i = 0; i < 4 && !valid(g, lookup); i++) g = shrunk(g);
         while (!valid(g, lookup) && g.parts().size() > 1) g = g.withParts(g.parts().subList(0, g.parts().size() - 1));
-        Genome out = sculpted(g, body, climate, land, lookup, pool);
+        Genome out = WildPool.placed(sculpted(g, body, climate, land, lookup, pool), lookup);
         return land == null ? out : small(out, land, lookup);
     }
 
@@ -233,23 +240,16 @@ public final class WildDesigns {
             java.util.Map.entry("bounder", "mammal"), java.util.Map.entry("tallneck", "mammal"), java.util.Map.entry("otter", "mammal"),
             java.util.Map.entry("beetle", "insect"), java.util.Map.entry("ant", "insect"), java.util.Map.entry("moa", "bird"));
 
-    /** Mouths that came to the biomes' fossils on 31 Dec 2026, for players to find. No wild species wears one, or those of worlds that are already being played would change. */
-    private static final java.util.Set<String> LATE_MOUTHS = java.util.Set.of("mouth_long_bill", "mouth_duck_bill", "mouth_horn_beak", "mouth_river_jaws", "mouth_stag_jaws",
-            "mouth_gape", "mouth_tube", "mouth_snuffler");
-
-    /** A biome's own parts as its wild species wear them: without the {@link #LATE_MOUTHS}. */
-    public static List<PartDefinition> settled(List<PartDefinition> parts) { return parts.stream().filter(d -> !LATE_MOUTHS.contains(bare(d.id()))).toList(); }
-
     /** The mouths and legs that belong on each kind of animal: a beak on a bird, mandibles on an insect, a muzzle on a mammal. */
     private static final java.util.Map<String, java.util.Set<String>> SUITS = java.util.Map.of(
             "mammal", java.util.Set.of("mouth_basic", "mouth_grazer", "mouth_tusks", "mammoth_tusks", "mouth_fangs", "mouth_crusher",
                     "leg_padded", "leg_fast", "leg_stout", "leg_jumper", "leg_strider", "mammoth_pillars"),
-            "reptile", java.util.Set.of("abyssal_jaws", "lithic_maw", "mouth_fangs", "mouth_crusher", "mouth_spitter", "scoria_grinder",
+            "reptile", java.util.Set.of("abyssal_jaws", "lithic_maw", "mouth_fangs", "mouth_crusher", "mouth_spitter", "scoria_grinder", "mouth_river_jaws", "mouth_gape",
                     "leg_armored", "leg_talon", "lithic_stilts", "magma_treads", "scoria_striders", "leg_stout"),
-            "bird", java.util.Set.of("mouth_beak", "aerial_beak", "leg_talon", "aerial_talons", "leg_strider", "leg_fast"),
-            "amphibian", java.util.Set.of("mouth_filter", "mouth_spitter", "mouth_sucker", "mouth_basic", "leg_paddle", "abyssal_paddles",
+            "bird", java.util.Set.of("mouth_beak", "aerial_beak", "mouth_long_bill", "mouth_duck_bill", "mouth_horn_beak", "leg_talon", "aerial_talons", "leg_strider", "leg_fast"),
+            "amphibian", java.util.Set.of("mouth_filter", "mouth_spitter", "mouth_sucker", "mouth_basic", "mouth_gape", "mouth_duck_bill", "leg_paddle", "abyssal_paddles",
                     "leg_jumper", "leg_padded"),
-            "insect", java.util.Set.of("mouth_mandibles", "mouth_proboscis", "mouth_sucker", "mycel_snare", "fungal_maw", "leg_insect",
+            "insect", java.util.Set.of("mouth_mandibles", "mouth_proboscis", "mouth_sucker", "mycel_snare", "fungal_maw", "mouth_stag_jaws", "mouth_tube", "leg_insect",
                     "mycel_creepers", "lithic_stilts"));
 
     /** The kind of animal (mammal, reptile, bird, amphibian, insect) a home body's id names. */
@@ -327,11 +327,6 @@ public final class WildDesigns {
             "amphibian", List.of("eyes_frog", "eyes_gecko", "eyes_basic", "eyes_stalk"),
             "insect", List.of("eyes_compound", "eyes_cluster"));
 
-    /** Eyes younger than the species: left out of their draw, so that a biome gaining one keeps the animals it had. {@link #eyed} gives them out. */
-    private static final java.util.Set<String> LATE_EYES = java.util.Set.of("eyes_goat", "eyes_doe", "eyes_owl", "eyes_gecko", "eyes_frog", "eyes_hawk", "eyes_masked");
-
-    private static List<PartDefinition> early(List<PartDefinition> parts) { return parts.stream().filter(d -> !LATE_EYES.contains(bare(d.id()))).toList(); }
-
     /** The species with eyes of its kind of animal ({@link #EYES}), its own for good. If they would break a limit, it keeps those it had. */
     static Genome eyed(Genome g, String kind, PartLookup lookup) {
         boolean hunts = kind.equals("mammal") && g.parts().stream().map(p -> bare(p.partId())).anyMatch(n -> n.equals("mouth_fangs") || n.equals("mouth_crusher") || n.equals("mouth_tusks"));
@@ -394,7 +389,7 @@ public final class WildDesigns {
                 && parts.stream().noneMatch(p -> p.partId().equals(d.id()))).sorted(Comparator.comparing(PartDefinition::id)).toList();
         double[] spots = {0.3, 0.62, 0.9, 0.45};
         for (int i = 0, from = Math.floorMod(g.id().hashCode() >> 11, Math.max(1, spare.size())); i < spare.size() && extras < FULL_EXTRAS; i++) {
-            Genome more = GenomeEdits.addPart(dressed, spare.get((from + i) % spare.size()));
+            Genome more = WildPool.add(dressed, spare.get((from + i) % spare.size()));
             int e = more.parts().size() - 1;
             more = GenomeEdits.setPart(more, e, GenomeEdits.withSeg(more.parts().get(e), spots[extras % spots.length]));
             if (!valid(more, lookup)) continue;
@@ -556,7 +551,7 @@ public final class WildDesigns {
                 List<PartDefinition> from = !natives.isEmpty() && v.nextDouble() < 0.6 ? natives : options;
                 PartDefinition d = from.get(v.nextInt(from.size()));
                 if (!worn.add(d.id())) continue;
-                Genome dressed = GenomeEdits.addPart(g, d);
+                Genome dressed = WildPool.add(g, d);
                 var st = StatCalculator.profile(dressed, lookup).stats();
                 if (st.defence() > base.defence() + DRESS_DEFENCE || st.health() > base.health() + DRESS_HEALTH) continue;
                 g = dressed;

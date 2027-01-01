@@ -243,7 +243,7 @@ public final class LoopGoals {
         Set<String> have = Evolution.get(p).unlockedParts();
         List<String> missing = new ArrayList<>();
         c.genome().get().parts().forEach(pl -> {
-            if (!have.contains(pl.partId()) && !missing.contains(pl.partId())) missing.add(pl.partId());
+            if (Progression.bodiesTeach(pl.partId()) && !have.contains(pl.partId()) && !missing.contains(pl.partId())) missing.add(pl.partId());
         });
         if (missing.isEmpty()) return false;
         Samples.give(p, missing.get(p.getRandom().nextInt(missing.size())), null);

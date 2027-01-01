@@ -1,24 +1,21 @@
 {
- "model": "primordia:parts/creeper_fuse",
+ "model": "primordia:parts/breeze_coil",
  "slot": "detail",
  "socket": "surface",
  "complexity": 6,
  "cost": 45,
- "reach": 0.35,
+ "tiers": 3,
+ "reach": 0.5,
  "stats": {
-  "attack": 1,
-  "health": 2
+  "speed": 0.01,
+  "jump": 0.04
  },
  "unlock": {
   "type": "mob",
-  "mob": "minecraft:creeper"
+  "mob": "minecraft:breeze"
  },
  "display": {
   "type": "primordia:flare",
   "power": 2
- },
- "tiers": 3,
- "abilities": [
-  "primordia:intimidate"
- ]
+ }
 }
