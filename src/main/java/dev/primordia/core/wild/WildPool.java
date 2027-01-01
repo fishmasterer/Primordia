@@ -49,7 +49,12 @@ public enum WildPool {
             + "wing_membrane*3 wing_stub*3"),
     /** Worlds begun in 0.49.0 or later: with the mouths, eyes and wings new in it. */
     SECOND(FIRST.names + " eyes_doe eyes_frog eyes_gecko eyes_goat eyes_hawk eyes_masked eyes_owl mouth_duck_bill*3 mouth_gape*3 mouth_horn_beak*3 mouth_long_bill*3 "
-            + "mouth_river_jaws*3 mouth_stag_jaws*3 mouth_tube*3 wing_great*3 wing_insect*3");
+            + "mouth_river_jaws*3 mouth_stag_jaws*3 mouth_tube*3 wing_great*3 wing_insect*3"),
+    /**
+     * Worlds begun in 0.50.0 or later: with the eight bodies new in it, which are two body plans of their own (BodyPlan) and a third
+     * body for three of the old ones (WildDesigns.kitsOf).
+     */
+    THIRD(SECOND.names + " kit_home_brushtail kit_home_coiltail kit_home_crane kit_home_frillneck kit_home_gillhead kit_home_mantis kit_home_owl kit_home_stinger");
 
     /** The names of the parts, and how many tiers each had where it had more than one. */
     private final String names;
@@ -66,6 +71,9 @@ public enum WildPool {
         }
         ids = Set.copyOf(out);
     }
+
+    /** How many of the body plans, from the first, the species are drawn on. */
+    public int plans() { return this == THIRD ? BodyPlan.ALL.size() : BodyPlan.FIRST; }
 
     /** Whether the draws know a part. One from a data pack is its author's to answer for. */
     public boolean has(String partId) { return !partId.startsWith("primordia:") || ids.contains(partId); }

@@ -2644,7 +2644,7 @@ public final class CreatureLook {
     }
 
     /** The bodies of fish, insects and soft creatures: their eyes have no lids, so they never blink. */
-    private static final Set<String> LIDLESS = Set.of("primordia:kit_home_ant", "primordia:kit_home_beetle", "primordia:kit_home_skitter", "primordia:kit_harvester",
+    private static final Set<String> LIDLESS = Set.of("primordia:kit_home_ant", "primordia:kit_home_beetle", "primordia:kit_home_stinger", "primordia:kit_home_mantis", "primordia:kit_home_skitter", "primordia:kit_harvester",
             "primordia:kit_glider", "primordia:kit_lurer", "primordia:kit_jetter", "primordia:kit_drifter");
 
     /** The body kit bone a piece stands for in a sculpted body. */

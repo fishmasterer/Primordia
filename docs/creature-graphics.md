@@ -150,6 +150,11 @@ planet, and the horns, brow ridges, back ridge, cowl, frill, crest, back sail, t
 - **Parts of wild species** come from the list of the release their world was begun in (`WildPool`, `WildLooks`), so a new part never changes
   the animals of a world already being played. A new part for wild life goes on the newest list while that release is not out (then write
   `wild-species-<release>.txt` anew with `WildPoolTests print new`); once it is out, it needs a list and a number of its own.
+  Bodies and body plans are held back the same way: 0.50.0's third list (`WildPool.THIRD`, wild looks number 3) adds eight home bodies
+  (stinger, brushtail, coiltail, mantis, frillneck, crane, owl, gillhead; `tools/art/redesign/fine_bodies_more.py`, faces in
+  `fine_faces_more.py`) and two plans, `stinger` and `rearer`, after the first twelve (`BodyPlan.FIRST`, `WildPool.plans()`). A new body goes in
+  `WildDesigns.MORE_BODIES` or a new plan at the end of `BodyPlan.ALL`, with the list that brings it; the editor offers every body at once
+  (`HomeBodies.ALL`). `WildPoolTests print new new` prints the third list's numbers.
 - **Eyes of wild species** are of their kind of animal (`WildDesigns.eyed`): owl and hawk eyes on birds, frog eyes on amphibians. A new eye goes into
   `EYES` there. One animal in 150 is born with another kind's eyes (`WildDesigns.oddEyed`, Sky, 1 Jan 2027: "a very rare occurrence"); its species keeps its own.
 - **Iris colours** are an animal's ambers, browns, greens and greys. The eyes that are mostly iris (a bone `hues`) have fuller ones too: blue, jade, violet, red.

@@ -22,7 +22,7 @@ public final class HomeBodies {
     public static final List<String> ALL;
     static {
         List<String> all = new ArrayList<>();
-        for (BodyPlan plan : BodyPlan.ALL) all.addAll(WildDesigns.kitsOf(plan));
+        for (BodyPlan plan : BodyPlan.ALL) all.addAll(WildDesigns.allKitsOf(plan));
         ALL = List.copyOf(all);
     }
 
@@ -45,7 +45,7 @@ public final class HomeBodies {
 
     /** The plan a home body was drawn for, or null. */
     static BodyPlan planOf(String kitId) {
-        for (BodyPlan plan : BodyPlan.ALL) if (WildDesigns.kitsOf(plan).contains(kitId)) return plan;
+        for (BodyPlan plan : BodyPlan.ALL) if (WildDesigns.allKitsOf(plan).contains(kitId)) return plan;
         return null;
     }
 

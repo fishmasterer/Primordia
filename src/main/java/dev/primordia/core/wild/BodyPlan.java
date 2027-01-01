@@ -62,7 +62,17 @@ public record BodyPlan(String name, double[] radii, double[] pitches, double min
                     0.9, 1.3, 3, 3, 0.05, 0.5, 0.7, 0.95),
             // A light, tall body on long legs with a short tail and an alert head: a deer or emu.
             new BodyPlan("strider", new double[]{0.08, 0.22, 0.28, 0.24, 0.16}, new double[]{-10, -5, 5, 30, 45},
-                    1.1, 1.5, 1, 2, 0.05, 0.6, 1.05, 1.3));
+                    1.1, 1.5, 1, 2, 0.05, 0.6, 1.05, 1.3),
+            // From here on: plans only the species of worlds begun in 0.50.0 or later take (WildPool.plans).
+            // Low and broad with its weight behind, under a tail carried up over the back: a scorpion, a squirrel or a chameleon.
+            new BodyPlan("stinger", new double[]{0.12, 0.3, 0.34, 0.28, 0.2}, new double[]{-6, -2, 0, 3, 8},
+                    1.1, 1.5, 2, 3, 0.05, 0.5, 0.85, 1.1),
+            // Hindquarters level and the front half reared up, head held high over them: a mantis or a frilled lizard.
+            new BodyPlan("rearer", new double[]{0.08, 0.2, 0.28, 0.24, 0.16, 0.14}, new double[]{-6, 4, 40, 100, 100, 40},
+                    1.5, 2.0, 2, 2, 0.05, 0.6, 0.9, 1.15));
+
+    /** How many plans there were before 0.50.0: the first of {@link #ALL}, which the species of older worlds are drawn from. */
+    public static final int FIRST = 12;
 
     /**
      * The plan (index into {@link #ALL}) of a biome's species number {@code index}: a per-world, per-biome shuffle,
@@ -70,7 +80,19 @@ public record BodyPlan(String name, double[] radii, double[] pitches, double min
      */
     public static int forSpecies(long worldSeed, String biomeId, int index) {
         List<Integer> plans = new ArrayList<>();
-        for (int i = 0; i < ALL.size(); i++) plans.add(i);
+        for (int i = 0; i < FIRST; i++) plans.add(i);
+        Collections.shuffle(plans, new Random(new SplittableRandom(worldSeed ^ biomeId.hashCode()).nextLong()));
+        return plans.get(Math.floorMod(index, plans.size()));
+    }
+
+    /**
+     * The plan of a biome's species number {@code index} in a world whose species are drawn from {@code era}: as the world was
+     * begun, so an older one keeps the plans it had, and a newer one has those added since among them.
+     */
+    public static int forSpecies(long worldSeed, String biomeId, int index, Climate climate, Land land, WildPool era) {
+        if (era.plans() == FIRST || climate.isNether()) return forSpecies(worldSeed, biomeId, index, climate, land);
+        List<Integer> plans = new ArrayList<>(java.util.stream.IntStream.range(0, era.plans()).boxed().toList());
+        if (land != null) return inLand(worldSeed ^ biomeId.hashCode(), plans, land, era).get(Math.floorMod(index, plans.size()));
         Collections.shuffle(plans, new Random(new SplittableRandom(worldSeed ^ biomeId.hashCode()).nextLong()));
         return plans.get(Math.floorMod(index, plans.size()));
     }
@@ -82,16 +104,21 @@ public record BodyPlan(String name, double[] radii, double[] pitches, double min
      */
     public static int forSpecies(long worldSeed, String biomeId, int index, Climate climate, Land land) {
         if (land == null || climate.isNether()) return forSpecies(worldSeed, biomeId, index, climate);
-        return inLand(worldSeed ^ biomeId.hashCode(), java.util.stream.IntStream.range(0, ALL.size()).boxed().toList(), land)
-                .get(Math.floorMod(index, ALL.size()));
+        return inLand(worldSeed ^ biomeId.hashCode(), java.util.stream.IntStream.range(0, FIRST).boxed().toList(), land)
+                .get(Math.floorMod(index, FIRST));
     }
 
     /** {@code plans} (indexes into {@link #ALL}) in a seeded order weighted by how well each suits the land. */
     public static List<Integer> inLand(long seed, List<Integer> plans, Land land) {
+        return inLand(seed, plans, land, WildPool.FIRST);
+    }
+
+    /** As {@link #inLand(long, List, Land)}, by the bodies each plan has in a world whose species are drawn from {@code era}. */
+    public static List<Integer> inLand(long seed, List<Integer> plans, Land land, WildPool era) {
         SplittableRandom r = new SplittableRandom(seed);
         List<double[]> keyed = new ArrayList<>();
         for (int i : plans) {
-            double w = land.likes(ALL.get(i)), u = r.nextDouble();
+            double w = land.likes(ALL.get(i), era), u = r.nextDouble();
             keyed.add(new double[]{i, w <= 0 ? u - 1 : Math.pow(u, 1 / w)}); // weighted sampling without replacement
         }
         keyed.sort((a, b) -> Double.compare(b[1], a[1]));

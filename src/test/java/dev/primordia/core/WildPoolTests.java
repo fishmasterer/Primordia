@@ -37,13 +37,13 @@ import java.util.stream.Stream;
 /**
  * The wild species of a world already being played stay the animals they are when parts are added ({@code WildPool}). What the species of
  * every kind of biome, of generated planets and of empires were in 0.48.0 is kept in wild-species-0.48.0.txt, a number for each: their
- * names, bodies, parts and colours. wild-species-0.49.0.txt has those of worlds begun in 0.49.0, whose species have its new parts. Eyes and coat patterns are left out, for they are given after the draw.
+ * names, bodies, parts and colours. wild-species-0.49.0.txt has those of worlds begun in 0.49.0, whose species have its new parts, and wild-species-0.50.0.txt those of worlds begun in 0.50.0, which have eight more bodies and two more body plans. Eyes and coat patterns are left out, for they are given after the draw.
  *
  * <p>If this fails, existing worlds would get other animals: mend the draw, and do not write the numbers anew. {@code main} with the
- * argument {@code print} or {@code print new} prints them as they are now. Only the newest list, before its release is out, may change.
+ * argument {@code print}, {@code print new} or {@code print new new} prints them as they are now. Only the newest list, before its release is out, may change.
  */
 public final class WildPoolTests {
-    private static final Map<WildPool, String> RELEASES = Map.of(WildPool.FIRST, "0.48.0", WildPool.SECOND, "0.49.0");
+    private static final Map<WildPool, String> RELEASES = Map.of(WildPool.FIRST, "0.48.0", WildPool.SECOND, "0.49.0", WildPool.THIRD, "0.50.0");
     private static int passed, failed;
 
     /** Every biome tag whose fossils hold a part, with those parts. */
@@ -83,8 +83,8 @@ public final class WildPoolTests {
         List<Genome> out = new ArrayList<>();
         Land land = Land.of("test:" + tag, tag::equals).orElse(null);
         Climate climate = tag.contains("snowy") || tag.contains("taiga") ? Climate.COLD : tag.contains("desert") || tag.contains("savanna") ? Climate.HOT : Climate.TEMPERATE;
-        for (long world = 1; world <= 4; world++) for (int i = 0; i < BodyPlan.ALL.size(); i++)
-            out.add(WildDesigns.generate(new Random(world * 31 + tag.hashCode() * 0x9E3779B97F4A7C15L + i), BodyPlan.forSpecies(world, tag, i, climate, land),
+        for (long world = 1; world <= 4; world++) for (int i = 0; i < era.plans(); i++)
+            out.add(WildDesigns.generate(new Random(world * 31 + tag.hashCode() * 0x9E3779B97F4A7C15L + i), BodyPlan.forSpecies(world, tag, i, climate, land, era),
                     climate, land, era, common, natives, RealParts.PARTS));
         return out;
     }
@@ -153,12 +153,28 @@ public final class WildPoolTests {
         empires(WildPool.SECOND, RealParts.ALL.values()).forEach(g -> g.parts().forEach(p -> worn.add(p.partId())));
         for (String id : wild) if (WildPool.SECOND.has(id) && !WildPool.FIRST.has(id)) check("a species of a new world wears " + id, worn.contains(id));
         for (PartDefinition d : RealParts.ALL.values()) if (MobParts.isMobs(d.id(), RealParts.PARTS))
-            check("no list has a mob's own part: " + d.id(), !WildPool.FIRST.has(d.id()) && !WildPool.SECOND.has(d.id()));
+            check("no list has a mob's own part: " + d.id(), !WildPool.FIRST.has(d.id()) && !WildPool.SECOND.has(d.id()) && !WildPool.THIRD.has(d.id()));
+    }
+
+    /** Every body the third list adds is worn by a species of a world begun with it, and by none of an older world. */
+    private static void newBodies() throws IOException {
+        List<PartDefinition> common = starters(RealParts.ALL.values());
+        for (WildPool era : WildPool.values()) {
+            Set<String> worn = new TreeSet<>();
+            for (var e : natives().entrySet())
+                for (Genome g : biome(era, e.getKey(), e.getValue(), common)) g.parts().forEach(p -> worn.add(p.partId()));
+            for (PartDefinition d : RealParts.ALL.values()) {
+                if (!WildPool.THIRD.has(d.id()) || WildPool.SECOND.has(d.id())) continue;
+                check(era + (era == WildPool.THIRD ? ": a species wears " : ": no species wears ") + d.id(), worn.contains(d.id()) == (era == WildPool.THIRD));
+            }
+        }
+        check("old worlds draw from the first twelve body plans, new ones from all " + BodyPlan.ALL.size(),
+                WildPool.FIRST.plans() == BodyPlan.FIRST && WildPool.SECOND.plans() == BodyPlan.FIRST && WildPool.THIRD.plans() == BodyPlan.ALL.size());
     }
 
     public static void main(String[] args) throws IOException {
         if (args.length > 0) {
-            now(args.length > 1 ? WildPool.SECOND : WildPool.FIRST).forEach((where, n) -> System.out.println(where + " " + n));
+            now(args.length > 2 ? WildPool.THIRD : args.length > 1 ? WildPool.SECOND : WildPool.FIRST).forEach((where, n) -> System.out.println(where + " " + n));
             return;
         }
         for (WildPool era : WildPool.values()) {
@@ -171,6 +187,7 @@ public final class WildPoolTests {
             }
         }
         newWorlds();
+        newBodies();
         newParts();
         System.out.println("Wild pool tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);

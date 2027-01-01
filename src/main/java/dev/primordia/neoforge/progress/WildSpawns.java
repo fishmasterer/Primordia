@@ -93,7 +93,7 @@ public final class WildSpawns {
         }
         var climate = climate(biome);
         var land = land(biome);
-        return dev.primordia.core.wild.WildPatterns.wear(WildDesigns.generate(new Random(seed), dev.primordia.core.wild.BodyPlan.forSpecies(world, biomeId, index, climate, land),
+        return dev.primordia.core.wild.WildPatterns.wear(WildDesigns.generate(new Random(seed), dev.primordia.core.wild.BodyPlan.forSpecies(world, biomeId, index, climate, land, WildLooks.pool()),
                 climate, land, WildLooks.pool(), common, nativeParts(biome), PartDataLoader.INSTANCE), land);
     }
 
@@ -110,7 +110,7 @@ public final class WildSpawns {
         }
         var climate = climate(biome);
         var land = land(biome);
-        int plan = dev.primordia.core.wild.BodyPlan.forSpecies(level.getSeed(), biomeId, (int) Math.floorMod(citySeed, 1L << 20), climate, land);
+        int plan = dev.primordia.core.wild.BodyPlan.forSpecies(level.getSeed(), biomeId, (int) Math.floorMod(citySeed, 1L << 20), climate, land, WildLooks.pool());
         return WildDesigns.generate(new Random(seed), plan, climate, land, WildLooks.pool(), common, nativeParts(biome), PartDataLoader.INSTANCE);
     }
 
@@ -143,11 +143,12 @@ public final class WildSpawns {
         var land = land(biome);
         List<Integer> allowed = new ArrayList<>();
         var plans = dev.primordia.core.wild.BodyPlan.ALL;
-        for (int i = 0; i < plans.size(); i++) if (niche.body().plans().contains(plans.get(i).name())) allowed.add(i);
+        // A plan younger than the world's species is not one of theirs, whatever a niche lists.
+        for (int i = 0; i < WildLooks.pool().plans(); i++) if (niche.body().plans().contains(plans.get(i).name())) allowed.add(i);
         // In a land, the niche's plan that suits the land best comes up most; before lands, any of them alike.
         int plan = allowed.isEmpty()
-                ? dev.primordia.core.wild.BodyPlan.forSpecies(world, biomeId, SPECIES_PER_BIOME + Math.floorMod(niche.id().hashCode(), 8), climate, land)
-                : land != null && !climate.isNether() ? dev.primordia.core.wild.BodyPlan.inLand(seed, allowed, land).get(0)
+                ? dev.primordia.core.wild.BodyPlan.forSpecies(world, biomeId, SPECIES_PER_BIOME + Math.floorMod(niche.id().hashCode(), 8), climate, land, WildLooks.pool())
+                : land != null && !climate.isNether() ? dev.primordia.core.wild.BodyPlan.inLand(seed, allowed, land, WildLooks.pool()).get(0)
                 : allowed.get(Math.floorMod(seed, allowed.size()));
         // A niche's diet and abilities are part of what it is: try a few designs until one fits (else keep the first).
         var natives = nativeParts(biome);
