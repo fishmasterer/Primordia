@@ -754,7 +754,7 @@ A strong lord besieges an enemy city, takes it, and it belongs to their side.
 - [ ] Wait until they stand before the gate.
   - **Should happen:** A pop-up says they besiege the city. Tents and a fire go up, and a bar at the top says what they build.
 - [ ] Press Engines ready, then wait up to two minutes.
-  - **Should happen:** A ram, a tower and a catapult stand there. A pop-up says they storm the city, and troops fight at the gate.
+  - **Should happen:** A tower and a catapult or two catapults stand there. A pop-up says they storm the city, and troops fight at the gate.
 - [ ] Watch the bar until the fight ends.
   - **Should happen:** Both numbers go down step by step. Then pop-ups say who won, how many fell and how many stay as the garrison.
 - [ ] Once it is taken, press Open the war map.
@@ -2228,12 +2228,12 @@ Take a city by force: camp, assault, Hall, governor.
 
 **Set it up:** Your War Banner outside a walled city by day, with full stores and three companions. The city takes a while to build the first time.
 
-- [ ] Use the War Banner. Click Build on a plot, choose Ladders and press Build.
+- [ ] Use the War Banner. Click Build on a plot, choose Siege tower and press Build.
   - **Should happen:** You see your camp before the real gate. It is built up on the plot you clicked, or press Camp ready.
 - [ ] Sound the assault at the banner.
   - **Should happen:** The bell rings, the gates close and a bar says how many of each side still fight.
-- [ ] Watch your troops, or use a ladder on the outer face of the wall yourself.
-  - **Should happen:** They carry one over and climb. It leans on the wall, and falls with them when a guard pushes it off.
+- [ ] Watch your troops. If your body climbs, walk into the outer face of the wall too.
+  - **Should happen:** Those that climb go up the wall, and a guard at the top throws them down. Those that ram charge the gate.
 - [ ] Fight your way in and beat the defenders.
   - **Should happen:** Some of both sides lose heart and run. If enough of theirs ran, a last fight at the Hall follows, with the governor.
 - [ ] Win, then go through Mercy, Pillage and Devastate.
@@ -2243,17 +2243,17 @@ Take a city by force: camp, assault, Hall, governor.
 
 Order your troops in a siege and see them work the engines.
 
-**Set it up:** Your War Banner outside a walled city by day, with a party of 24, a ram and a siege tower. The city takes a while to build the first time.
+**Set it up:** Your War Banner outside a walled city by day, with 12 troops that climb, 12 that ram and a siege tower. The city takes a while to build the first time.
 
 - [ ] Press Camp ready, then sound the assault at the War Banner.
   - **Should happen:** Your troops stand in ranks before the wall and the guards on it. Nobody shoots for up to a minute.
 - [ ] Hold the orders key (H) and press B.
-  - **Should happen:** The horn sounds and the assault begins. Troops push the ram to the gate and the tower to the wall.
+  - **Should happen:** The horn sounds and the assault begins. Some charge the gate, some climb the wall, and four push the tower there.
 - [ ] Hold the orders key and left click the ground, then R, E and Q.
   - **Should happen:** They go there and stay, charge the city, and come to you.
-- [ ] Hold the orders key, press 1, and left click the gate or a ladder.
+- [ ] Hold the orders key, press 1, and left click the gate or a place where they climb.
   - **Should happen:** Only that kind of troop goes in there. G lets them think for themselves again.
-- [ ] Use the ram while a troop drives it, then get off.
+- [ ] Use the tower while a troop drives it, then get off.
   - **Should happen:** They make room and you drive. When you leave, one of them takes over.
 
 ### A lord's castle
@@ -2266,7 +2266,7 @@ A walled place with a garrison, a lord and tribes, and no townspeople.
   - **Should happen:** Guards watch from its walls. The Atlas marks it and says whose it is.
 - [ ] Plant the War Banner where you stand, then press Camp ready and sound the assault.
   - **Should happen:** The guards man the wall before you first. Two gates are shut, one behind the other.
-- [ ] Raise a ladder on a plain stretch of wall, or break the gate.
+- [ ] Climb a plain stretch of wall with a body that can, or break the gate.
   - **Should happen:** From the wall you can walk down into the yard, past the second gate.
 - [ ] Get in and beat the garrison.
   - **Should happen:** If enough of it ran, you go after them to the keep, where the castellan fights with them.

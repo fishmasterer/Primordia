@@ -1394,16 +1394,11 @@ public final class CivTests {
         MinecraftServer server = p.server;
         Town t = town(p, CitySize.TOWN, TownBuilding.BARRACKS);
         String at = siege(p);
-        dev.primordia.neoforge.civ.war.Garrisons.forTestsParty(p, t, 24);
+        dev.primordia.neoforge.civ.war.Garrisons.forTestsSiege(p, t, 12);
         dev.primordia.neoforge.civ.war.Armies.of(p).ifPresent(a -> dev.primordia.neoforge.civ.war.Armies.forTestsPut(server, a.at(p.getX(), p.getZ())));
-        var parts = List.of(dev.primordia.core.civ.vehicle.VehiclePart.RAM, dev.primordia.core.civ.vehicle.VehiclePart.SIEGE_TOWER);
-        for (int i = 0; i < parts.size(); i++) {
-            BlockPos by = p.serverLevel().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.blockPosition().offset(i == 0 ? 7 : -7, 0, 0));
-            var v = dev.primordia.neoforge.civ.vehicle.Vehicles.spawn(p.serverLevel(), by, dev.primordia.core.civ.vehicle.VehicleDesign.of(i == 0 ? "Ram" : "Siege Tower",
-                    dev.primordia.core.civ.vehicle.VehiclePart.WAGON, List.of(dev.primordia.core.civ.vehicle.VehiclePart.WHEELS, parts.get(i)), dev.primordia.core.civ.vehicle.VehicleLooks.DEFAULT), t.id(), 0);
-            Sieges.inParty(p.serverLevel(), v);
-        }
-        return at + ". Your troops, a ram and a siege tower are with you";
+        BlockPos by = p.serverLevel().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.blockPosition().offset(-7, 0, 0));
+        Sieges.inParty(p.serverLevel(), dev.primordia.neoforge.civ.vehicle.Vehicles.spawn(p.serverLevel(), by, dev.primordia.core.civ.war.CampWork.TOWER.design(dev.primordia.core.civ.vehicle.VehicleLooks.DEFAULT).orElseThrow(), t.id(), 0));
+        return at + ". Troops that climb, troops that ram and a siege tower are with you";
     }
 
     private static String siege(ServerPlayer p) {

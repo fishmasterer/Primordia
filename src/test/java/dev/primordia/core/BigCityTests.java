@@ -122,13 +122,13 @@ public final class BigCityTests {
             for (int a = -AssaultRules.BREACH_HALF; a <= AssaultRules.BREACH_HALF; a++) {
                 int x = b[0] + (gate.dx == 0 ? a : 0), z = b[1] + (gate.dz == 0 ? a : 0);
                 weak &= !air(p, x + gate.dx, 3, z + gate.dz) && !air(p, x + 2 * gate.dx, 3, z + 2 * gate.dz) && air(p, x - gate.dx, 1, z - gate.dz);
-                if (w.ladderAt(x + 3 * gate.dx, z + 3 * gate.dz, true).isEmpty()) foot++;
+                if (w.climbAt(x + 3 * gate.dx, z + 3 * gate.dz, true).isEmpty()) foot++;
             }
             check(name + "a breach goes through the wall and into the street", weak);
             check(name + "and a ladder can stand there", foot == 2 * AssaultRules.BREACH_HALF + 1);
         }
-        check(name + "no ladder at the gate, nor round the back", w.ladderAt(f[0] + 3 * gate.dx, f[1] + 3 * gate.dz, true).isPresent()
-                && w.ladderAt(f[0] - 60 * gate.dx, f[1] - 60 * gate.dz, true).isPresent());
+        check(name + "no ladder at the gate, nor round the back", w.climbAt(f[0] + 3 * gate.dx, f[1] + 3 * gate.dz, true).isPresent()
+                && w.climbAt(f[0] - 60 * gate.dx, f[1] - 60 * gate.dz, true).isPresent());
         check(name + "a tower docks before the gate's wall", w.towerDocks(f[0] + 5 * gate.dx, f[1] + 5 * gate.dz).filter(gate::equals).isPresent()
                 && w.towerDocks(f[0] + 12 * gate.dx, f[1] + 12 * gate.dz).isEmpty() && w.towerDocks(0, 0).isEmpty());
         int[] s = w.stand();

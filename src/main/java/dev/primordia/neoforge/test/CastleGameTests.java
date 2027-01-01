@@ -20,7 +20,7 @@ import dev.primordia.neoforge.civ.rival.HallCourt;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
-import dev.primordia.neoforge.civ.war.SiegeLadders;
+import dev.primordia.neoforge.civ.war.Climbs;
 import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.civ.war.Storm;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -174,11 +174,11 @@ public final class CastleGameTests {
         LogUtils.getLogger().info("The castle's garrison: {} of {}, {} on the attacked wall, {} outside", all.size(), Sieges.forTestsGarrison(c.id()), front, off);
         helper.assertTrue(all.size() >= 12 && front >= 3 && off == 0, "Its garrison stands inside, and mans the wall that is attacked first: " + all.size() + ", " + front + ", " + off);
 
-        // Ladders: on the plain wall of any side, each facing the way that side does, but not beside a tower or at the gatehouse.
-        helper.assertTrue(ladder(p, level, o, -26, ring, Direction.SOUTH) && SiegeLadders.forTestsCount(server, c.id()) == 1, "A ladder goes up beside the gate");
-        helper.assertTrue(!ladder(p, level, o, CastlePlan.GATE_TOWERS, ring, Direction.SOUTH), "but not against a tower");
-        helper.assertTrue(!ladder(p, level, o, 4, ring, Direction.SOUTH), "nor on the gatehouse");
-        helper.assertTrue(ladder(p, level, o, -66, 25, Direction.WEST) && SiegeLadders.forTestsCount(server, c.id()) == 2, "The wall further back takes one too");
+        // The plain wall of any side can be climbed, but not beside a tower or at the gatehouse.
+        helper.assertTrue(climbs(level, c.id(), o, -26, ring, Direction.SOUTH), "One climbs beside the gate");
+        helper.assertTrue(!climbs(level, c.id(), o, CastlePlan.GATE_TOWERS, ring, Direction.SOUTH), "but not against a tower");
+        helper.assertTrue(!climbs(level, c.id(), o, 4, ring, Direction.SOUTH), "nor on the gatehouse");
+        helper.assertTrue(climbs(level, c.id(), o, -66, 25, Direction.WEST), "The wall further back can be climbed too");
 
         // Whoever is in the court has won nothing by it.
         stand(p, o.offset(3, 1, 4));
@@ -300,11 +300,16 @@ public final class CastleGameTests {
         return level.getBlockState(o.offset(f[0], 2, f[1])).is(Sieges.CITY_GATE.get());
     }
 
-    /** Raises a ladder against the wall's outer face at an offset from the middle. */
-    private static boolean ladder(ServerPlayer p, ServerLevel level, BlockPos o, int dx, int dz, Direction out) {
+    /** Whether the wall's outer face at an offset from the middle can be climbed. */
+    private static boolean climbs(ServerLevel level, java.util.UUID city, BlockPos o, int dx, int dz, Direction out) {
         for (int i = 3; i >= 0; i--) { // the outer face stands two or three out
             BlockPos wall = o.offset(dx + out.getStepX() * i, 3, dz + out.getStepZ() * i);
-            if (!level.getBlockState(wall).getCollisionShape(level, wall).isEmpty()) return SiegeLadders.forTestsRaise(p, wall, out);
+            if (!level.getBlockState(wall).getCollisionShape(level, wall).isEmpty()) {
+                BlockPos foot = wall.relative(out);
+                while (level.getBlockState(foot.below()).isAir()) foot = foot.below();
+                BlockPos at = foot;
+                return Climbs.forTestsPlace(level, city, net.minecraft.world.phys.Vec3.atBottomCenterOf(at)).filter(l -> Math.hypot(l[0].x - at.getX() - 0.5, l[0].z - at.getZ() - 0.5) < 0.1).isPresent();
+            }
         }
         return false;
     }

@@ -47,13 +47,6 @@ public final class MachineRules {
         return (int) Math.ceil(Math.max(0, defenders) * times / strength(1, working) - 1e-9);
     }
 
-    // ---- the camp's own ram ----------------------------------------------------------------------------------------
-
-    /** Whether a ram that the camp builds is knocked out at a gate before the gate falls: at stone with no plates, nothing that pins the gatehouse and no breach. */
-    public static boolean fallsShort(boolean stone, boolean plated, int pinning, boolean breach) {
-        return stone && !plated && pinning == 0 && !breach;
-    }
-
     // ---- on foot ---------------------------------------------------------------------------------------------------
 
     /**

@@ -59,7 +59,7 @@ sheet as one change. The numbers are Bannerlord's where it has them; the rest ar
 | Looting | Each credit found after a fight, 1; each captive taken or sold, 40 | A structure's chest nobody had opened, 150 |
 | Providing | An evening on which their whole tribe ate, 250 and 25 for each | A ripe plant, 8; animals bred, 60; each thing cooked, 8 |
 | Healing | 150 for each hurt troop at dawn; one of theirs who recovered from a knock-out, 250 | A hurt pet of theirs fed, 25; healing potions, 150 a stand |
-| Building | A building finished, 750; an engine or ladders at a siege, 500; a city's wall broken, 1,000 | Ore that gives experience, 20; plain stone, 1; a block placed on their own land, 2 |
+| Building | A building finished, 750; an engine at a siege, 500; a city's wall broken, 1,000 | Ore that gives experience, 20; plain stone, 1; a block placed on their own land, 2 |
 | Trading | 12 for each credit of profit in cities and on spice at Trade Posts, before the world's money scale (`Markets.learned`) | A villager's or wandering trader's deal, 75 |
 | Carving | 120 for each point learned of a piece, so 2,280 for an iron weapon taken apart (`Weapons.learn`) | Each piece of a mineral out of a furnace, 30 |
 

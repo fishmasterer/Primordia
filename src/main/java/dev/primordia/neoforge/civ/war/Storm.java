@@ -28,11 +28,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
@@ -46,7 +43,7 @@ import java.util.UUID;
 
 /**
  * A siege on a rival city no other town holds ({@link AssaultRules}): the town sounds the assault at its War Banner, by day or night, and
- * gates have health that rams, stones and blows take. The fight itself is an {@link Assault}. {@link Sieges} runs it, and keeps the old night
+ * gates have health that charges, stones and blows take. The fight itself is an {@link Assault}. {@link Sieges} runs it, and keeps the old night
  * for a war between towns.
  */
 public final class Storm {
@@ -67,7 +64,7 @@ public final class Storm {
     /** Why the town can't attack yet, if it can't. */
     static Optional<MutableComponent> refusal(ServerLevel level, Sieges.Siege s) {
         if (s.fighting()) return Optional.of(Notify.text("civ.storm.under_way"));
-        int wait = Math.max(s.gathers, AssaultRules.wait(SiegeCamp.ready(level, s), s.camp));
+        int wait = Math.max(s.gathers, AssaultRules.wait(SiegeCamp.ready(level, s), SiegeCamp.bodies(level, s).ready(), s.camp));
         return wait <= 0 ? Optional.empty() : Optional.of(Notify.text("civ.storm.not_ready", (wait + SiegeRules.SECOND - 1) / SiegeRules.SECOND));
     }
 
@@ -144,7 +141,7 @@ public final class Storm {
 
     // ---- the gates -------------------------------------------------------------------------------------------------
 
-    /** One second of besiegers at a gate that is shut: the ram's blows, and those of companions with nobody to fight. */
+    /** One second of besiegers at a gate that is shut: those who ram charge it, and a few others with nobody to fight strike beside them ({@link Charges}). A charmed giant beats at it too. */
     static void work(ServerLevel level, Sieges.Siege s, RivalCity c, Town t, Sieges.Geo g, Sieges.Night n, SiegeRules.Gate gate, boolean inner,
                      List<LivingEntity> attackers, long now) {
         int i = gate.ordinal();
@@ -154,13 +151,7 @@ public final class Storm {
             for (int k = AssaultRules.ramBlows(was, n.ramFor[i]); k > 0; k--) strike(level, s, c, t, g, n, gate, false, SiegeTuning.now().ramBlow() * (1 + n.ramHarder[i]));
         }
         Vec3 out = inner ? g.innerFace(gate, 2) : g.face(gate, 2);
-        for (LivingEntity a : attackers) {
-            if (a instanceof Player || Math.abs(a.getY() - out.y) > 6 || Sieges.flat(a.position(), out) > SiegeRules.AT_GATE) continue;
-            if (a instanceof TamableAnimal m && m.getTarget() != null && m.getTarget().isAlive() || a.getVehicle() != null) continue;
-            if (!a.getAttributes().hasAttribute(Attributes.ATTACK_DAMAGE)) continue;
-            a.swing(InteractionHand.MAIN_HAND);
-            strike(level, s, c, t, g, n, gate, inner, AssaultRules.onGate(a.getAttributeValue(Attributes.ATTACK_DAMAGE)));
-        }
+        for (double blow : n.charges[i + (inner ? 4 : 0)].second(level, attackers, out, new Vec3(gate.dx, 0, gate.dz), SiegeTuning.now().ramAbreast(), SiegeTuning.now().footAbreast())) strike(level, s, c, t, g, n, gate, inner, blow);
     }
 
     /** A blow lands on a shut gate: it is heard and seen, the bars crack as they weaken, and the last one opens it. */
@@ -193,7 +184,7 @@ public final class Storm {
         }
     }
 
-    /** A besieger hits a city's gate: a quarter of the blow counts. */
+    /** A besieger hits a city's gate: a quarter of the blow counts, and all of a charge. */
     private static void blowOnGate(PlayerInteractEvent.LeftClickBlock e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || e.getAction() != PlayerInteractEvent.LeftClickBlock.Action.START) return;
         if (!p.level().getBlockState(e.getPos()).is(Sieges.CITY_GATE.get())) return;
@@ -212,14 +203,21 @@ public final class Storm {
             Sieges.Geo g = Sieges.Geo.of(server, c);
             Vec3 hit = Vec3.atBottomCenterOf(at);
             float scale = p.getAttackStrengthScale(0.5f);
-            if (n.fight != null && n.fight.doors != null && n.fight.doors.near(hit, HallDoors.BLOW) && n.fight.doors.blow(p.serverLevel(), p.getAttributeValue(Attributes.ATTACK_DAMAGE) * (0.2 + scale * scale * 0.8))) {
-                n.fight.stirs();
-                return true;
+            double blow = AssaultRules.onGate(p.getAttributeValue(Attributes.ATTACK_DAMAGE) * (0.2 + scale * scale * 0.8));
+            if (n.fight != null && n.fight.doors != null && n.fight.doors.struck() && !n.fight.doors.down() && n.fight.doors.near(hit, HallDoors.BLOW)) {
+                double charge = n.charges[0].player(p);
+                if (n.fight.doors.blow(p.serverLevel(), charge > 0 ? charge : blow)) {
+                    n.fight.stirs();
+                    if (charge > 0) Notify.bar(p, Notify.Tone.NEWS, "civ.storm.rammed", dev.primordia.core.civ.war.MachineRules.doorsLeft(n.fight.doors.lost()), Math.round(dev.primordia.core.civ.war.MachineTuning.now().hallDoors()));
+                    return true;
+                }
             }
             for (SiegeRules.Gate gate : g.gates()) for (boolean inner : new boolean[]{false, true}) {
                 if (inner && !g.innerWall(c) || Sieges.flat(hit, inner ? g.innerFace(gate, 0) : g.face(gate, 0)) > dev.primordia.core.civ.CityGrid.AVENUE + 0.5) continue;
-                float strength = p.getAttackStrengthScale(0.5f);
-                strike(p.serverLevel(), s, c, t, g, n, gate, inner, AssaultRules.onGate(p.getAttributeValue(Attributes.ATTACK_DAMAGE) * (0.2 + strength * strength * 0.8)));
+                double charge = (inner ? n.innerOpen : s.open)[gate.ordinal()] ? 0 : n.charges[0].player(p);
+                strike(p.serverLevel(), s, c, t, g, n, gate, inner, charge > 0 ? charge : blow);
+                boolean stone = inner || g.wall() == RivalCityLayout.Wall.STONE;
+                if (charge > 0) Notify.bar(p, Notify.Tone.NEWS, "civ.storm.rammed", AssaultRules.gateLeft((inner ? n.inner : s.gates)[gate.ordinal()], stone), Math.round(AssaultRules.gateHealth(stone)));
                 return true;
             }
         }

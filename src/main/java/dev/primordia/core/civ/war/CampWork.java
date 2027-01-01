@@ -10,7 +10,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/** What a siege camp makes on one of its plots by order: ladders, or a plain engine of the parts the Vehicle Workshop uses. Pure. */
+/**
+ * What a siege camp makes on one of its plots by order: a plain engine of the parts the Vehicle Workshop uses. Ladders and rams are no longer made,
+ * since creatures climb and ram by themselves; their names stay for the sieges saved with them. Pure.
+ */
 public enum CampWork {
     LADDERS("ladders", "Ladders", null, null),
     RAM("ram", "Ram", VehiclePart.CART, VehiclePart.RAM),
@@ -27,6 +30,16 @@ public enum CampWork {
         this.part = part;
     }
 
+    /** What a camp makes today. */
+    public static List<CampWork> offered() {
+        return List.of(TOWER, CATAPULT);
+    }
+
+    /** Whether it is something a camp made once. */
+    public boolean old() {
+        return this == LADDERS || this == RAM;
+    }
+
     public static Optional<CampWork> of(String id) {
         for (CampWork w : values()) if (w.id.equals(id)) return Optional.of(w);
         return Optional.empty();
@@ -40,8 +53,8 @@ public enum CampWork {
     public int ticks() {
         SiegeTuning t = SiegeTuning.now();
         return SiegeRules.SECOND * switch (this) {
-            case LADDERS -> t.laddersSeconds();
-            case RAM -> t.ramSeconds();
+            case LADDERS -> 60;
+            case RAM -> 180;
             case TOWER -> t.towerSeconds();
             case CATAPULT -> t.catapultSeconds();
         };
@@ -52,7 +65,7 @@ public enum CampWork {
 
     /** What it takes from the town's stockpile, in materials. */
     public int materials() {
-        if (this == LADDERS) return SiegeTuning.now().laddersCost();
+        if (this == LADDERS) return 10;
         int n = 0;
         for (var e : cost().entrySet()) n += FROM_STOCK.getOrDefault(e.getKey(), 0) * e.getValue();
         return n;

@@ -17,6 +17,7 @@ import dev.primordia.core.civ.war.GuardRules;
 import dev.primordia.core.civ.war.MachineRules;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.RosterRules;
+import dev.primordia.core.civ.war.SiegeBodies;
 import dev.primordia.core.civ.war.SiegeTuning;
 import dev.primordia.core.skill.Boon;
 import dev.primordia.core.skill.Skill;
@@ -63,8 +64,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * The siege camp: the ground round a War Banner until the assault. It has four plots, each for one engine: ladders, a
- * ram, a siege tower or a catapult the leader or a steward orders there ({@link CampWork}), a war vehicle the crews
+ * The siege camp: the ground round a War Banner until the assault. It has four plots, each for one engine: a
+ * siege tower or a catapult the leader or a steward orders there ({@link CampWork}), a war vehicle the crews
  * assemble from the town's blueprints for the materials a Vehicle Workshop takes and in a few minutes, or one the party brought.
  * Using the banner shows all of it, and sounds the assault. In a war between towns the camp is the old one: three
  * places, blueprints only, and only by day.
@@ -78,8 +79,8 @@ public final class SiegeCamp {
 
     /**
      * What a plot holds: work the camp was ordered to do, or a blueprint ({@code work} null) being assembled; whose order,
-     * when it is done (the world clock), and whether materials were paid for it. {@code design} is null for ladders, and
-     * {@code ready} says that they are made: their rack keeps the plot until something else needs it.
+     * when it is done (the world clock), and whether materials were paid for it. {@code design} is null for ladders from an old save, and
+     * {@code ready} says that they were made.
      */
     record Build(@Nullable CampWork work, @Nullable VehicleDesign design, UUID by, long done, boolean paid, int plot, boolean ready) {
         String name() {
@@ -89,6 +90,11 @@ public final class SiegeCamp {
         /** Ticks the whole of it takes. */
         int whole() {
             return work != null ? work.ticks() : VehicleRules.campTicks(design);
+        }
+
+        /** Whether a camp makes it no more: who climbs and who rams needs nothing built. */
+        boolean old() {
+            return work != null && work.old();
         }
 
         Build with(long at) {
@@ -162,14 +168,38 @@ public final class SiegeCamp {
         return !level.getEntitiesOfClass(VehicleEntity.class, new net.minecraft.world.phys.AABB(at).inflate(2)).isEmpty();
     }
 
-    /** Makes room by taking away a rack whose ladders are made. Returns whether there was one. */
-    static boolean clearRack(ServerLevel level, Sieges.Siege s) {
-        Build rack = s.builds.stream().filter(Build::ready).findFirst().orElse(null);
-        if (rack == null) return false;
-        s.builds.remove(rack);
-        CampFrames.clear(s.city, rack.plot());
+    /** What a town gets back for each ladder it had at a wall, from before creatures climbed by themselves. */
+    static final int LADDER_PAYS = 5;
+
+    /** Pays back what the camp was making or had at the wall that nobody uses any more, and frees its plots. */
+    private static void settle(ServerLevel level, Sieges.Siege s) {
+        List<Build> old = s.builds.stream().filter(Build::old).toList();
+        if (old.isEmpty() && s.owed <= 0) return;
+        for (Build b : old) if (b.paid() && !b.ready()) payBack(level, s, b);
+        s.builds.removeAll(old);
+        if (s.owed > 0) TownStores.add(level.getServer(), s.town, dev.primordia.core.sim.Resource.MATERIALS, s.owed, "");
+        s.owed = 0;
         Sieges.Data.get(level.getServer()).setDirty();
-        return true;
+        dev.primordia.neoforge.civ.TownSavedData.get(level.getServer()).get(s.town).ifPresent(t -> Sieges.tell(level.getServer(), t, Notify.text("civ.siege_camp.paid_back")));
+    }
+
+    /** The materials of what a plot holds: wood of the town's goes back to its stockpile, and the rest lies by the banner. */
+    private static void payBack(ServerLevel level, Sieges.Siege s, Build b) {
+        if (b.work() == null) drop(level, s.banner, b.design());
+        else {
+            TownStores.add(level.getServer(), s.town, dev.primordia.core.sim.Resource.MATERIALS, b.work().materials(), "");
+            drop(level, s.banner, b.work().items());
+        }
+    }
+
+    /** What the fit troops of the town's parties in the camp do by their bodies. */
+    static SiegeBodies bodies(ServerLevel level, Sieges.Siege s) {
+        return Limbs.of(level.getServer(), Armies.all(level.getServer()).stream().filter(a -> a.town().equals(s.town) && Armies.within(a, s.dim, s.banner.getX(), s.banner.getZ(), SiegeTuning.now().campRange())).toList());
+    }
+
+    /** Whether a vehicle only rams, which does nothing to a city's gate. */
+    static boolean onlyRams(VehicleDesign d) {
+        return d.has(VehiclePart.RAM) && !d.has(VehiclePart.SIEGE_TOWER) && !d.has(VehiclePart.CATAPULT) && !d.has(VehiclePart.BOLT_THROWER);
     }
 
     /** War vehicles of the town's by the banner join its party, as far as there are places for them. */
@@ -178,12 +208,12 @@ public final class SiegeCamp {
                 v -> s.town.equals(v.town()) && !v.knockedOut() && VehicleRules.warVehicle(v.design()))) Sieges.inParty(level, v);
     }
 
-    /** How many plots hold something to attack with: a vehicle that is whole, or ladders that are made. */
+    /** How many vehicles the camp has to attack with. */
     static int ready(ServerLevel level, Sieges.Siege s) {
         enlist(level, s);
         Sieges.party(level, s);
-        int n = (int) s.builds.stream().filter(Build::ready).count();
-        for (UUID id : s.party) if (level.getEntity(id) instanceof VehicleEntity v && !v.knockedOut()) n++;
+        int n = 0;
+        for (UUID id : s.party) if (level.getEntity(id) instanceof VehicleEntity v && !v.knockedOut() && !onlyRams(v.design())) n++;
         return n;
     }
 
@@ -206,7 +236,7 @@ public final class SiegeCamp {
         double pace = storm ? pace(p.serverLevel(), s) : 1;
         double before = storm ? AssaultRules.wait(0, s.camp) : 0;
         for (Build b : s.builds) {
-            double left = b.ready() ? 0 : Math.max(0, b.done() - WorldClock.now(p.server)) / pace;
+            double left = Math.max(0, b.done() - WorldClock.now(p.server)) / pace;
             plots.add(new Plot(b.name(), b.design() == null ? "" : b.design().encode(), left <= 0 ? 0 : (int) Math.round(before + left), (int) Math.round(b.whole() / pace), false, spot(p.serverLevel(), s, b.plot())));
             if (storm) before += left; // one after another
         }
@@ -218,7 +248,7 @@ public final class SiegeCamp {
         String wait = !storm ? "" : t == null || !Roles.may(p.server, t, p.getUUID(), TownRoles.Act.WAR_BANNER) ? "rank"
                 : Storm.refusal(p.serverLevel(), s).isPresent() ? "wait" : "";
         int stock = (int) Math.min(Integer.MAX_VALUE, dev.primordia.neoforge.civ.TownSavedData.get(p.server).ledger(s.town).amount(dev.primordia.core.sim.Resource.MATERIALS));
-        return new Open(s.banner, c.name(), holder(p.server, s, c), plots, places.size() - out, places.size(), book, storm, stock, wait, Math.max(s.gathers, AssaultRules.wait(0, s.camp)), (int) Math.round(100 * pace), state(p, s, c), ground(p, s, c));
+        return new Open(s.banner, c.name(), holder(p.server, s, c), plots, places.size() - out, places.size(), book, storm, stock, wait, Math.max(s.gathers, AssaultRules.wait(0, storm && bodies(p.serverLevel(), s).ready(), s.camp)), (int) Math.round(100 * pace), state(p, s, c), ground(p, s, c));
     }
 
     private static Ground ground(ServerPlayer p, Sieges.Siege s, RivalCity c) {
@@ -256,13 +286,28 @@ public final class SiegeCamp {
         int troops = party == null ? 0 : party.roster().size(), held = party == null ? 0 : party.captives().size();
         var sent = Storm.on(p.server, s) ? SentStorm.forecast(p, s, c) : Optional.<dev.primordia.core.civ.war.LordSiegeRules.Forecast>empty();
         ForceDoor door = new ForceDoor(party == null ? 0 : party.roster().fit(Garrisons.day(p.server, s.town)), machines(level, s, x -> true), Defences.ofCity(p.server, s.city), dev.primordia.neoforge.civ.rival.RivalCityWorld.wall(p.server, c));
-        boolean ramShort = MachineRules.fallsShort(g.wall() == dev.primordia.core.civ.rival.RivalCityLayout.Wall.STONE, false, machines(level, s, d -> d.has(VehiclePart.BOLT_THROWER) || d.has(VehiclePart.CATAPULT)), s.breach != null);
+        SiegeBodies can = Limbs.of(p.server, party == null ? List.of() : List.of(party));
         return new State((int) Math.max(1, today - s.declaredDay + 1), g.walled(), s.walls >= 1 ? 0 : Math.max(1, share(1 - s.walls)), share(1 - s.gates[Blockade.gate(s, g).ordinal()]), s.food, s.holds,
                 inside, GuardRules.militia(inside), BlockadeRules.outlook(besiegers, CityTroops.strength(p.server, c)), Blockade.comesOut(level, s, c),
                 troops, party == null ? 0 : Armies.most(p, s.town), party == null ? 0 : troops - party.roster().fit(Garrisons.day(p.server, s.town)), party == null ? 0 : Armies.days(p.server, party, party.food()),
                 party == null ? 0 : RosterRules.morale(Armies.morale(p.server, party)),
                 sent.map(dev.primordia.core.civ.war.LordSiegeRules.Forecast::outlook).orElse(State.NOBODY), sent.map(dev.primordia.core.civ.war.LordSiegeRules.Forecast::fall).orElse(0),
-                door.lines(), ramShort);
+                door.lines(), can.climb(), can.ram(), can.neither(), can.breaks(g.wall() == dev.primordia.core.civ.rival.RivalCityLayout.Wall.STONE), party == null ? List.of() : kinds(p.server, party));
+    }
+
+    /** What each species of a party's fit troops does, the most of them first. */
+    private static List<Kind> kinds(MinecraftServer server, Party party) {
+        Map<UUID, Integer> many = new java.util.LinkedHashMap<>();
+        Map<UUID, dev.primordia.core.civ.war.Squad> one = new java.util.HashMap<>();
+        for (Armies.Unit u : Armies.units(server, party)) if (u.fit() > 0) {
+            many.merge(u.squad().species(), u.fit(), Integer::sum);
+            one.putIfAbsent(u.squad().species(), u.squad());
+        }
+        return many.entrySet().stream().sorted(java.util.Comparator.comparingInt((Map.Entry<UUID, Integer> e) -> -e.getValue())).limit(Kind.MOST).map(e -> {
+            Limbs l = Limbs.of(server, one.get(e.getKey()));
+            String name = dev.primordia.neoforge.species.SpeciesRegistry.get(server).find(e.getKey()).map(x -> x.name()).or(() -> Garrisons.look(server, one.get(e.getKey())).map(g -> g.name())).orElse("?");
+            return new Kind(name, e.getValue(), l.climb(), l.ram(), l.heavy());
+        }).toList();
     }
 
     /** How many war vehicles the camp has, those still being built among them, of the sort asked for. */
@@ -302,6 +347,7 @@ public final class SiegeCamp {
         Optional<String> no = Vehicles.refusal(p);
         if (no.isPresent()) return Optional.of(net.minecraft.network.chat.Component.literal(no.get()));
         if (!assembles(d)) return Optional.of(Notify.text("civ.siege_camp.not_for_war"));
+        if (storm && onlyRams(d)) return Optional.of(Notify.text("civ.siege_camp.ram_no_use"));
         Optional<net.minecraft.network.chat.Component> room = room(p, s, d);
         if (room.isPresent()) return room;
         boolean free = p.getAbilities().instabuild;
@@ -316,18 +362,16 @@ public final class SiegeCamp {
     }
 
     private static void add(ServerPlayer p, Sieges.Siege s, @Nullable CampWork work, @Nullable VehicleDesign d, int ticks, boolean paid, int plot) {
-        if (Sieges.party(p.serverLevel(), s) >= Sieges.places(p.server, s)) clearRack(p.serverLevel(), s);
         s.builds.add(new Build(work, d, p.getUUID(), WorldClock.now(p.server) + ticks, paid, plot(p.serverLevel(), s, plot), false));
         Sieges.Data.get(p.server).setDirty();
         if (d != null) Vehicles.keep(p, d);
         p.level().playSound(null, s.banner, PrimordiaSounds.WORKSHOP_DESIGN.get(), SoundSource.BLOCKS, 1f, 1f);
     }
 
-    /** Why the camp or the town has no room for one more, if it hasn't. {@code d} is null for ladders, which are no vehicle. */
-    private static Optional<net.minecraft.network.chat.Component> room(ServerPlayer p, Sieges.Siege s, @Nullable VehicleDesign d) {
-        int places = Sieges.places(p.server, s), racks = (int) s.builds.stream().filter(Build::ready).count();
-        if (Sieges.party(p.serverLevel(), s) - racks >= places) return Optional.of(Notify.text("civ.sieges.party_full", places));
-        if (d == null) return Optional.empty();
+    /** Why the camp or the town has no room for one more, if it hasn't. */
+    private static Optional<net.minecraft.network.chat.Component> room(ServerPlayer p, Sieges.Siege s, VehicleDesign d) {
+        int places = Sieges.places(p.server, s);
+        if (Sieges.party(p.serverLevel(), s) >= places) return Optional.of(Notify.text("civ.sieges.party_full", places));
         if (Vehicles.unpaidToday(p.server, s.town)) return Optional.of(Notify.text("civ.siege_camp.upkeep_short"));
         return Vehicles.full(p.server, s.town, d).map(x -> x);
     }
@@ -339,7 +383,7 @@ public final class SiegeCamp {
     }
 
     /**
-     * The leader or a steward orders ladders or an engine for a plot: its wood from the town's stockpile, the rest from
+     * The leader or a steward orders an engine for a plot: its wood from the town's stockpile, the rest from
      * their own hands. Returns why not, if not.
      */
     static Optional<net.minecraft.network.chat.Component> order(ServerPlayer p, BlockPos banner, CampWork w, int plot) {
@@ -349,11 +393,10 @@ public final class SiegeCamp {
         if (!Storm.on(p.server, s)) return Optional.of(Notify.text("civ.storm.at_dusk"));
         if (s.fighting()) return Optional.of(Notify.text("civ.siege_camp.assault_on"));
         if (!Roles.may(p.server, t, p.getUUID(), TownRoles.Act.WAR_BANNER)) return Optional.of(Notify.text("civ.storm.rank", t.name()));
-        VehicleDesign d = w.design(Vehicles.speciesLooks(p)).orElse(null);
-        if (d != null) {
-            Optional<String> no = Vehicles.refusal(p);
-            if (no.isPresent()) return Optional.of(net.minecraft.network.chat.Component.literal(no.get()));
-        }
+        VehicleDesign d = CampWork.offered().contains(w) ? w.design(Vehicles.speciesLooks(p)).orElse(null) : null;
+        if (d == null) return Optional.of(Notify.text("civ.siege_camp.ram_no_use"));
+        Optional<String> no = Vehicles.refusal(p);
+        if (no.isPresent()) return Optional.of(net.minecraft.network.chat.Component.literal(no.get()));
         Optional<net.minecraft.network.chat.Component> room = room(p, s, d);
         if (room.isPresent()) return room;
         boolean free = p.getAbilities().instabuild;
@@ -375,22 +418,23 @@ public final class SiegeCamp {
      * here goes on only while a member of the town is in the camp's range.
      */
     static void tick(ServerLevel level, Sieges.Siege s) {
+        settle(level, s);
         if (s.builds.isEmpty()) return;
         boolean storm = Storm.on(level.getServer(), s), loaded = level.isLoaded(s.banner), manned = loaded && (storm ? kept(level, s) : manned(level, s));
         long now = WorldClock.now(level.getServer());
         // As in Bannerlord: first the camp itself, then one thing after another, and the faster the more hands there are.
-        Build turn = !storm || !manned || AssaultRules.wait(0, s.camp) > 0 ? null : s.builds.stream().filter(b -> !b.ready()).findFirst().orElse(null);
-        if (storm) for (Build b : List.copyOf(s.builds)) if (!b.ready()) put(level, s, b.with(b.done() + Sieges.SECOND - (b == turn ? Math.round(Sieges.SECOND * pace(level, s)) : 0)));
-        if (!storm && !manned) for (Build b : List.copyOf(s.builds)) if (b.work() != null && !b.ready()) put(level, s, b.with(b.done() + Sieges.SECOND));
+        Build turn = !storm || !manned || AssaultRules.wait(0, s.camp) > 0 ? null : s.builds.isEmpty() ? null : s.builds.getFirst();
+        if (storm) for (Build b : List.copyOf(s.builds)) put(level, s, b.with(b.done() + Sieges.SECOND - (b == turn ? Math.round(Sieges.SECOND * pace(level, s)) : 0)));
+        if (!storm && !manned) for (Build b : List.copyOf(s.builds)) if (b.work() != null) put(level, s, b.with(b.done() + Sieges.SECOND));
         if (!loaded) return;
         for (Build b : List.copyOf(s.builds)) {
-            if (!b.ready() && now >= b.done()) {
+            if (now >= b.done()) {
                 finish(level, s, b);
                 continue;
             }
             BlockPos at = spot(level, s, b.plot());
-            if (storm) frame(level, s, b, at, b.ready() ? SiegeLadders.lie(level, at) ? CampFrames.RACK : CampFrames.BARE : (int) (CampFrames.STEPS * AssaultRules.built(b.done(), now, b.whole())));
-            if (b.ready() || (storm ? turn == null || b.plot() != turn.plot() : b.work() != null && !manned)) continue;
+            if (storm) frame(level, s, b, at, (int) (CampFrames.STEPS * AssaultRules.built(b.done(), now, b.whole())));
+            if ((storm ? turn == null || b.plot() != turn.plot() : b.work() != null && !manned)) continue;
             level.sendParticles(ParticleTypes.CRIT, at.getX() + 0.5, at.getY() + 0.8, at.getZ() + 0.5, 5, 0.7, 0.4, 0.7, 0.05);
             if (now / Sieges.SECOND % 3 == 0) level.playSound(null, at, PrimordiaSounds.VEHICLE_REFIT.get(), SoundSource.BLOCKS, 0.4f, 1f);
         }
@@ -440,12 +484,12 @@ public final class SiegeCamp {
     static Optional<Build> target(ServerLevel level, Sieges.Siege s, net.minecraft.world.phys.Vec3 from, double range) {
         if (s.builds.isEmpty() || !level.isLoaded(s.banner) || Sieges.flat(s.banner.getCenter(), from) > range + BESIDE + 1) return Optional.empty();
         java.util.function.ToDoubleFunction<Build> far = b -> Sieges.flat(net.minecraft.world.phys.Vec3.atBottomCenterOf(spot(level, s, b.plot())), from);
-        return s.builds.stream().filter(b -> !b.ready() && far.applyAsDouble(b) <= range).min(java.util.Comparator.comparingDouble(far));
+        return s.builds.stream().filter(b -> far.applyAsDouble(b) <= range).min(java.util.Comparator.comparingDouble(far));
     }
 
     /** A bolt or a stone comes down on what a plot is building: some of the work is lost. */
     static void struck(ServerLevel level, Sieges.Siege s, int plot) {
-        Build b = s.builds.stream().filter(x -> x.plot() == plot && !x.ready()).findFirst().orElse(null);
+        Build b = s.builds.stream().filter(x -> x.plot() == plot).findFirst().orElse(null);
         if (b == null) return;
         put(level, s, b.with(AssaultRules.struck(b.done(), WorldClock.now(level.getServer()), b.whole())));
         BlockPos at = spot(level, s, plot);
@@ -493,7 +537,7 @@ public final class SiegeCamp {
 
     private static void frame(ServerLevel level, Sieges.Siege s, Build b, BlockPos at, int step) {
         double[] dir = RivalCityData.get(level.getServer()).get(s.city).map(c -> CampGround.dir(middle(s.banner), middle(gate(level, s, c)))).orElse(new double[]{0, 1});
-        CampFrames.show(level, s.city, b.plot(), at, step, b.design() == null ? CampWork.LADDERS : b.work(), new double[]{-dir[0], -dir[1]}); // that way is from the gate to the camp
+        CampFrames.show(level, s.city, b.plot(), at, step, b.work(), new double[]{-dir[0], -dir[1]}); // that way is from the gate to the camp
     }
 
     private static double[] middle(BlockPos p) {
@@ -503,14 +547,6 @@ public final class SiegeCamp {
     private static void finish(ServerLevel level, Sieges.Siege s, Build b) {
         PartySkills.together(level.getServer(), b.by(), Skill.BUILDING, SkillRules.ENGINE);
         CampFrames.clear(s.city, b.plot());
-        if (b.design() == null) {
-            BlockPos rack = spot(level, s, b.plot());
-            put(level, s, new Build(b.work(), null, b.by(), b.done(), b.paid(), b.plot(), true));
-            frame(level, s, b, rack, CampFrames.RACK);
-            SiegeLadders.lay(level, net.minecraft.world.phys.Vec3.atBottomCenterOf(rack), SiegeTuning.now().laddersMade());
-            done(level, s, b, rack, SiegeTuning.now().laddersMade() + " ladders");
-            return;
-        }
         BlockPos at = spot(level, s, b.plot());
         for (int k = 0, places = Sieges.places(level.getServer(), s); k < places; k++) {
             int i = (b.plot() + k) % places;
@@ -526,13 +562,7 @@ public final class SiegeCamp {
         s.builds.remove(b);
         Sieges.Data.get(level.getServer()).setDirty();
         if (v == null) {
-            if (b.paid()) {
-                if (b.work() == null) drop(level, s.banner, b.design());
-                else {
-                    TownStores.add(level.getServer(), s.town, dev.primordia.core.sim.Resource.MATERIALS, b.work().materials(), "");
-                    drop(level, s.banner, b.work().items());
-                }
-            }
+            if (b.paid()) payBack(level, s, b);
             return;
         }
         s.party.add(v.getUUID());
@@ -545,19 +575,13 @@ public final class SiegeCamp {
     private static void done(ServerLevel level, Sieges.Siege s, Build b, BlockPos at, String what) {
         level.playSound(null, at, PrimordiaSounds.VEHICLE_BUILT.get(), SoundSource.BLOCKS, 0.7f, 1.2f);
         ServerPlayer p = level.getServer().getPlayerList().getPlayer(b.by());
-        if (p != null) Notify.toast(p, b.design() == null ? "civ.toast.ladders_ready" : "civ.toast.vehicle_ready", Notify.text("civ.siege_camp.ready", what));
+        if (p != null) Notify.toast(p, "civ.toast.vehicle_ready", Notify.text("civ.siege_camp.ready", what));
     }
 
     /** The siege is over: what was half assembled is left by the banner as its materials, and wood from the stockpile goes back there. */
     static void abandon(MinecraftServer server, Sieges.Siege s) {
         ServerLevel level = server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, ResourceLocation.parse(s.dim)));
-        if (level != null) for (Build b : s.builds) if (b.paid() && !b.ready()) {
-            if (b.work() == null) drop(level, s.banner, b.design());
-            else {
-                TownStores.add(server, s.town, dev.primordia.core.sim.Resource.MATERIALS, b.work().materials(), "");
-                drop(level, s.banner, b.work().items());
-            }
-        }
+        if (level != null) for (Build b : s.builds) if (b.paid() && !b.ready()) payBack(level, s, b);
         s.builds.clear();
         CampFrames.clear(s.city);
     }
@@ -580,7 +604,7 @@ public final class SiegeCamp {
     static void register(IEventBus modBus) {
         CampFrames.register();
         modBus.addListener((RegisterPayloadHandlersEvent e) -> {
-            var r = e.registrar("6");
+            var r = e.registrar("7");
             r.playToClient(Open.TYPE, Open.STREAM_CODEC, (msg, ctx) -> dev.primordia.neoforge.client.VehicleClient.open(msg));
             r.playToServer(Assemble.TYPE, Assemble.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
                 if (ctx.player() instanceof ServerPlayer p) assemble(p, msg);
@@ -622,7 +646,7 @@ public final class SiegeCamp {
     private static final StreamCodec<ByteBuf, List<String>> LINES = LINE.apply(ByteBufCodecs.list(VehicleRules.GARAGE_SIZE + VehicleRules.SHELF_SIZE));
 
     /**
-     * One plot of the camp. {@code design} is the vehicle's blueprint, or "" for ladders; {@code left} the ticks until it is made and
+     * One plot of the camp. {@code design} is the vehicle's blueprint; {@code left} the ticks until it is made and
      * {@code whole} all it takes, both 0 for a vehicle that stands there; {@code firing}: a catapult at work on the walls; {@code at}: where it is.
      */
     public record Plot(String name, String design, int left, int whole, boolean firing, BlockPos at) {
@@ -639,33 +663,43 @@ public final class SiegeCamp {
                 ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(16)), Ground::free, net.minecraft.core.UUIDUtil.STREAM_CODEC.apply(ByteBufCodecs.list(32)), Ground::party, Ground::new);
     }
 
+    /** One species in the party: how many of it are fit, how well it climbs and rams, 0 for not at all, and whether it is heavy. */
+    public record Kind(String name, int many, int climb, int ram, boolean heavy) {
+        /** The most that are named. */
+        static final int MOST = 8;
+        static final StreamCodec<ByteBuf, Kind> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, Kind::name, ByteBufCodecs.VAR_INT, Kind::many, ByteBufCodecs.VAR_INT, Kind::climb, ByteBufCodecs.VAR_INT, Kind::ram,
+                ByteBufCodecs.BOOL, Kind::heavy, Kind::new);
+    }
+
+    private static final StreamCodec<ByteBuf, List<Kind>> KINDS = Kind.STREAM_CODEC.apply(ByteBufCodecs.list(Kind.MOST));
+
     /**
      * How a siege stands. {@code walls} and {@code gate} are out of 100: what is left of the walls and of the gate before the
      * camp. {@code food} is for how many days the city has some, of {@code holds}. {@code outlook}: how a storm looks
      * ({@link BlockadeRules#outlook}). {@code sally}: whether the garrison would come out against the camp as it stands. Then the player's own
      * party: its troops, how many it may have (0 without a party), the hurt, days of food and morale. {@code sent}: how it looks
      * if they storm without the player, as {@code outlook} or {@link #NOBODY}, and {@code fall}: about how many of them would fall.
-     * {@code force}: how the party and the camp's machines stand against its Defenders ({@link ForceDoor#lines}), and {@code ramShort}: whether a ram with no plates would be
-     * knocked out at its gate before that falls ({@link MachineRules#fallsShort}).
+     * {@code force}: how the party and the camp's machines stand against its Defenders ({@link ForceDoor#lines}). Then how many of the party's fit troops climb, ram and do
+     * neither, the seconds their charges would take to break the gate, 0 for too few, and what each species does.
      */
     public record State(int day, boolean walled, int walls, int gate, int food, int holds, int inside, int militia, int outlook, boolean sally,
                         int troops, int most, int hurt, int pack, int morale, int sent, int fall,
-                        List<String> force, boolean ramShort) {
+                        List<String> force, int climb, int ram, int neither, int breaks, List<Kind> kinds) {
         /** There is nobody to send. */
         public static final int NOBODY = 5;
         static final StreamCodec<ByteBuf, State> STREAM_CODEC = StreamCodec.of((buf, m) -> {
             buf.writeBoolean(m.walled);
             buf.writeBoolean(m.sally);
             LINES.encode(buf, m.force);
-            buf.writeBoolean(m.ramShort);
-            for (int i : new int[]{m.day, m.walls, m.gate, m.food, m.holds, m.inside, m.militia, m.outlook, m.troops, m.most, m.hurt, m.pack, m.morale, m.sent, m.fall}) ByteBufCodecs.VAR_INT.encode(buf, i);
+            KINDS.encode(buf, m.kinds);
+            for (int i : new int[]{m.day, m.walls, m.gate, m.food, m.holds, m.inside, m.militia, m.outlook, m.troops, m.most, m.hurt, m.pack, m.morale, m.sent, m.fall, m.climb, m.ram, m.neither, m.breaks}) ByteBufCodecs.VAR_INT.encode(buf, i);
         }, buf -> {
             boolean walled = buf.readBoolean(), sally = buf.readBoolean();
             List<String> force = LINES.decode(buf);
-            boolean ramShort = buf.readBoolean();
-            int[] n = new int[15];
+            List<Kind> kinds = KINDS.decode(buf);
+            int[] n = new int[19];
             for (int i = 0; i < n.length; i++) n[i] = ByteBufCodecs.VAR_INT.decode(buf);
-            return new State(n[0], walled, n[1], n[2], n[3], n[4], n[5], n[6], n[7], sally, n[8], n[9], n[10], n[11], n[12], n[13], n[14], force, ramShort);
+            return new State(n[0], walled, n[1], n[2], n[3], n[4], n[5], n[6], n[7], sally, n[8], n[9], n[10], n[11], n[12], n[13], n[14], force, n[15], n[16], n[17], n[18], kinds);
         });
     }
 
@@ -776,7 +810,7 @@ public final class SiegeCamp {
         Sieges.on(level.getServer(), city).ifPresent(s -> struck(level, s, plot));
     }
 
-    /** What stands on a plot in the world: 0 to 6 as the frame grows, 7 for a rack of ladders, 8 once they are taken, -1 for nothing. */
+    /** What stands on a plot in the world: 0 to 6 as the frame grows, -1 for nothing. */
     public static int forTestsFrame(UUID city, int plot) {
         return CampFrames.step(city, plot);
     }
@@ -789,7 +823,7 @@ public final class SiegeCamp {
     /** Finishes everything the camp is assembling. */
     public static void forTestsFinish(ServerLevel level, UUID city) {
         Sieges.on(level.getServer(), city).ifPresent(s -> {
-            for (Build b : List.copyOf(s.builds)) if (!b.ready()) finish(level, s, b);
+            for (Build b : List.copyOf(s.builds)) finish(level, s, b);
         });
     }
 
