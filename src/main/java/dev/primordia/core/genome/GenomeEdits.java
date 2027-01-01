@@ -2,6 +2,7 @@ package dev.primordia.core.genome;
 
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.part.PartDefinition;
+import dev.primordia.core.part.PartSlot;
 import dev.primordia.core.part.PartTiers;
 
 import java.util.ArrayList;
@@ -118,16 +119,23 @@ public final class GenomeEdits {
         double[] home = HOME.get(PartTiers.baseOf(id).substring(id.indexOf(':') + 1));
         if (home != null) return new PartPlacement(id, home[0], home[1], Vec3.ZERO, 1.0, home[2] > 0,
                 home[3] == 0 ? PartShape.DEFAULT : PartShape.DEFAULT.withRoll(home[3]));
+        if (def.slot().is(PartSlot.FIN)) switch (PartTiers.baseOf(id)) { // a pair at the flanks, a sail on the back, and the rest at the tail
+            case "primordia:fin_side", "primordia:fin_flipper" -> { return new PartPlacement(id, 0.62, 105, Vec3.ZERO, 1.0, true); }
+            case "primordia:fin_dorsal" -> { return new PartPlacement(id, 0.5, 0, Vec3.ZERO, 1.0, false); }
+            default -> { }
+        }
+        return slotPlacement(def, g);
+    }
+
+    /** Where a part goes by its slot alone, when it has no place of its own. */
+    public static PartPlacement slotPlacement(PartDefinition def, Genome g) {
+        String id = def.id();
         return switch (def.slot().kind()) {
             case LEG -> new PartPlacement(id, freeLegSpot(g), 90, Vec3.ZERO, 1.0, true);
             case MOUTH -> new PartPlacement(id, 1.0, 0, Vec3.ZERO, 1.0, false);
             case EYES -> new PartPlacement(id, 0.92, 40, Vec3.ZERO, 1.0, true);
             case WING -> new PartPlacement(id, 0.6, 75, Vec3.ZERO, 0.8, true);
-            case FIN -> switch (PartTiers.baseOf(id)) { // a pair at the flanks, a sail on the back, and the rest at the tail
-                case "primordia:fin_side", "primordia:fin_flipper" -> new PartPlacement(id, 0.62, 105, Vec3.ZERO, 1.0, true);
-                case "primordia:fin_dorsal" -> new PartPlacement(id, 0.5, 0, Vec3.ZERO, 1.0, false);
-                default -> new PartPlacement(id, 0.0, 0, Vec3.ZERO, 1.0, false);
-            };
+            case FIN -> new PartPlacement(id, 0.0, 0, Vec3.ZERO, 1.0, false);
             case ARM -> new PartPlacement(id, 0.75, 100, Vec3.ZERO, 1.0, true);
             // Horns, antlers, frills, crests and antennae belong on the head (the look mounts details at 0.84 and up on it).
             case DETAIL -> id.endsWith("_horns") || id.endsWith("_antlers") ? new PartPlacement(id, 0.9, 35, Vec3.ZERO, 1.0, true)

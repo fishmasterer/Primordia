@@ -219,7 +219,7 @@ public final class WildSpawns {
             for (PartDefinition d : pool)
                 if (d.slot().is(dev.primordia.core.part.PartSlot.MOUTH) && diets.contains(d.diet().id()) && !mouths.contains(d)) mouths.add(d);
         if (mouths.isEmpty()) // none in this biome's pool: any mouth wild life may carry (starter and fossil parts)
-            for (PartDefinition d : PartDataLoader.INSTANCE.all().values())
+            for (PartDefinition d : dev.primordia.core.wild.WildPool.of(PartDataLoader.INSTANCE.all().values()))
                 if (d.slot().is(dev.primordia.core.part.PartSlot.MOUTH) && diets.contains(d.diet().id())
                         && dev.primordia.core.wild.PlayerDesigns.wildPart(d)) mouths.add(d);
         if (mouths.isEmpty()) return g;
@@ -292,6 +292,6 @@ public final class WildSpawns {
             ResourceLocation tag = ResourceLocation.tryParse(r.where());
             if (tag != null && biome.is(TagKey.<Biome>create(Registries.BIOME, tag))) out.add(def);
         }
-        return WildDesigns.settled(out);
+        return dev.primordia.core.wild.WildPool.of(out);
     }
 }

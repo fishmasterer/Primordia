@@ -491,6 +491,13 @@ tasks.register('wildLandTests', JavaExec) {
     mainClass = 'dev.primordia.core.WildLandTests'
 }
 tasks.named('check') { dependsOn 'wildLandTests' }
+tasks.register('wildPoolTests', JavaExec) {
+    group = 'verification'
+    description = 'Checks that new parts leave the wild species of existing worlds as they were.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.WildPoolTests'
+}
+tasks.named('check') { dependsOn 'wildPoolTests' }
 tasks.register('voyageTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free Voyage (Space stage) tests.'

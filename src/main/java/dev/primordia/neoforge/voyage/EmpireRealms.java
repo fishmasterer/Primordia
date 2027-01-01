@@ -13,9 +13,6 @@ import dev.primordia.core.galaxy.StarClaim;
 import dev.primordia.core.galaxy.YoungEmpire;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.Paint;
-import dev.primordia.core.part.PartDefinition;
-import dev.primordia.core.part.StatCalculator;
-import dev.primordia.core.progress.UnlockRule;
 import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.EmpireDeeds;
 import dev.primordia.core.faction.DeedKind;
@@ -25,7 +22,6 @@ import dev.primordia.core.voyage.EmpireJob;
 import dev.primordia.core.voyage.Outpost;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.Temperament;
-import dev.primordia.core.wild.WildDesigns;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.content.ContentPipeline;
@@ -57,7 +53,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Random;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
@@ -188,17 +183,7 @@ public final class EmpireRealms {
     }
 
     private static Genome people(Empire e, long seed) {
-        List<PartDefinition> common = new ArrayList<>(), found = new ArrayList<>();
-        for (PartDefinition def : new TreeMap<>(PartDataLoader.INSTANCE.all()).values()) (def.unlock().type() == UnlockRule.Type.STARTER ? common : found).add(def);
-        Genome g = null;
-        for (int tries = 0; tries < 24; tries++) { // most first tries walk; the rest are drawn again
-            Random r = new Random(seed + tries * 0x9E3779B97F4A7C15L);
-            // Its own handful of parts, as a biome's species share the ones native to it.
-            List<PartDefinition> theirs = new ArrayList<>(found);
-            java.util.Collections.shuffle(theirs, r);
-            g = WildDesigns.generate(r, -1, common, theirs.subList(0, Math.min(12, theirs.size())), PartDataLoader.INSTANCE);
-            if (WildDesigns.valid(g, PartDataLoader.INSTANCE) && StatCalculator.profile(g, PartDataLoader.INSTANCE).canMove()) break;
-        }
+        Genome g = dev.primordia.core.wild.EmpireBodies.draw(seed, PartDataLoader.INSTANCE.all().values(), PartDataLoader.INSTANCE);
         int c = e.colour();
         Paint paint = new Paint(c, shade(c, 0.45), shade(c, 1.35), g.paint().pattern());
         return new Genome(g.format(), g.id(), g.name(), g.author(), g.segments(), g.spineLength(), g.parts(), paint, g.generation(), g.dnaSpent(), g.build());
