@@ -80,8 +80,14 @@ public final class WildDesigns {
      */
     public static Genome generate(RandomGenerator rng, int plan, Climate climate, Land land, List<PartDefinition> common,
                                   List<PartDefinition> nativeParts, PartLookup lookup) {
-        common = WildPool.of(common);
-        nativeParts = WildPool.of(nativeParts);
+        return generate(rng, plan, climate, land, WildPool.FIRST, common, nativeParts, lookup);
+    }
+
+    /** @param era which parts the world's species are drawn from */
+    public static Genome generate(RandomGenerator rng, int plan, Climate climate, Land land, WildPool era, List<PartDefinition> common,
+                                  List<PartDefinition> nativeParts, PartLookup lookup) {
+        common = era.of(common);
+        nativeParts = era.of(nativeParts);
         List<PartDefinition> pool = new ArrayList<>(common);
         for (PartDefinition d : nativeParts) if (!pool.contains(d)) pool.add(d);
         pool.sort(Comparator.comparing(PartDefinition::id)); // same seed, same creature
@@ -238,12 +244,12 @@ public final class WildDesigns {
     private static final java.util.Map<String, java.util.Set<String>> SUITS = java.util.Map.of(
             "mammal", java.util.Set.of("mouth_basic", "mouth_grazer", "mouth_tusks", "mammoth_tusks", "mouth_fangs", "mouth_crusher",
                     "leg_padded", "leg_fast", "leg_stout", "leg_jumper", "leg_strider", "mammoth_pillars"),
-            "reptile", java.util.Set.of("abyssal_jaws", "lithic_maw", "mouth_fangs", "mouth_crusher", "mouth_spitter", "scoria_grinder",
+            "reptile", java.util.Set.of("abyssal_jaws", "lithic_maw", "mouth_fangs", "mouth_crusher", "mouth_spitter", "scoria_grinder", "mouth_river_jaws", "mouth_gape",
                     "leg_armored", "leg_talon", "lithic_stilts", "magma_treads", "scoria_striders", "leg_stout"),
-            "bird", java.util.Set.of("mouth_beak", "aerial_beak", "leg_talon", "aerial_talons", "leg_strider", "leg_fast"),
-            "amphibian", java.util.Set.of("mouth_filter", "mouth_spitter", "mouth_sucker", "mouth_basic", "leg_paddle", "abyssal_paddles",
+            "bird", java.util.Set.of("mouth_beak", "aerial_beak", "mouth_long_bill", "mouth_duck_bill", "mouth_horn_beak", "leg_talon", "aerial_talons", "leg_strider", "leg_fast"),
+            "amphibian", java.util.Set.of("mouth_filter", "mouth_spitter", "mouth_sucker", "mouth_basic", "mouth_gape", "mouth_duck_bill", "leg_paddle", "abyssal_paddles",
                     "leg_jumper", "leg_padded"),
-            "insect", java.util.Set.of("mouth_mandibles", "mouth_proboscis", "mouth_sucker", "mycel_snare", "fungal_maw", "leg_insect",
+            "insect", java.util.Set.of("mouth_mandibles", "mouth_proboscis", "mouth_sucker", "mycel_snare", "fungal_maw", "mouth_stag_jaws", "mouth_tube", "leg_insect",
                     "mycel_creepers", "lithic_stilts"));
 
     /** The kind of animal (mammal, reptile, bird, amphibian, insect) a home body's id names. */

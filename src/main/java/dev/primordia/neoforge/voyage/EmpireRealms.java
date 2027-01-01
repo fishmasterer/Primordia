@@ -183,7 +183,7 @@ public final class EmpireRealms {
     }
 
     private static Genome people(Empire e, long seed) {
-        Genome g = dev.primordia.core.wild.EmpireBodies.draw(seed, PartDataLoader.INSTANCE.all().values(), PartDataLoader.INSTANCE);
+        Genome g = dev.primordia.core.wild.EmpireBodies.draw(seed, dev.primordia.neoforge.progress.WildLooks.pool(), PartDataLoader.INSTANCE.all().values(), PartDataLoader.INSTANCE);
         int c = e.colour();
         Paint paint = new Paint(c, shade(c, 0.45), shade(c, 1.35), g.paint().pattern());
         return new Genome(g.format(), g.id(), g.name(), g.author(), g.segments(), g.spineLength(), g.parts(), paint, g.generation(), g.dnaSpent(), g.build());

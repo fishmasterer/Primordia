@@ -94,7 +94,7 @@ public final class WildSpawns {
         var climate = climate(biome);
         var land = land(biome);
         return dev.primordia.core.wild.WildPatterns.wear(WildDesigns.generate(new Random(seed), dev.primordia.core.wild.BodyPlan.forSpecies(world, biomeId, index, climate, land),
-                climate, land, common, nativeParts(biome), PartDataLoader.INSTANCE), land);
+                climate, land, WildLooks.pool(), common, nativeParts(biome), PartDataLoader.INSTANCE), land);
     }
 
     /**
@@ -111,7 +111,7 @@ public final class WildSpawns {
         var climate = climate(biome);
         var land = land(biome);
         int plan = dev.primordia.core.wild.BodyPlan.forSpecies(level.getSeed(), biomeId, (int) Math.floorMod(citySeed, 1L << 20), climate, land);
-        return WildDesigns.generate(new Random(seed), plan, climate, land, common, nativeParts(biome), PartDataLoader.INSTANCE);
+        return WildDesigns.generate(new Random(seed), plan, climate, land, WildLooks.pool(), common, nativeParts(biome), PartDataLoader.INSTANCE);
     }
 
     /**
@@ -151,9 +151,9 @@ public final class WildSpawns {
                 : allowed.get(Math.floorMod(seed, allowed.size()));
         // A niche's diet and abilities are part of what it is: try a few designs until one fits (else keep the first).
         var natives = nativeParts(biome);
-        Genome g = WildDesigns.generate(new Random(seed), plan, climate, land, common, natives, PartDataLoader.INSTANCE);
+        Genome g = WildDesigns.generate(new Random(seed), plan, climate, land, WildLooks.pool(), common, natives, PartDataLoader.INSTANCE);
         for (int i = 1; i < DESIGN_TRIES && !fits(g, niche); i++) {
-            Genome next = WildDesigns.generate(new Random(seed + i * 0x9E3779B97F4A7C15L), plan, climate, land, common, natives, PartDataLoader.INSTANCE);
+            Genome next = WildDesigns.generate(new Random(seed + i * 0x9E3779B97F4A7C15L), plan, climate, land, WildLooks.pool(), common, natives, PartDataLoader.INSTANCE);
             if (fits(next, niche)) g = next;
         }
         if (!niche.body().diet().isEmpty() && !fits(g, niche)) g = withDiet(g, niche.body().diet(), common, natives, seed);
@@ -202,7 +202,7 @@ public final class WildSpawns {
         int index = -1;
         for (int i = 0; i < plans.size(); i++) if (plans.get(i).name().equals(plan)) index = i;
         var natives = nativeParts(biome);
-        Genome g = WildDesigns.generate(new Random(seed), index, climate, land(biome), common, natives, PartDataLoader.INSTANCE);
+        Genome g = WildDesigns.generate(new Random(seed), index, climate, land(biome), WildLooks.pool(), common, natives, PartDataLoader.INSTANCE);
         if (!dev.primordia.core.progress.Diet.of(g, PartDataLoader.INSTANCE).eatsMeat())
             g = withDiet(g, List.of("carnivore", "omnivore"), common, natives, seed);
         if (swims && !dev.primordia.core.part.StatCalculator.profile(g, PartDataLoader.INSTANCE).abilities()
@@ -219,7 +219,7 @@ public final class WildSpawns {
             for (PartDefinition d : pool)
                 if (d.slot().is(dev.primordia.core.part.PartSlot.MOUTH) && diets.contains(d.diet().id()) && !mouths.contains(d)) mouths.add(d);
         if (mouths.isEmpty()) // none in this biome's pool: any mouth wild life may carry (starter and fossil parts)
-            for (PartDefinition d : dev.primordia.core.wild.WildPool.of(PartDataLoader.INSTANCE.all().values()))
+            for (PartDefinition d : WildLooks.pool().of(PartDataLoader.INSTANCE.all().values()))
                 if (d.slot().is(dev.primordia.core.part.PartSlot.MOUTH) && diets.contains(d.diet().id())
                         && dev.primordia.core.wild.PlayerDesigns.wildPart(d, PartDataLoader.INSTANCE)) mouths.add(d);
         if (mouths.isEmpty()) return g;
@@ -292,6 +292,6 @@ public final class WildSpawns {
             ResourceLocation tag = ResourceLocation.tryParse(r.where());
             if (tag != null && biome.is(TagKey.<Biome>create(Registries.BIOME, tag))) out.add(def);
         }
-        return dev.primordia.core.wild.WildPool.of(out);
+        return WildLooks.pool().of(out);
     }
 }

@@ -18,9 +18,9 @@ public final class EmpireBodies {
     private EmpireBodies() {}
 
     /** The same body for the same number, whatever order the parts come in. */
-    public static Genome draw(long seed, Collection<PartDefinition> parts, PartLookup lookup) {
+    public static Genome draw(long seed, WildPool era, Collection<PartDefinition> parts, PartLookup lookup) {
         List<PartDefinition> common = new ArrayList<>(), found = new ArrayList<>();
-        for (PartDefinition def : WildPool.of(parts).stream().sorted(Comparator.comparing(PartDefinition::id)).toList())
+        for (PartDefinition def : era.of(parts).stream().sorted(Comparator.comparing(PartDefinition::id)).toList())
             (def.unlock().type() == UnlockRule.Type.STARTER ? common : found).add(def);
         Genome g = null;
         for (int tries = 0; tries < 24; tries++) { // most first tries walk; the rest are drawn again
@@ -28,7 +28,7 @@ public final class EmpireBodies {
             // Its own handful of parts, as a biome's species share the ones native to it.
             List<PartDefinition> theirs = new ArrayList<>(found);
             Collections.shuffle(theirs, r);
-            g = WildDesigns.generate(r, -1, common, theirs.subList(0, Math.min(12, theirs.size())), lookup);
+            g = WildDesigns.generate(r, -1, Climate.TEMPERATE, null, era, common, theirs.subList(0, Math.min(12, theirs.size())), lookup);
             if (WildDesigns.valid(g, lookup) && StatCalculator.profile(g, lookup).canMove()) break;
         }
         return g;
