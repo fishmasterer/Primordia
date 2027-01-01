@@ -94,6 +94,7 @@ final class MobPieces {
     }
 
     /** Where the middle of each powder pod is in the drawing, front to back: they stand as far apart on the hide, however long the body is. */
+    private static final double PODS_SIZE = 0.8;
     private static final double[] PODDED = {-11, -3.5, 5, 12.2};
 
     /** Powder pods nod on the hide, each in its own time. Roused, they swell and shake, light splits their seams, and their wicks burn. */
@@ -101,14 +102,18 @@ final class MobPieces {
         double go = Math.max(m.threat, 0.6 * m.cheer), fast = Math.sin(2 * Math.PI * 5 * m.t);
         boolean head = p.seg() >= CreatureLook.HEAD_SEG, burns = go > 0.12, lit = burns && fast > -0.5;
         double least = head ? CreatureLook.HEAD_SEG : 0.03, most = head ? 1 : CreatureLook.HEAD_SEG - 0.01, from = Math.max(least, p.seg() - 0.08), to = Math.min(most, p.seg() + 0.08);
-        double apart = 1.08 * PX * size.z() * (to - from) / Math.max(0.01, hide.at(from, p.angleDeg(), 8).o().distanceTo(hide.at(to, p.angleDeg(), 9).o()));
+        double apart = PODS_SIZE * PX * size.z() * (to - from) / Math.max(0.01, hide.at(from, p.angleDeg(), 8).o().distanceTo(hide.at(to, p.angleDeg(), 9).o()));
         for (int k = 0; k < (p.mirror() ? 2 : 1); k++) for (int i = 0; i < PODDED.length; i++) {
             double seg = Math.max(least, Math.min(most, p.seg() - apart * PODDED[i]));
-            Frame f = hide.at(seg, k == 0 ? p.angleDeg() : 360 - p.angleDeg(), PODDED.length * k + i);
-            if (i == 0) held.add(new Mount(Hold.SURFACE, f, 1, 1, f.o()));
+            double angle = k == 0 ? p.angleDeg() : 360 - p.angleDeg();
+            Frame row = hide.at(p.seg(), angle, 10 + k), f = hide.at(seg, angle, PODDED.length * k + i);
+            if (i == 0) held.add(new Mount(Hold.SURFACE, row, 1, 1, row.o()));
+            // They stand in one row that follows the hide up and down a little, and never down into a gap in it.
+            double by = Math.max(-2.5, Math.min(3, f.o().sub(row.o()).dot(row.y()) / PX));
+            f = new Frame(row.o().sub(row.z().scale(PODDED[i] * PODS_SIZE * PX * size.z())).add(row.y().scale(by * PX)), row.x(), row.y(), row.z());
             f = CreatureLook.turned(f, k == 0 ? p.shape() : p.shape().mirrored());
             double w = Math.sin(2 * Math.PI * (0.35 * m.t + off) + 1.7 * i), step = Math.sin(2 * Math.PI * 1.9 * m.t + 1.1 * i) * m.moving;
-            double grow = 0.82 + 0.02 * w * (1 - 0.5 * m.rest) + 0.24 * go;
+            double grow = PODS_SIZE + 0.02 * w * (1 - 0.5 * m.rest) + 0.24 * go;
             Map<String, Vec3> pose = Map.of("pod" + i, new Vec3(2.5 * w + 4 * step + 3 * go * fast, 0, 2 * w + 3 * step), "wick" + i, new Vec3(6 * w + 9 * step + 12 * m.rest, 0, 0));
             Frame at = new Frame(f.o().add(f.z().scale(PODDED[i] * PX * size.z() * grow)), f.x(), f.y(), f.z());
             String own = "" + i;
