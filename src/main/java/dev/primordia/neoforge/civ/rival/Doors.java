@@ -2,6 +2,7 @@ package dev.primordia.neoforge.civ.rival;
 
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.DoorShape;
+import dev.primordia.core.civ.HomeShape;
 import dev.primordia.core.civ.LowGround;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.DoorRules;
@@ -34,6 +35,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -97,11 +99,31 @@ public final class Doors {
         return Math.hypot(p.getX() - k.getX(), p.getZ() - k.getZ()) <= DoorRules.REACH && p.getY() >= k.getY() - DoorRules.UNDER;
     }
 
+    /** A land city's market away from its streets, and the ground its middle stands on ({@link HomeMarkets}). */
+    public record Home(HomeShape shape, BlockPos at) {}
+
+    @Nullable
+    static Home home(MinecraftServer server, UUID city) {
+        Door d = Data.get(server).doors.get(city);
+        return d == null ? null : d.home;
+    }
+
+    static void home(MinecraftServer server, UUID city, @Nullable Home h) {
+        Data data = Data.get(server);
+        data.doors.computeIfAbsent(city, k -> new Door()).home = h;
+        data.setDirty();
+    }
+
     // ---- toll and traffic ------------------------------------------------------------------------------------------------
 
     /** The toll a town pays at a city's door: none if it holds the city. */
     static double toll(MinecraftServer server, RivalCity c, UUID town) {
         return !LowCities.is(c) || FreeCities.holder(server, c.id()).filter(town::equals).isPresent() ? 0 : DoorRules.TOLL;
+    }
+
+    /** What a player who stands where they do pays on top for their town: at a low city's door, or in a land city away from its home market. */
+    static double due(ServerPlayer p, RivalCity c, UUID town) {
+        return at(p, c) ? toll(p.server, c, town) : HomeMarkets.toll(p, c, town);
     }
 
     public static DoorRules.Stage stage(MinecraftServer server, UUID city) {
@@ -120,6 +142,7 @@ public final class Doors {
 
     /** Crates went through a city's door, and paid this much toll. */
     static void passed(MinecraftServer server, RivalCity c, int crates, int toll) {
+        if (toll > 0 && !LowCities.is(c)) RivalCities.holder(server, c.id()).ifPresent(t -> Money.earnFund(server, t, toll, MoneyRules.TOLLS));
         if (crates <= 0 || !LowCities.is(c)) return;
         Data data = Data.get(server);
         Door d = data.doors.computeIfAbsent(c.id(), k -> new Door());
@@ -192,7 +215,7 @@ public final class Doors {
             data.setDirty();
         }
         if (!level.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(at(place, DoorShape.keeper(c.dwelling()))))) return;
-        List<UUID> folk = FOLK.get().computeIfAbsent(c.id(), k -> new ArrayList<>());
+        List<UUID> folk = folk(server, c.id());
         folk.removeIf(id -> !(level.getEntity(id) instanceof CreatureEntity e) || !e.isAlive());
         stand(level, c, folk, KEEPER, 0, at(place, DoorShape.keeper(c.dwelling())));
         if (stage != DoorRules.Stage.DOOR_TOWN) return;
@@ -200,8 +223,17 @@ public final class Doors {
         for (int[] o : DoorShape.guards(c.dwelling())) stand(level, c, folk, GUARD, n++, at(place, o));
     }
 
-    /** One of its people at its post: called there if it isn't out yet, and put back if it strayed. */
+    /** Those of a city's people who are out at its door or its home market. */
+    static List<UUID> folk(MinecraftServer server, UUID city) {
+        return FOLK.get().computeIfAbsent(city, k -> new ArrayList<>());
+    }
+
     private static void stand(ServerLevel level, RivalCity c, List<UUID> folk, String role, int n, BlockPos post) {
+        stand(level, c, folk, role, n, post, post.offset(0, 0, c.dwelling() == Dwelling.WATER ? 4 : -4), Notify.text(role.equals(KEEPER) ? "civ.doors.keeper" : "civ.doors.guard", c.name(), DoorRules.name(c.dwelling())));
+    }
+
+    /** One of its people at its post: called there if it isn't out yet, and put back if it strayed. */
+    static void stand(ServerLevel level, RivalCity c, List<UUID> folk, String role, int n, BlockPos post, BlockPos towards, Component name) {
         for (UUID id : folk)
             if (level.getEntity(id) instanceof CreatureEntity e && role.equals(e.getPersistentData().getString(RivalCityWorld.TAG_ROLE)) && n-- == 0) {
                 if (e.position().distanceTo(Vec3.atBottomCenterOf(post)) > 1.5) {
@@ -210,13 +242,13 @@ public final class Doors {
                 }
                 return;
             }
-        CreatureEntity e = RivalCityWorld.apart(level, c, role, post, Vec3.atCenterOf(post).add(0, 0, c.dwelling() == Dwelling.WATER ? 4 : -4));
+        CreatureEntity e = RivalCityWorld.apart(level, c, role, post, Vec3.atCenterOf(towards));
         if (e == null) return;
-        e.setCustomName(Notify.text(role.equals(KEEPER) ? "civ.doors.keeper" : "civ.doors.guard", c.name(), DoorRules.name(c.dwelling())));
+        e.setCustomName(name);
         folk.add(e.getUUID());
     }
 
-    private static void hide(MinecraftServer server, UUID city) {
+    static void hide(MinecraftServer server, UUID city) {
         List<UUID> folk = FOLK.get().remove(city);
         if (folk != null) for (UUID id : folk) for (ServerLevel l : server.getAllLevels()) if (l.getEntity(id) instanceof CreatureEntity e) RivalCityWorld.leave(e);
     }
@@ -254,12 +286,12 @@ public final class Doors {
         }
     }
 
-    private static boolean foreign(ServerLevel level, Claimant me, BlockPos at) {
+    static boolean foreign(ServerLevel level, Claimant me, BlockPos at) {
         return Claims.ownerAt(level.getServer(), level.dimension(), at).filter(o -> !o.equals(me)).isPresent();
     }
 
     /** Whether nobody built this block: neither by its kind nor by what it holds. */
-    private static boolean natural(ServerLevel level, BlockPos at) {
+    static boolean natural(ServerLevel level, BlockPos at) {
         BlockState s = level.getBlockState(at);
         return !RivalCityWorld.made(s) && !s.hasBlockEntity() && s.getDestroySpeed(level, at) >= 0 || s.isAir() || s.liquid();
     }
@@ -269,6 +301,7 @@ public final class Doors {
     static void forget(MinecraftServer server, UUID city) {
         hide(server, city);
         PLACES.get().remove(city);
+        HomeMarkets.forget(city);
         Data d = Data.get(server);
         if (d.doors.remove(city) != null) d.setDirty();
     }
@@ -276,6 +309,8 @@ public final class Doors {
     private static final class Door {
         /** Crates that passed, and one more than the stage that was put up last (0 for nothing yet). */
         int crates, laid;
+        /** A land city's home market, once it stands. */
+        @Nullable Home home;
     }
 
     public static final class Data extends SavedData {
@@ -296,6 +331,10 @@ public final class Doors {
                 t.putUUID("City", city);
                 t.putInt("Crates", d.crates);
                 t.putInt("Laid", d.laid);
+                if (d.home != null) {
+                    t.putString("Home", d.home.shape().name());
+                    t.putLong("HomeAt", d.home.at().asLong());
+                }
                 list.add(t);
             });
             tag.put("Doors", list);
@@ -311,6 +350,7 @@ public final class Doors {
                 Door d = new Door();
                 d.crates = Math.max(0, t.getInt("Crates"));
                 d.laid = Math.max(0, Math.min(DoorRules.Stage.values().length, t.getInt("Laid")));
+                HomeShape.byName(t.getString("Home")).ifPresent(s -> d.home = new Home(s, BlockPos.of(t.getLong("HomeAt"))));
                 out.doors.put(t.getUUID("City"), d);
             }
             return out;
@@ -352,6 +392,11 @@ public final class Doors {
 
     public static Data forTestsAgain(MinecraftServer server) {
         return Data.load(Data.get(server).save(new CompoundTag(), server.registryAccess()), server.registryAccess());
+    }
+
+    @Nullable
+    public static Home forTestsHome(Data d, UUID city) {
+        return d.doors.containsKey(city) ? d.doors.get(city).home : null;
     }
 
     public static int forTestsCrates(Data d, UUID city) {

@@ -333,7 +333,7 @@ public final class Models {
     // ---- what moves about ------------------------------------------------------------------------------------------
 
     /** Things put on the map that no ground was levelled for. */
-    public enum Token { YOU, PLAN, DUE, STOP, MEMBER, TENT, LORD, ARMY, ROBBERS, CARAVAN, SIEGE }
+    public enum Token { YOU, PLAN, DUE, STOP, MEMBER, TENT, LORD, ARMY, ROBBERS, CARAVAN, SIEGE, RING }
 
     public static Mesh of(Token t, int colour) {
         double[] c = Mesh.tint(colour);
@@ -357,6 +357,12 @@ public final class Models {
                 b.box(0.7, 0, -0.15, 0.3, 1, 0.3, Skin.SPRUCE_LOG, Skin.SPRUCE_LOG, WHITE);
             }
             case MEMBER -> figure(b, 0, 0, 1, c);
+            case RING -> { // somebody who is only heard: nobody is drawn, only about where
+                for (int i = 0; i < 16; i++) {
+                    double a = i * Math.PI / 8;
+                    b.box(1.9 * Math.cos(a) - 0.3, 0.1, 1.9 * Math.sin(a) - 0.3, 0.6, 0.35, 0.6, Skin.WOOL, Skin.WOOL, c);
+                }
+            }
             case LORD -> {
                 figure(b, 0, 0, 1.15, c);
                 banner(b, 1.1, 0, 0.2, 4.4, c, 1.3);

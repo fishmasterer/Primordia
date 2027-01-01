@@ -12,6 +12,7 @@ import dev.primordia.core.civ.war.PartyWits;
 import dev.primordia.core.civ.war.Roster;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.tribe.RivalTribe;
+import dev.primordia.neoforge.civ.rival.CityPeople;
 import dev.primordia.neoforge.civ.rival.RealmBench;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
@@ -143,14 +144,15 @@ final class TownPatrols {
     }
 
     private static PartyWits.Act weigh(Roamers.Work w, Roamer r, RivalCity home) {
+        double eyes = CityPeople.eyes(w.server, r);
         List<PartyWits.Other> foes = new ArrayList<>(), friends = new ArrayList<>();
         List<UUID> realm = Roamers.realm(w.server, r.city());
         for (Roamer o : w.out.values()) {
-            if (o.id().equals(r.id()) || o.caravan() || o.cart() || o.inside(w.now) || !o.dim().equals(r.dim()) || o.from(r.x(), r.z()) > PartyWits.SEES * PartyWits.LOOMS) continue;
+            if (o.id().equals(r.id()) || o.caravan() || o.cart() || o.inside(w.now) || !o.dim().equals(r.dim()) || o.from(r.x(), r.z()) > PartyWits.SEES * PartyWits.LOOMS * eyes) continue;
             // Robbers who lie in wait and raiders at their work go nowhere, so nobody has to catch them.
-            if (o.band()) foes.add(waits(w, o, o.purpose().goal() == Goal.LURK));
+            if (o.band()) foes.add(waits(w, o, o.purpose().goal() == Goal.LURK).seen(eyes));
             else if (Roamers.ours(w.server, realm, o)) friends.add(Roamers.other(w.server, o));
-            else if (o.lord() && RealmWars.atWar(w.server, r.city(), o.city())) foes.add(waits(w, o, o.purpose().goal() == Goal.RAID));
+            else if (o.lord() && RealmWars.atWar(w.server, r.city(), o.city())) foes.add(waits(w, o, o.purpose().goal() == Goal.RAID).seen(eyes));
         }
         if (foes.isEmpty()) return PartyWits.NOTHING;
         // It keeps to the land of its city: whoever leaves that has got away.

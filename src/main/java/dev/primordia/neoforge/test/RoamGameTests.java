@@ -702,6 +702,16 @@ public final class RoamGameTests {
             RivalRoads.forTestsTick(at.server);
             var cart = RivalRoads.forTestsVehicle(RoadParties.Kind.TRADE, at.a.id()).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("A caravan near a player is there to be seen"));
             helper.assertTrue(cart.getPassengers().size() == 2 && cart.getFirstPassenger().getName().getString().contains(at.b.name()), "Its crew say where it is going: " + cart.getFirstPassenger().getName().getString());
+            // What it carries stands on it, and more once it has bought more where it can be seen.
+            helper.assertTrue(cart.design().encode().equals(dev.primordia.neoforge.civ.rival.CityCraft.forTestsCaravan(at.server, at.a, caravan).encode()), "Its cart shows its load");
+            String three = cart.design().encode();
+            Caravans.forTestsTrade(at.server, caravan.id(), Map.of(), 100, 0);
+            RivalRoads.forTestsTick(at.server);
+            String none = cart.design().encode();
+            Caravans.forTestsTrade(at.server, caravan.id(), Map.of(LEATHER, 99), 100, 0);
+            RivalRoads.forTestsTick(at.server);
+            helper.assertTrue(!none.contains("crate") && three.contains("crate") && cart.design().encode().contains("great_crate") && cart.getPassengers().size() == 2, "Empty, its bed is bare, and full, it bears the biggest crate: " + none);
+            Caravans.forTestsTrade(at.server, caravan.id(), Map.of(LEATHER, 3), 100, 0);
             // It is a party: its master rides under a flag with the count of all its guards, and some of them walk beside the cart.
             CreatureEntity master = (CreatureEntity) cart.getFirstPassenger();
             int all = Roamers.number(at.server, caravan);
@@ -1671,6 +1681,38 @@ public final class RoamGameTests {
             TradeAgreements.forTestsForget(at.server, Set.of(a, b));
             RealmWars.forTestsForget(at.server, both);
             at.leave();
+        }
+        helper.succeed();
+    }
+
+    /** A lord of a night people sees further by night than by day, and one of a day people as far at any hour. */
+    @GameTest(template = "floor", batch = "roam_night_lords")
+    public static void aNightPeoplesLordSeesByNight(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        for (boolean owls : new boolean[]{true, false}) {
+            Land at = land(helper, p, AWAY + 7_000, owls ? 7 : 8, owls ? SkillGameTests.with(p, "eyes_owl") : Presets.ALL.get("starter").apply(p.getUUID()));
+            Set<UUID> both = Set.of(at.a.id(), at.b.id());
+            var level = helper.getLevel();
+            long was = level.getDayTime(), day = Math.floorDiv(was, 24_000L) * 24_000L;
+            try {
+                RealmWars.forTestsWar(at.server, at.a.id(), at.b.id());
+                for (int far : new int[]{90, 150}) for (boolean night : new boolean[]{false, true}) {
+                    level.setDayTime(day + (night ? 18_000 : 6_000));
+                    Roamer strong = Roamers.forTestsLord(at.server, at.a.id(), at.a.x() + 150, at.a.z());
+                    Roamers.forTestsPut(at.server, strong.with(new Roster(List.of(Squad.levies(UUID.randomUUID(), 30, at.a.species(), strong.roster().stacks().get(0).home())))));
+                    Roamer weak = Roamers.forTestsLord(at.server, at.b.id(), at.a.x() + 150, at.a.z() + far);
+                    Roamers.forTestsPut(at.server, weak.withInside(0).with(new Roster(List.of(Squad.levies(UUID.randomUUID(), 12, at.b.species(), weak.roster().stacks().get(0).home()))))
+                            .with(new Roamer.Purpose(Goal.HOME, at.b.id(), at.b.x() + 0.5, at.b.z() + 0.5, 0)));
+                    Roamers.forTestsLook(at.server);
+                    boolean goes = at.get(strong).purpose().same(Goal.HUNT, weak.id()), should = owls ? night : far == 90; // in sight to plan by: 128 blocks for a people of the day
+                    helper.assertTrue(goes == should, (owls ? "A night" : "A day") + " people's lord, somebody " + far + " blocks off by " + (night ? "night" : "day") + ": " + at.get(strong).purpose());
+                    Roamers.forTestsForget(at.server, both);
+                }
+            } finally {
+                level.setDayTime(was);
+                RealmWars.forTestsForget(at.server, both);
+                at.leave();
+            }
         }
         helper.succeed();
     }

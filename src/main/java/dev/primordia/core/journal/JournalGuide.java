@@ -467,10 +467,10 @@ public final class JournalGuide {
                     "Try this: when a raid is on its way, open the war map, see where it comes from and pin where you want everyone to stand.")),
             new Page("city_prices", "City prices", List.of(
                     "Every city makes goods from its land each day and uses some up. What it has plenty of is cheap there, about half the usual price. What it is short of costs twice as much, or more.",
-                    "Use its market keeper, then Open the market. Click a crate, then + to put it in the trade. A crate is 16 of one item. The screen shows the price now and after. Nothing changes hands until you press Trade.",
+                    "Use its market keeper, then Open the market. Wing people and burrowers have one outside the city too, with no toll. Click a crate, 16 of one item, then + to add it. You see how the price moves. Nothing changes hands until you press Trade.",
                     "Each crate you sell there makes the next one cheaper, and each you buy makes it dearer. A price you drove down takes weeks to recover, so go round many cities. The keeper has only so much to spend, and its purse fills slowly.",
                     "Bring goods in your bag or a town vehicle parked near by. You can sell weapons too. Orders shows which ones the city pays far more for. With a trade route open, crates you sell also fill your Trade bar, wanted goods fastest.",
-                    "Caravans carry real goods from city to city. Rob one and its crates are yours, but the city that waited runs short and both cities think less of you. War, hunger and sieges make goods dear too.",
+                    "Caravans carry real goods from city to city, and you see on the cart how many. Rob one and its crates are yours, but the city that waited runs short and both cities think less of you. War, hunger and sieges make goods dear too.",
                     "Try this: buy what one city makes, then click it on your cart to see who pays most. The market only knows prices you have seen, so visit more markets. A governor's News ends with price news.")),
             new Page("workshops", "Workshops", List.of(
                     "A market keeper sells you a workshop in their city, one in each. Use the keeper and press Buy a workshop. Point at a kind to see what it makes, from what, and about how much a day at today's prices.",
@@ -659,8 +659,8 @@ public final class JournalGuide {
                     "Every 50 points a skill offers two talents, and one last talent at 300. The first helps you, the second your people. Pick the skill, press Choose a talent and take one, for good.")),
             new Page("tracks", "Tracks", List.of(
                     "Lords, robbers and traders leave tracks on their way. A party with a good scout finds them, and only you see what yours has found.",
-                    "They show as footprints on the ground, and on the Atlas. Stand by them to read what they tell: more with every 25 points.",
-                    "A good scout also sees further, and spots the hideouts of robbers. At night, and in the woods, everybody sees less.",
+                    "They show as footprints on the ground, or as a ribbon of scent if your nose found them, and on the Atlas. Stand by them to read what they tell: more with every 25 points, and sooner with the sense for it.",
+                    "Your body decides what you notice. Keen eyes see further, and night eyes as well by night. Ears hear others you can't see. A nose finds scent in the dark, but not in rain. A feel for heat shows who is near at night.",
                     "Your Scouting grows with each track and hideout you find, on the road with a party, and as you walk new land. The best of you and the heroes beside you counts.")),
             new Page("evade", "Evade", List.of(
                     "Tap [key:evade] to sidestep the way you are moving, or backwards if you stand still. Hits pass through you for a moment.",

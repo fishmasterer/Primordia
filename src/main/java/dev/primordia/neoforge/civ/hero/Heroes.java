@@ -567,6 +567,9 @@ public final class Heroes {
         return owned(p.server, p.getUUID()).stream().filter(h -> h.helps() && p.serverLevel().getEntity(h.id()) instanceof CreatureEntity c && near(p, c)).toList();
     }
 
+    /** The body a hero has now, or had when they were put away. */
+    public static Optional<dev.primordia.core.genome.Genome> body(MinecraftServer server, Hero h) { return Governance.body(server, h); }
+
     static boolean near(ServerPlayer p, CreatureEntity c) {
         return c.isAlive() && !c.isDowned() && c.level() == p.level() && c.distanceTo(p) <= PartyRules.WITH;
     }

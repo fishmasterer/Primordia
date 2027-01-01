@@ -17,8 +17,31 @@ import java.util.List;
 public final class PeopleCraft {
     private PeopleCraft() {}
 
+    /** How much of what it can carry stands on a trade cart. */
+    public enum Load {
+        NONE(""), LIGHT("small_crate 2 1 1"), USUAL("crate 2 1 1"), HEAVY("stacked_crates 2 1 1"), FULL("great_crate 2 1 1");
+
+        private final String parts;
+
+        Load(String parts) {
+            this.parts = parts;
+        }
+
+        /** That of a cart with this many crates, where {@code room} is all it takes. */
+        public static Load of(int crates, int room) {
+            if (crates <= 0) return NONE;
+            if (crates >= room) return FULL;
+            return crates * 3 <= room ? LIGHT : crates * 3 <= room * 2 ? USUAL : HEAVY;
+        }
+    }
+
     /** The cart of a people for this errand, in its city's colour. Only who made it and why make a difference, so it looks the same everywhere. */
     public static VehicleDesign cart(RoadParties.Kind kind, WayOfLife way, Rider body, int colour) {
+        return cart(kind, way, body, colour, Load.USUAL);
+    }
+
+    /** The same with this much on it, if it is a trade cart. */
+    public static VehicleDesign cart(RoadParties.Kind kind, WayOfLife way, Rider body, int colour, Load load) {
         int accent = switch (kind) {
             case TRADE, GOODS -> 0xE9C46A;
             case PREACH -> 0xF4EFE2;
@@ -29,7 +52,7 @@ public final class PeopleCraft {
             case PREACH -> "Preachers' cart";
             case RAID -> "War cart";
         };
-        String all = frame(way) + "; " + load(kind, way) + mate(way);
+        String on = load(kind, way, load), all = frame(way) + (on.isEmpty() ? "" : "; " + on) + mate(way);
         if (kind == RoadParties.Kind.RAID) all += way == WayOfLife.TANK ? "; iron_plate 1 0 4; iron_plate 3 0 4; shields 4 0 2 1; shields 0 0 2 3" : narrow(way) ? "; shields 3 0 2 1; shields 1 0 2 3" : "; shields 4 0 2 1; shields 0 0 2 3";
         all += "; " + seat(body, way);
         VehicleDesign made = framed(title, all + "; " + looks(way), colour, accent);
@@ -87,10 +110,10 @@ public final class PeopleCraft {
         };
     }
 
-    private static String load(RoadParties.Kind kind, WayOfLife way) {
+    private static String load(RoadParties.Kind kind, WayOfLife way, Load load) {
         boolean narrow = narrow(way);
         return switch (kind) {
-            case TRADE, GOODS -> "crate 2 1 1";
+            case TRADE, GOODS -> load.parts;
             case PREACH -> narrow ? "banner_mast 2 1 1; bunting 3 0 2 1; bunting 1 0 2 3" : "banner_mast 2 1 1; bunting 4 0 2 1; bunting 0 0 2 3";
             case RAID -> narrow ? "square_flag 2 1 1" : "square_flag 1 1 1; square_flag 3 1 1";
         };

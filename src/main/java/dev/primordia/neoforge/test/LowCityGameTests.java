@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.test;
 
+import dev.primordia.core.civ.HomeShape;
 import dev.primordia.core.civ.CityShape;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.LowGround;
@@ -12,6 +13,7 @@ import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.dwell.Dwelling;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.rival.HomeMarkets;
 import dev.primordia.neoforge.civ.rival.BigCityWorld;
 import dev.primordia.neoforge.civ.rival.CityAsks;
 import dev.primordia.neoforge.civ.rival.CityMarket;
@@ -316,6 +318,105 @@ public final class LowCityGameTests {
             } finally {
                 RivalCityWorld.forget(server, id);
                 helper.assertTrue(Doors.crates(server, id) == 0 && Doors.forTestsFolk(level, id).isEmpty(), "Gone with its city");
+                for (Town t : List.of(ours, holder)) {
+                    TownSavedData.get(server).remove(t.id());
+                    data.forgetTown(t.id());
+                }
+                force.accept(false);
+            }
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "floor", batch = "home_roost", timeoutTicks = 400)
+    public static void aRoostMarketHasNoToll(GameTestHelper helper) {
+        home(helper, HomeShape.ROOST, 99_000);
+    }
+
+    @GameTest(template = "floor", batch = "home_burrow", timeoutTicks = 400)
+    public static void aBurrowMarketHasNoToll(GameTestHelper helper) {
+        home(helper, HomeShape.BURROW, 102_000);
+    }
+
+    /** Beside a city of the land stands its people's home market. One trades there at what goods are worth, and in the city for a toll that its holder takes. */
+    private static void home(GameTestHelper helper, HomeShape shape, int away) {
+        ServerLevel level = helper.getLevel();
+        var server = level.getServer();
+        RivalCityData data = RivalCityData.get(server);
+        ServerPlayer p = TestPlayers.mock(helper);
+        BlockPos hall = helper.absolutePos(new BlockPos(2, 1, 2));
+        String dim = level.dimension().location().toString();
+        Town ours = new Town(UUID.randomUUID(), p.getUUID(), "Saltby", new Town.Hall(dim, hall.getX(), hall.getY(), hall.getZ()), TownStyle.MERCANTILE, 14, 0);
+        Town holder = new Town(UUID.randomUUID(), UUID.randomUUID(), "Tollby", new Town.Hall(dim, hall.getX(), hall.getY(), hall.getZ() + 400), TownStyle.MERCANTILE, 14, 0);
+        TownSavedData.get(server).put(ours);
+        TownSavedData.get(server).put(holder);
+        RivalCity c = Doors.forTestsLand(level, helper.absolutePos(new BlockPos(3, 0, 3)).offset(0, 0, away), 9_400 + away);
+        UUID id = c.id();
+        dev.primordia.neoforge.civ.rival.CityPeople.forTestsPlain(id);
+        Doors.Home home = HomeMarkets.lookNow(level, c, shape).orElse(null);
+        helper.assertTrue(home != null && Math.max(Math.abs(home.at().getX() - c.x()), Math.abs(home.at().getZ() - c.z())) > data.half(c) + 32, "It found even ground outside the city: " + home);
+        BlockPos at = home.at();
+        java.util.function.Consumer<Boolean> force = on -> {
+            for (int x = at.getX() - 32 >> 4; x <= at.getX() + 32 >> 4; x++) for (int z = at.getZ() - 32 >> 4; z <= at.getZ() + 32 >> 4; z++) level.setChunkForced(x, z, on);
+        };
+        force.accept(true);
+        helper.runAfterDelay(40, () -> {
+            try {
+                data.addToAtlas(ours.id(), id);
+                RivalCities.addRelation(server, id, ours.id(), 60, "a test");
+                helper.assertTrue(TradeRoutes.open(server, c, ours).isEmpty(), "A route opens");
+                BlockPos keeper = HomeMarkets.keeper(home), stand = HomeMarkets.customer(home);
+                p.moveTo(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5);
+                level.setBlockAndUpdate(at.offset(0, 1, shape.yard), Blocks.CHEST.defaultBlockState()); // somebody's
+                HomeMarkets.putNow(level, c, shape, at);
+                var folk = Doors.forTestsFolk(level, id);
+                helper.assertTrue(folk.size() == 1 && folk.get(0).blockPosition().equals(keeper) && folk.get(0).getName().getString().contains(shape.title), "Its keeper stands at its post: " + folk);
+                helper.assertTrue(level.getBlockState(at.offset(0, 1, shape.yard)).is(Blocks.CHEST), "What somebody built is left alone");
+                for (var b : shape.blocks()) helper.assertTrue(!level.getBlockState(at.offset(b.x(), b.y(), b.z())).isAir(), "All of it stands: " + b);
+                if (shape == HomeShape.ROOST) helper.assertTrue(level.getBlockState(at.offset(4, HomeShape.FLOOR + 1, 0)).getValue(net.minecraft.world.level.block.FenceBlock.NORTH), "The fences round it join up");
+
+                // At home there is no toll. In the city there is, but not for the town that holds it.
+                int within = CityMarket.of(p, c, ours.id()).pays("minecraft:wheat");
+                helper.assertTrue(HomeMarkets.forTestsAt(p, c) && HomeMarkets.forTestsLine(p, c, ours.id()).contains("no toll"), "One trades at home: " + HomeMarkets.forTestsLine(p, c, ours.id()));
+                p.moveTo(at.getX() + 0.5, at.getY() + 1, at.getZ() + shape.yard + 0.5);
+                helper.assertTrue(!HomeMarkets.forTestsAt(p, c), "Not from outside it");
+                p.moveTo(c.x() + 0.5, c.y() + 1, c.z() + 0.5);
+                int streets = CityMarket.of(p, c, ours.id()).pays("minecraft:wheat");
+                helper.assertTrue(streets < within && streets > within * 0.85, "A crate brings a tenth less in the streets: " + streets + " for " + within);
+                helper.assertTrue(HomeMarkets.forTestsLine(p, c, ours.id()).contains(shape.title) && TradeRoutes.book(server, c, ours).stream().anyMatch(l -> l.contains(shape.title)), "Its keeper and its card tell of it: " + HomeMarkets.forTestsLine(p, c, ours.id()));
+                long crew = dev.primordia.neoforge.money.Money.fund(server, ours.id());
+                int plain = CityMarket.of(server, c, ours.id()).pays("minecraft:wheat");
+                helper.assertTrue(TradeRoutes.deliver(server, id, ours, "minecraft:wheat").isPresent() && dev.primordia.neoforge.money.Money.fund(server, ours.id()) - crew == plain, "A crew on the road pays no toll");
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WHEAT, 64));
+                data.put(data.standing(id, holder.id(), 0).won(new dev.primordia.core.civ.rival.CityStanding.Held(dev.primordia.core.civ.rival.HeldKind.PARTNER, 0, false, true), 60));
+                long fund = dev.primordia.neoforge.money.Money.fund(server, holder.id());
+                int pays = CityMarket.of(p, c, ours.id()).pays("minecraft:wheat");
+                TradeRoutes.forTestsHand(p, c);
+                long toll = dev.primordia.neoforge.money.Money.fund(server, holder.id()) - fund;
+                helper.assertTrue(p.getMainHandItem().getCount() == 48 && toll > 0 && Math.abs(toll - dev.primordia.core.civ.rival.DoorRules.toll(pays)) <= 1, "Who holds the city has the toll of a crate handed over in its streets: " + toll + " of " + pays);
+                data.put(data.standing(id, holder.id(), 0).withHeld(java.util.Optional.empty()));
+                data.put(data.standing(id, ours.id(), 0).won(new dev.primordia.core.civ.rival.CityStanding.Held(dev.primordia.core.civ.rival.HeldKind.PARTNER, 0, false, true), 60));
+                helper.assertTrue(!HomeMarkets.forTestsLine(p, c, ours.id()).contains("one part in ten"), "Who holds the city pays none anywhere: " + HomeMarkets.forTestsLine(p, c, ours.id()));
+
+                // The way in is stopped up again once nobody is there, and a claw opens it.
+                if (shape == HomeShape.BURROW) {
+                    p.setYRot(180);
+                    p.setXRot(0);
+                    for (int z = HomeShape.PLUG_TO; z >= HomeShape.PLUG_FROM; z--) {
+                        p.moveTo(at.getX() + 0.5, at.getY() + 1, at.getZ() + z + 1.5);
+                        var no = dev.primordia.neoforge.dwell.Burrowing.dig(p);
+                        helper.assertTrue(no == null && level.getBlockState(at.offset(0, 1, z)).isAir(), "One digs in at " + z + ": " + no);
+                    }
+                    HomeMarkets.forTestsTend(level, c);
+                    helper.assertTrue(level.getBlockState(at.offset(0, 1, HomeShape.PLUG_TO)).isAir(), "It stays open while somebody is there");
+                    p.moveTo(at.getX() + 0.5, at.getY() + 1, at.getZ() + 30.5);
+                    HomeMarkets.forTestsTend(level, c);
+                    for (var b : HomeShape.plug()) helper.assertTrue(level.getBlockState(at.offset(b.x(), b.y(), b.z())).is(Blocks.COARSE_DIRT), "And is stopped up once they left: " + b);
+                }
+                helper.assertTrue(home.equals(Doors.forTestsHome(Doors.forTestsAgain(server), id)), "It is saved");
+            } finally {
+                RivalCityWorld.forget(server, id);
+                helper.assertTrue(HomeMarkets.of(server, c).isEmpty() && Doors.forTestsFolk(level, id).isEmpty(), "Gone with its city");
                 for (Town t : List.of(ours, holder)) {
                     TownSavedData.get(server).remove(t.id());
                     data.forgetTown(t.id());

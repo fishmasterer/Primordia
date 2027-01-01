@@ -54,6 +54,8 @@ final class Stormers {
     private static final double ABREAST = 1.6;
     /** How far one looks for a defender, inside and on its way in, how far above or below itself, and how much further off somebody up on a wall counts. */
     private static final double SIGHT = 20, IN_THE_WAY = 5, HEIGHT = 5, UP_THERE = 40;
+    /** How many of those inside see to the winch before anything else. */
+    private static final int OPENERS = 3;
     /** How near a tower one starts up it. */
     private static final double TOWER_FROM = 6;
     /** How far above or below somebody still stands on the same ground, and how near somebody outside has to be to be fought from inside. */
@@ -290,6 +292,7 @@ final class Stormers {
         if (gaveUp(level, s, g, n, use, foes) && fight.away() >= Assault.LEADERLESS) runAll();
         ServerPlayer player = attackers.stream().filter(ServerPlayer.class::isInstance).map(ServerPlayer.class::cast).findFirst().orElse(null);
         climbs(level, s, g, use, player);
+        List<Body> openers = openers(s, g);
         for (Body b : List.copyOf(bodies.values())) {
             if (b.runs >= 0) {
                 run(b, s);
@@ -303,7 +306,8 @@ final class Stormers {
                     aim(b.creature, foes, IN_THE_WAY);
                     if (b.creature.getTarget() == null) go(b.creature, to, 1.5);
                 }
-            } else if (b.climb == null && !over.has(b.creature)) {
+            } else if (openers.contains(b)) opens(b, s, g, foes);
+            else if (b.climb == null && !over.has(b.creature)) {
                 // With the walls won all of them make for the Hall's doors.
                 if (foes.isEmpty() && fight.doors != null && fight.doors.struck()) go(b.creature, spread(b.creature, fight.doors.step), 2);
                 else order(b, player, s, g, foes, use, ways);
@@ -746,6 +750,26 @@ final class Stormers {
         else go(c, place, 1.2);
     }
 
+    /** Those inside who open a gate for the rest while there is no way in, whoever still stands and even once nobody does: the nearest to a winch of those no leader sent elsewhere. */
+    private List<Body> openers(Sieges.Siege s, Sieges.Geo g) {
+        if (!g.walled() || s.wayIn()) return List.of();
+        return bodies.values().stream().filter(b -> b.runs < 0 && b.climb == null && !over.has(b.creature) && Ways.inside(g, b.creature.position()) && orders(b).of(b.sort) == null && places.get(b) == null
+                        && !Machines.busy(b.creature) && !crews.has(b.creature.getUUID()) && !riders.has(b.creature.getUUID()))
+                .sorted(Comparator.comparingDouble(b -> b.creature.position().distanceTo(winch(b.creature, s, g)))).limit(OPENERS).toList();
+    }
+
+    /** One of them goes to the winch, and fights only whoever it sees in its way. */
+    private void opens(Body b, Sieges.Siege s, Sieges.Geo g, List<CreatureEntity> foes) {
+        CreatureEntity c = b.creature;
+        b.entered = true;
+        aim(c, foes.stream().filter(c::hasLineOfSight).toList(), IN_THE_WAY);
+        if (c.getTarget() == null) go(c, winch(c, s, g), 1.5);
+    }
+
+    private static Vec3 winch(CreatureEntity c, Sieges.Siege s, Sieges.Geo g) {
+        return g.winch(Ways.nearest(g, c.position()), innerFirst(s, g, c) ? g.innerRing() : g.ring());
+    }
+
     /** One goes about the assault by itself: waits for the word, goes in by its way, and then for whoever still stands. */
     private void goes(Body b, @Nullable ServerPlayer lead, Sieges.Siege s, Sieges.Geo g, List<CreatureEntity> all, @Nullable Ways.Way way, boolean inside, boolean in) {
         CreatureEntity c = b.creature;
@@ -759,8 +783,7 @@ final class Stormers {
         if (c.getTarget() != null) return;
         if (inside) {
             // Whoever is in opens the gate from inside, until one is open; then for the nearest who still stands, wherever that is.
-            SiegeRules.Gate gate = Ways.nearest(g, c.position());
-            if (g.walled() && !Sieges.anyOpen(s.open) && s.breach == null) go(c, g.winch(gate, innerFirst(s, g, c) ? g.innerRing() : g.ring()), 1.5);
+            if (g.walled() && !s.wayIn()) go(c, winch(c, s, g), 1.5);
             else {
                 shoot(b, foes);
                 foes.stream().min(Comparator.comparingDouble(f -> f.distanceTo(c) + (Math.abs(f.getY() - c.getY()) > HEIGHT ? UP_THERE : 0))).ifPresent(f -> go(c, f.position(), 3));

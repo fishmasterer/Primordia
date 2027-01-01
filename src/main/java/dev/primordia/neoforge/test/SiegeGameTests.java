@@ -1442,7 +1442,7 @@ public final class SiegeGameTests {
     /** Fliers cross the wall through the air and come down inside, diggers come up there, and both open the city for the others. */
     @GameTest(template = "floor", batch = "siege_fliers", timeoutTicks = 1200)
     public static void fliersCrossTheWall(GameTestHelper helper) {
-        crossing(helper, 56600, "swoopers", null, false);
+        crossing(helper, 70600, "swoopers", null, false);
     }
 
     @GameTest(template = "floor", batch = "siege_diggers", timeoutTicks = 1200)

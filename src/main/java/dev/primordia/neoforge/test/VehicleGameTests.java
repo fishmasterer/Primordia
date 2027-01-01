@@ -905,7 +905,7 @@ public final class VehicleGameTests {
         ServerLevel level = helper.getLevel();
         ServerPlayer p = TestPlayers.mock(helper);
         Town t = town(helper, p, true);
-        RivalCity c = townCity(helper, 13000).withTrait(RivalTrait.MARTIAL); // hungry and hard, so that a crew alone wins somebody
+        RivalCity c = townCity(helper, 72_000).withTrait(RivalTrait.MARTIAL); // hungry and hard, so that a crew alone wins somebody
         RivalCityData.get(p.server).put(c);
         RivalCityData.get(p.server).addToAtlas(t.id(), c.id());
         VehicleEntity v = Vehicles.spawn(level, helper.absolutePos(new BlockPos(2, 1, 4)), parts(design(VehiclePart.CART, VehiclePart.WHEELS), at("v_horn", 2, 1, 1)), t.id(), 0);
