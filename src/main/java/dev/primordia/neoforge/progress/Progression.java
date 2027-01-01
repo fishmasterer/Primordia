@@ -63,6 +63,7 @@ public final class Progression {
                 recentKills.get().remove(e.getEntity().getUUID()));
         NeoForge.EVENT_BUS.addListener(Progression::onDeath);
         NeoForge.EVENT_BUS.addListener(Progression::onFished);
+        NeoForge.EVENT_BUS.addListener(Progression::onMended);
         dev.primordia.neoforge.vanilla.VanillaGameplay.register();
         dev.primordia.neoforge.wild.VanillaHunters.register();
         dev.primordia.neoforge.vanilla.CardDisplays.register();
@@ -229,7 +230,17 @@ public final class Progression {
 
     /** Two animals had young by this player's hand: some kinds teach a part for that, for sure, until it is known ({@link dev.primordia.core.progress.MobParts#bred}). */
     public static void bred(ServerPlayer player, String mob) {
-        String part = dev.primordia.core.progress.MobParts.bred(mob);
+        teach(player, dev.primordia.core.progress.MobParts.bred(mob));
+    }
+
+    /** An iron ingot given to a hurt iron golem mends it, and the first time it teaches its part ({@link dev.primordia.core.progress.MobParts#mended}). */
+    private static void onMended(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract e) {
+        if (e.isCanceled() || !(e.getEntity() instanceof ServerPlayer player) || !(e.getTarget() instanceof net.minecraft.world.entity.animal.IronGolem golem)
+                || !e.getItemStack().is(net.minecraft.world.item.Items.IRON_INGOT) || golem.getHealth() >= golem.getMaxHealth()) return;
+        teach(player, dev.primordia.core.progress.MobParts.mended("minecraft:iron_golem"));
+    }
+
+    private static void teach(ServerPlayer player, String part) {
         if (part == null || !dev.primordia.neoforge.form.Forms.isEvolved(player) || Evolution.get(player).unlockedParts().contains(part)) return;
         Samples.give(player, part, null);
     }

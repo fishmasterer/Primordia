@@ -33,8 +33,17 @@ public record Grasp(Spot right, Spot left, Spot jaws, Spot flank) {
      * @param out   across it, to the side it is on; to the right of the jaws; ahead along a flank
      * @param room  how far the fingers or lips go on past {@code at}
      * @param haft  the way a handle in it goes, out past the thumb, if there is one: as long as the hand is closed round it, 0 to 1
+     * @param floats what it has hangs in the air, {@code room} away from {@code at} the way {@code palm} goes: before its palm, or before its fingers at work
      */
-    public record Spot(Vec3 at, Vec3 along, Vec3 palm, Vec3 out, double room, Vec3 haft) {}
+    public record Spot(Vec3 at, Vec3 along, Vec3 palm, Vec3 out, double room, Vec3 haft, boolean floats) {
+        Spot(Vec3 at, Vec3 along, Vec3 palm, Vec3 out, double room, Vec3 haft) { this(at, along, palm, out, room, haft, false); }
+
+        /** Where the grip of a thing is, for what knows nothing of floating. */
+        public Vec3 grip() { return floats ? at.add(palm.scale(room + 2 * PX)) : at; }
+    }
+
+    /** Whether what this arm holds floats before its open hand: its model says so by a bone {@code float}, on the palm. */
+    static boolean floats(PartArt art) { return art != null && art.geo().bone("float").isPresent(); }
 
     private static final double PX = CreatureLook.PX;
 
@@ -43,7 +52,7 @@ public record Grasp(Spot right, Spot left, Spot jaws, Spot flank) {
 
     /** Its hand as {@link ToolHold} asks for it, or {@code plain} for a body without. */
     public BodyMesher.Hold hold(BodyMesher.Hold plain) {
-        return right == null || plain.inMouth() ? plain : new BodyMesher.Hold(right.at, right.along, false);
+        return right == null || plain.inMouth() ? plain : new BodyMesher.Hold(right.grip(), right.along, false);
     }
 
     /** The same on a body whose neck turns its head aside: a tool in its mouth goes with the head. */
@@ -91,11 +100,21 @@ public record Grasp(Spot right, Spot left, Spot jaws, Spot flank) {
         Vec3 shoulder = sculpted ? mount.drawn() : spine.pointAt(seg).add(radial.scale(rig.radiusAt(seg) - 1.5 * PX)).add(p.offset());
         if (mount != null && !sculpted) shoulder = mount.drawn().sub(radial.scale(1.5 * PX)).add(p.offset());
         BodyMesher.ArmJoints j = BodyMesher.armJoints(shoulder, fwd, radial, def.reach() * p.reachScale(), motion, attack, side, p.shape().bend());
-        ArmStance.Held held = ArmStance.carried(look.stanceOf(p.partId()), j, radial, p.shape().bend(), motion, attack, side);
+        boolean floats = floats(look.art(p.partId()));
+        ArmStance.Held held = ArmStance.carried(look.stanceOf(p.partId()), j, radial, p.shape().bend(), motion, attack, side, floats);
         j = held.joints();
         Vec3 along = held.handDir(), palm = BodyMesher.rotate(along, held.handLateral(), -Math.PI / 2);
         Vec3 out = palm.cross(along).normalize();
         if (out.dot(radial) < 0) out = out.scale(-1);
+        if (floats) {
+            GeoModel geo = look.art(p.partId()).geo();
+            Vec3 on = geo.bone("float").orElseThrow().pivot(), from = geo.bone("hand").orElseThrow().pivot();
+            double bob = motion == null ? 0 : 0.6 * Math.sin(2 * Math.PI * motion.timeSeconds() / 3 + side * 2);
+            double own = motion == null ? 0 : Math.max(0, Math.min(1, motion.life().fight(FightPose.Ch.OWN))); // at work it goes before the fingers, and neither into the ground nor overhead
+            Vec3 before = new Vec3(along.x(), Math.max(0.15, Math.min(0.4, along.y())), along.z()).normalize(), way = palm.scale(1 - own).add(before.scale(own)).normalize();
+            Vec3 rest = along.scale(from.y() - on.y()).add(palm.scale(from.z() - on.z())), ahead = before.scale(FINGERS);
+            return new Spot(j.wrist().add(rest.scale(1 - own).add(ahead.scale(own)).scale(PX)), along, way, out, (1.6 + bob) * PX, Vec3.ZERO, true);
+        }
         double haft = motion == null ? 0 : motion.life().fight(side == 0 ? FightPose.Ch.HAFT : FightPose.Ch.HAFT_LEFT), at = fist[0], off = fist[1], slide = 0;
         Vec3 thumb = Vec3.ZERO;
         if (haft != 0) {
@@ -109,6 +128,9 @@ public record Grasp(Spot right, Spot left, Spot jaws, Spot flank) {
         }
         return new Spot(j.wrist().add(along.scale(at * PX)).add(palm.scale(off * PX)).add(thumb.scale(slide * PX)), along, palm, out, fist[2] * PX, thumb);
     }
+
+    /** How far past the wrist a thing floats that an open hand works with, in the model's pixels. */
+    private static final double FINGERS = 6;
 
     /** How broad an ordinary palm is, in the model's pixels. Across a broader one a handle is held nearer the thumb, or the hand would hide the tool. */
     private static final double PALM = 4;

@@ -151,6 +151,24 @@ public class VanillaLifeGameTests {
         helper.succeed();
     }
 
+    /** Mending a hurt iron golem teaches its fists, and a whole one teaches nothing. */
+    @GameTest(template = "floor", batch = "golem_mended")
+    public static void mendingAGolemTeachesItsFists(GameTestHelper helper) {
+        String fists = "primordia:golem_fists";
+        var p = CreatureGameTests.playerNear(helper);
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID())));
+        var golem = helper.spawn(EntityType.IRON_GOLEM, new BlockPos(3, 2, 3));
+        golem.setNoAi(true);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 2));
+        p.interactOn(golem, net.minecraft.world.InteractionHand.MAIN_HAND);
+        helper.assertTrue(!dev.primordia.neoforge.data.Evolution.get(p).unlockedParts().contains(fists), "A golem that is whole teaches nothing");
+        golem.setHealth(20);
+        p.interactOn(golem, net.minecraft.world.InteractionHand.MAIN_HAND);
+        helper.assertTrue(golem.getHealth() > 20 && dev.primordia.neoforge.data.Evolution.get(p).unlockedParts().contains(fists), "Mending it teaches its fists");
+        golem.discard();
+        helper.succeed();
+    }
+
     /** A Minecraft mob's part is earned from the mob: a creature that wears one teaches its other parts only, and loses it when it goes wild. */
     @GameTest(template = "floor", batch = "mob_parts_stay")
     public static void aMobsPartIsNotCopiedFromABody(GameTestHelper helper) {

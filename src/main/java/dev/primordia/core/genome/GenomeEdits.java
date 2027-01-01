@@ -30,6 +30,7 @@ public final class GenomeEdits {
             Map.entry("bee_stinger", new double[]{0, 0, 0, 0}),
             Map.entry("fox_brush", new double[]{0, 0, 0, 0}),
             Map.entry("ravager_horns", new double[]{0.88, 66, 1, 0}),
+            Map.entry("shulker_lid", new double[]{0.52, 0, 0, 0}),
             Map.entry("squid_arms", new double[]{0.95, 180, 0, 0}),
             Map.entry("breeze_coil", new double[]{0.5, 0, 0, 0}),
             Map.entry("puffer_spines", new double[]{0.5, 74, 1, 0}),

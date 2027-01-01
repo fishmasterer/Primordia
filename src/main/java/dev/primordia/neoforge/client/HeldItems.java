@@ -110,7 +110,7 @@ final class HeldItems {
     private static void asInAPlayersHand(Grasp grasp, boolean other, double radius, PoseStack pose) {
         Grasp.Spot hand = other ? grasp.left() : grasp.right(), s = hand != null ? hand : other ? grasp.flank() : grasp.jaws();
         Vec3 ahead = (hand == null && other ? s.out() : s.along()).flatDir(), d = ahead.scale(0.35).add(new Vec3(0, -1, 0)).normalize();
-        pose.translate(-s.at().x(), s.at().y(), s.at().z());
+        pose.translate(-s.grip().x(), s.grip().y(), s.grip().z());
         pose.mulPose(new Quaternionf().rotationTo(0, -1, 0, (float) -d.x(), (float) d.y(), (float) d.z()));
         if (hand == null && !other) pose.mulPose(Axis.YP.rotationDegrees(90)); // crosswise in the jaws
         pose.mulPose(Axis.XP.rotationDegrees(-90));

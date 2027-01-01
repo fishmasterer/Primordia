@@ -3542,7 +3542,7 @@ public final class CoreTests {
         // Every stat part has three tiers; ears, antennae, barbels, eyes and head and torso forms have none (tiers spec), nor do gills, lungs, slime and lures: a body has them or it hasn't.
         try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/parts"))) {
             var all = files.filter(f -> f.toString().endsWith(".json")).toList();
-            var looks = java.util.regex.Pattern.compile("(antennae|detail_antennae|chin_barbels|ear_plates|ears_.*|eyes_.*|head_.*|torso_.*|kit_home_.*|gill_slits|lung_sac|slime_skin|side_line|lure_light|axolotl_gills|warden_horns|warden_chest|wither_heads|bee_stinger|mooshroom_caps|fox_brush|woolly_fleece|strider_bristles|hoglin_mane)\\.json");
+            var looks = java.util.regex.Pattern.compile("(antennae|detail_antennae|chin_barbels|ear_plates|ears_.*|eyes_.*|head_.*|torso_.*|kit_home_.*|gill_slits|lung_sac|slime_skin|side_line|lure_light|axolotl_gills|warden_horns|warden_chest|wither_heads|bee_stinger|mooshroom_caps|fox_brush|woolly_fleece|strider_bristles|hoglin_mane|golem_fists|ender_arms)\\.json");
             boolean right = true;
             int tiered = 0;
             for (var f : all) {

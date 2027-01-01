@@ -40,6 +40,9 @@ public final class ItemHold {
         }
     }
 
+    /** How far a tool that floats tips over in a blow, radians: it leans ahead to begin with. */
+    private static final double LEVEL = 0.9;
+
     private static final double HALF = Math.sqrt(0.5);
 
     /** How big a thing is made for a body of this thickness. */
@@ -63,7 +66,7 @@ public final class ItemHold {
     public static Put of(Kind k, Grasp.Spot s, Where where, double radius, double tipped, double raised) {
         double size = size(k, radius);
         Put p = switch (where) {
-            case HAND -> hand(k, s, size, raised);
+            case HAND -> s.floats() ? afloat(k, hand(k, s, size, raised), s) : hand(k, s, size, raised);
             case JAWS -> jaws(k, s, size);
             case FLANK -> flank(k, s, size, raised);
         };
@@ -78,6 +81,7 @@ public final class ItemHold {
             Vec3 axis = s.haft().cross(s.along()).normalize();
             return new Put(p.at, BodyMesher.rotate(p.x, axis, tipped), BodyMesher.rotate(p.y, axis, tipped), BodyMesher.rotate(p.z, axis, tipped), p.grip, p.size);
         }
+        if (s.floats()) tipped = Math.min(tipped, LEVEL); // with no hand on it, it comes down level and not into the ground
         Vec3 flat = s.along().flatDir(), right = Vec3.UP.cross(flat.length() < 1e-3 ? new Vec3(0, 0, 1) : flat).normalize();
         return new Put(p.at, BodyMesher.rotate(p.x, right, tipped), BodyMesher.rotate(p.y, right, tipped), BodyMesher.rotate(p.z, right, tipped), p.grip, p.size);
     }
@@ -150,6 +154,25 @@ public final class ItemHold {
                 yield new Put(s.at().add(face.scale(2 * px)), Vec3.UP.cross(face).normalize(), Vec3.UP, face, new Vec3(0, 0, -1), size);
             }
         };
+    }
+
+    /** The same with its middle in the air before the palm, as far off as it takes to clear the hand whichever way up it is. */
+    private static Put afloat(Kind k, Put p, Grasp.Spot s) {
+        double[][] ends = switch (k) {
+            case TOOL, ROD -> new double[][]{{2, 14}, {2, 14}, {7.5, 8.5}};
+            case BLOCK -> new double[][]{{0, 16}, {0, 16}, {0, 16}};
+            case SHIELD -> new double[][]{{-6, 6}, {-11, 11}, {-4, 2}};
+            case TRIDENT -> new double[][]{{-2, 2}, {-27, 4}, {-0.5, 0.5}};
+            case STEM, SMALL, HANGS, BOW, CROSSBOW -> new double[][]{{3, 13}, {1, 15}, {7.5, 8.5}};
+        };
+        Vec3 middle = p.point((ends[0][0] + ends[0][1]) / 2, (ends[1][0] + ends[1][1]) / 2, (ends[2][0] + ends[2][1]) / 2);
+        double deep = 0;
+        for (int i = 0; i < 8; i++) {
+            double a = ends[0][i & 1], b = ends[1][i >> 1 & 1], c = ends[2][i >> 2];
+            if (k == Kind.TOOL && a != b || k == Kind.ROD && a == b) continue; // its picture goes corner to corner
+            deep = Math.max(deep, middle.sub(p.point(a, b, c)).dot(s.palm()));
+        }
+        return new Put(p.at.add(s.at().add(s.palm().scale(s.room() + deep)).sub(middle)), p.x, p.y, p.z, p.grip, p.size);
     }
 
     private static Put jaws(Kind k, Grasp.Spot s, double size) {

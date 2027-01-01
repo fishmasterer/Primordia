@@ -75,8 +75,40 @@ public final class HoldingTests {
         }
     }
 
+    /** What ender arms hold hangs clear of an open hand, before its palm, whatever it is and however the arm is turned. */
+    private static void floats() {
+        Genome g = RealParts.species(1, 0, 0);
+        java.util.List<dev.primordia.core.genome.PartPlacement> on = new java.util.ArrayList<>(g.parts());
+        on.removeIf(p -> PARTS.get(p.partId()).orElseThrow().slot().is(dev.primordia.core.part.PartSlot.ARM));
+        on.add(LookPreview.p("ender_arms", 0.72, 100, true));
+        g = g.withParts(on);
+        CreatureRig rig = new CreatureRig(g, PARTS);
+        CreatureLook look = CreatureLook.build(g, PARTS, rig, RealParts.art());
+        for (double ready : new double[]{0, 1}) for (double arm : new double[]{0, 1, 2}) for (ItemHold.Kind kind : ItemHold.Kind.values()) {
+            CreatureRig.Motion m = new CreatureRig.Motion(0, 1, 0, 0);
+            m = m.withLife(m.life().fighting(FightPose.NONE.with(FightPose.Ch.ROUSED, ready).with(FightPose.Ch.GRIP, 1).with(FightPose.Ch.GRIP_LEFT, 1).with(FightPose.Ch.HAFT, 1)
+                    .with(FightPose.Ch.OWN, arm > 0 ? 1 : 0).with(FightPose.Ch.ARM, arm), null));
+            CreatureRig.Pose pose = rig.pose(m, CreatureRig.FLAT, look.lift());
+            Grasp grasp = Grasp.of(g, PARTS, rig, pose, m, 0, look, look.mesh(PARTS, rig, pose, m, 0, FaceInput.NONE));
+            for (boolean other : new boolean[]{false, true}) {
+                Grasp.Spot s = other ? grasp.left() : grasp.right();
+                check(s != null && s.floats() && s.haft().length() == 0, "An ender arm's hand stays open");
+                ItemHold.Put p = ItemHold.held(kind, grasp, other, g.maxRadius(), 0, 0);
+                Vec3 middle = switch (kind) {
+                    case TRIDENT -> p.point(0, -11.5, 0);
+                    case SHIELD -> p.point(0, 0, -1);
+                    default -> p.point(8, 8, 8);
+                };
+                Vec3 off = middle.sub(s.at());
+                double out = off.dot(s.palm());
+                check(out > 0.05 && out < 1.2 && off.sub(s.palm().scale(out)).length() < 1e-6, "A thing floats straight out from the palm: " + kind + " " + out);
+            }
+        }
+    }
+
     public static void main(String[] args) {
         motions();
+        floats();
         int hands = 0, jaws = 0;
         for (int k = 0; k < 40; k++) {
             Genome g = RealParts.species(1 + k / 8, k % 9, k % 4);

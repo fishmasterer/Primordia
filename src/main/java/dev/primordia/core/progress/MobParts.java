@@ -60,7 +60,7 @@ public final class MobParts {
             Map.entry("minecraft:creeper", List.of(p("creeper_pods"), p("leg_stout"), p("eyes_basic"))),
             Map.entry("minecraft:zombie", List.of(p("arm_grasper"), p("mouth_basic"))),
             Map.entry("minecraft:skeleton", List.of(p("hollow_bones"), p("arm_grasper"))),
-            Map.entry("minecraft:enderman", List.of(p("leg_strider"), p("eyes_glow"), p("warp_gland"))),
+            Map.entry("minecraft:enderman", List.of(p("ender_arms"), p("leg_strider"), p("eyes_glow"), p("warp_gland"))),
             Map.entry("minecraft:blaze", List.of(p("blaze_rods"), p("eyes_glow"))),
             Map.entry("minecraft:magma_cube", List.of(p("magma_treads"), p("cinder_hide"))),
             Map.entry("minecraft:strider", List.of(p("strider_bristles"), p("leg_strider"), p("magma_treads"))),
@@ -70,7 +70,7 @@ public final class MobParts {
             Map.entry("minecraft:warden", List.of(p("warden_horns"), p("warden_chest"), p("ear_plates"))),
             // Newer and other-dimension mobs (second vanilla audit, finding 2).
             Map.entry("minecraft:breeze", List.of(p("breeze_coil"), p("fin_jet"), p("hollow_bones"))),
-            Map.entry("minecraft:shulker", List.of(p("torso_shell"), p("body_shell"))),
+            Map.entry("minecraft:shulker", List.of(p("shulker_lid"), p("torso_shell"), p("body_shell"))),
             Map.entry("minecraft:piglin", List.of(p("snout_barb"), p("brow_ridges"))),
             Map.entry("minecraft:piglin_brute", List.of(p("mouth_tusks"), p("snout_barb"), p("brow_ridges"))),
             Map.entry("minecraft:zombified_piglin", List.of(p("snout_barb"), p("head_jowls"))),
@@ -84,7 +84,7 @@ public final class MobParts {
             Map.entry("minecraft:vindicator", List.of(p("brow_ridges"), p("head_jowls"))),
             Map.entry("minecraft:evoker", List.of(p("brow_ridges"), p("head_dome"))),
             Map.entry("minecraft:vex", List.of(p("wing_membrane"), p("wing_feather"))),
-            Map.entry("minecraft:iron_golem", List.of(p("brow_ridges"), p("arm_grasper"))),
+            Map.entry("minecraft:iron_golem", List.of(p("golem_fists"), p("brow_ridges"), p("arm_grasper"))),
             Map.entry("minecraft:snow_golem", List.of(p("head_dome"))),
             Map.entry("minecraft:tadpole", List.of(p("fin_tail"))),
             Map.entry("minecraft:mule", List.of(p("torso_hump"), p("leg_fast"))),
@@ -145,6 +145,12 @@ public final class MobParts {
             Map.entry("minecraft:sniffer", p("mouth_snuffler")), Map.entry("minecraft:sheep", p("woolly_fleece")),
             Map.entry("minecraft:strider", p("strider_bristles")), Map.entry("minecraft:hoglin", p("hoglin_mane")));
 
+    /** What mending a hurt one teaches the first time: nobody should have to kill a village's guard for it. */
+    private static final Map<String, String> MENDED = Map.of("minecraft:iron_golem", p("golem_fists"));
+
+    /** The part that mending this mob teaches a player who lacks it, or null. */
+    public static String mended(String entityId) { return MENDED.get(entityId); }
+
     /** The part that breeding two of this mob teaches a player who lacks it, or null. */
     public static String bred(String entityId) { return BRED.get(entityId); }
 
@@ -154,7 +160,7 @@ public final class MobParts {
             String mob = e.getKey().substring(e.getKey().indexOf(':') + 1).replace('_', ' ');
             return "Breed two " + mob + (mob.equals("sheep") ? "" : mob.endsWith("x") ? "es" : "s") + ". " + part.unlock().hint();
         }
-        return part.unlock().hint();
+        return (MENDED.containsValue(part.id()) ? "Mend a hurt iron golem with an iron ingot. " : "") + part.unlock().hint();
     }
 
     /** Of the parts a player lacks, the ones to draw from: a mob's own part goes before the ones it shares with others, until the player has it. */
