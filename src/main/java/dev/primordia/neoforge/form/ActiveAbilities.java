@@ -139,6 +139,7 @@ public final class ActiveAbilities {
     // ---- Lunge ---------------------------------------------------------------------------------------------
 
     private static void lunge(ServerPlayer p, long now) {
+        var at = WorkStrikes.aim(p);
         Vec3 look = p.getLookAngle();
         Vec3 flat = new Vec3(look.x, 0, look.z);
         flat = flat.lengthSqr() < 1e-4 ? Vec3.directionFromRotation(0, p.getYRot()) : flat.normalize();
@@ -150,6 +151,12 @@ public final class ActiveAbilities {
         p.level().playSound(null, p.getX(), p.getY(), p.getZ(), PrimordiaSounds.LEAP.get(), SoundSource.PLAYERS, 0.9f, 1.1f);
         // Bite at once if something is already in reach.
         lungeTick(p, now);
+        // Jaws that close on a tree have met something: the leap ends there, and the wait is the whole one.
+        if (at != null && lunging.get().containsKey(p.getUUID()) && WorkStrikes.land(p, d -> d.abilities().contains(lastLunge.get().getOrDefault(p.getUUID(), ActiveAbility.LUNGE).requires), at) > 0) {
+            lunging.get().remove(p.getUUID());
+            p.setDeltaMovement(p.getDeltaMovement().multiply(0.2, 0.5, 0.2));
+            p.level().playSound(null, p.getX(), p.getY(), p.getZ(), PrimordiaSounds.HIT_HEAVY.get(), SoundSource.PLAYERS, 0.8f, 1.1f);
+        }
     }
 
     private static void lungeTick(ServerPlayer p, long now) {

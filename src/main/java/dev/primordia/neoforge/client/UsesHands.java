@@ -107,7 +107,7 @@ final class UsesHands {
             case STONE -> HandMoves.pick(arms, p.getXRot());
             case WOOD -> HandMoves.axe(arms);
             case EARTH -> HandMoves.shovel(arms);
-            case PLANTS -> null; // a blade's own cut
+            case PLANTS, GRAZE -> null; // a blade's own cut; and grazing is no digging
         };
     }
 

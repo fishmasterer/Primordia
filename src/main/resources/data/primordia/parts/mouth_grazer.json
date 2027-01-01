@@ -17,5 +17,8 @@
  "display": {
   "type": "primordia:call",
   "power": 2
- }
+ },
+ "work": [
+  "graze"
+ ]
 }

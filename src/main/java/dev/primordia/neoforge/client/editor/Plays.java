@@ -77,6 +77,10 @@ final class Plays {
 
     /** What a body does with no tool: "Digs earth like a stone shovel", and beside the icon "Earth: stone shovel". */
     private static Row work(Kind k, int was, int now) {
+        if (k == Kind.GRAZE) {
+            String says = Tidepool.tr("editor.plays.work.graze");
+            return new Row(GRAZES, says, "", "", was == 0 ? 1 : 0, "", Tidepool.tr("editor.plays.label.work.graze"));
+        }
         String[] words = split("editor.plays.work." + k.id());
         return new Row(WORK_ICONS[k.ordinal()], words[0], Tidepool.tr("editor.plays.work.like." + now), words[1], Integer.compare(now, was),
                 was == now || was == 0 ? "" : Tidepool.tr("editor.plays.work.like." + was), Tidepool.tr("editor.plays.label.work." + k.id(), Tidepool.tr("editor.plays.work.material." + now)));
@@ -84,6 +88,11 @@ final class Plays {
 
     /** By {@link Kind}: a spade, an axe, a blade and a pickaxe. */
     private static final String[] WORK_ICONS = {"role_earthworks", "role_builder", "blade", "role_miner"};
+
+    private static final String GRAZES = "path_peaceful";
+
+    /** What is said under a sentence about a body's work when it is pointed at. */
+    static String workTip(Row r) { return Tidepool.tr(r.icon().equals(GRAZES) ? "editor.plays.work.graze.tip" : "editor.plays.work.tip"); }
 
     private static String food(Diet d) { return Tidepool.tr("editor.plays.eats." + d.id()); }
 

@@ -55,6 +55,7 @@ All start with `/primordia test`.
 | `egg`, `egg lightning` | The nearest egg is a third further along, or lightning strikes beside it |
 | `powers` | Your body gets all six parts with a mob's power, rested ([mob-powers.md](mob-powers.md)) |
 | `blocks` | Dirt, logs, stone, iron ore and gold ore in front of you, to break with your body ([body-work.md](body-work.md)) |
+| `work <jaws, mower or tall>` | A body whose moves work on blocks, and a tree, stone and wheat in front of you ([body-work.md](body-work.md)) |
 | `herd` | Three wild creatures of one kind in front of you |
 | `monster <zombie, zombies, skeleton, creeper or spider>` | That monster twelve blocks ahead of you, or three zombies ([monsters.md](monsters.md)) |
 | `event <night_lurker, starfall, visitors or creature_attack>` | One of the wild's events, if the land suits it |

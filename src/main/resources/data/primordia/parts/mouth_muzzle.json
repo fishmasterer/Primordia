@@ -16,5 +16,8 @@
   "diet": "herbivore",
   "unlock": {
     "type": "alien"
-  }
+  },
+  "work": [
+    "graze"
+  ]
 }

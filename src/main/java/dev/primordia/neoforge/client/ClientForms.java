@@ -146,9 +146,16 @@ public final class ClientForms {
      * in a bed or curled up to travel. Players never get self-driven idles (their head is theirs to point).
      */
     static RigAnimator.Cues cues(Player p, RigAnimator.Combat move, boolean does) {
-        boolean eating = !does && p.isUsingItem() && p.getUseItem().get(net.minecraft.core.component.DataComponents.FOOD) != null;
+        boolean eating = !does && p.isUsingItem() && p.getUseItem().get(net.minecraft.core.component.DataComponents.FOOD) != null
+                || !does && grazes(p);
         return new RigAnimator.Cues(p.hurtTime, p.isSleeping() || curledUp(p) || MobPowerClient.lies(p) ? dev.primordia.core.anim.Activity.REST : dev.primordia.core.anim.Activity.NONE,
                 eating, false, p.getHealth() / Math.max(1, p.getMaxHealth()), false, false, false, move == RigAnimator.Combat.NONE ? HandsClient.cue(p) : move);
+    }
+
+    /** The head goes down to the grass while the player holds the button. Only their own game knows that they do. */
+    private static boolean grazes(Player p) {
+        Minecraft mc = Minecraft.getInstance();
+        return p == mc.player && mc.screen == null && mc.options.keyUse.isDown() && dev.primordia.neoforge.form.Grazes.looksAtFood(p);
     }
 
     /** The players who skid on water now, by entity id, so that the first touch splashes. */

@@ -35,6 +35,23 @@ Dig, gnaw, cut and break stone with your own body, with no tool in hand.
 - [ ] Use the Nest and open the editor.
   - **Should happen:** The panel at the left says what your body does to earth, wood and stone.
 
+### Work moves and grazing
+
+Fell a tree, crack stone and reap with your moves, dig as a tall body, and eat grass.
+
+**Set it up:** A Survival body with biting jaws and ram horns. In front of you a small tree, stone with one iron ore in it, and a row of wheat.
+
+- [ ] With an empty hand, look at the foot of the tree and use Lunge.
+  - **Should happen:** Four logs fall at once. The leap ends at the tree.
+- [ ] Look at the stone beside the iron ore and use the Heavy move.
+  - **Should happen:** Three blocks of stone go, and the iron ore stays.
+- [ ] Press Mower below, then use the Heavy move on the middle of the wheat.
+  - **Should happen:** Three ripe ones are reaped and planted again. The green one beside them stays.
+- [ ] Hold right-click on grass.
+  - **Should happen:** Your head goes down. After a moment you are a little less hungry, and the grass is gone or is dirt.
+- [ ] Press Tall body below and break the lower of two stone blocks by hand.
+  - **Should happen:** The one above it goes too, and no more.
+
 ### Your body over the hotbar
 
 Your own creature shows your health, hunger and armour, and dying is a scene of its own.
