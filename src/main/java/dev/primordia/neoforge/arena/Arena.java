@@ -41,6 +41,8 @@ public final class Arena {
     /** Each one's place in the row they start in. */
     final Map<UUID, Integer> places = new HashMap<>();
     final Map<UUID, Integer> outside = new HashMap<>();
+    /** Those who have been told what the curtain at the edge is, since they last came near it. */
+    final Set<UUID> toldEdge = new HashSet<>();
     /** How often each was downed. */
     final Map<UUID, Integer> downed = new HashMap<>();
     /** Those who wore armour or used a weapon in this fight. */

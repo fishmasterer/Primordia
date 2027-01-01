@@ -104,6 +104,7 @@ public final class BossPhase {
         if (boss.arena() != null && boss.arena().trial() != null) return;
         phase = 1;
         due = called = false;
+        boss.ground().reset();
     }
 
     /** A captain whose body was put away is back in the phase it was in, and doesn't call twice. */
@@ -152,6 +153,7 @@ public final class BossPhase {
         }
         if (boss.arena() != null) boss.arena().roared(boss.position(), reach);
         boss.combat().strikeDone();
+        boss.ground().movedOn(phase);
     }
 
     /** Off its feet and this many blocks away from {@code point}, or towards it if that is negative; less for a body that is hard to move. */

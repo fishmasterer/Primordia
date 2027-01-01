@@ -486,6 +486,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Asleep, awake (of a giant's bone) | Awake after three good deeds in a fight (parries, sidesteps, a big foe knocked down); the next Heavy move is then a giant's, and it sleeps again | charged, primed |
 | Bone bearer | The one hunter or guard of a tribe whose weapon is of a giant's bone | champion (that is a struck chief), hero |
 | Champion (of a ring) | The creature a fighting ring wakes when a team steps in; beating it pays everyone in the ring | guardian (that is the Keeper's), boss |
+| Curtain of light | The gold shimmer that shows where an apex's arena ends, to whoever comes near it. Past it they have 30 s to turn back | border, barrier, wall |
 | Lair | Where an apex lives and is fought: a wide ring in the Overworld, a ribcage in the Nether, a spot the Survey Lens points to on a generated planet | den, boss arena |
 | Apex Lair Map | The painted hide that shows the way to an apex's lair (`docs/lair-maps.md`). Its totem only hints at the apex | boss map, treasure map |
 | Seen, charted | A seen star is in range of one your team has been to: dim, with no name. A charted one your team has hopped to; the first pilot there is credited to everyone | discovered, explored, scanned |

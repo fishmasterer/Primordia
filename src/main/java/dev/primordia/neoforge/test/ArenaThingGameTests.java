@@ -253,7 +253,7 @@ public final class ArenaThingGameTests {
         }
     }
 
-    private static ServerPlayer goes(GameTestHelper helper, ArenaLand land) {
+    static ServerPlayer goes(GameTestHelper helper, ArenaLand land) {
         ServerPlayer p = ElementsGameTests.wearing(helper, "gill_slits"); // at home in all of them
         p.setGameMode(GameType.SURVIVAL);
         p.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1, 2, 1))));

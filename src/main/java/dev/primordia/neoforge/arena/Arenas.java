@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.arena;
 
 import com.mojang.logging.LogUtils;
+import dev.primordia.core.arena.ArenaEdge;
 import dev.primordia.core.arena.ArenaLand;
 import dev.primordia.core.arena.ArenaPlan;
 import dev.primordia.core.crown.ArenaRules;
@@ -335,6 +336,7 @@ public final class Arenas {
             case READY -> {
                 fallen(server, a);
                 bounds(server, a);
+                edge(server, a);
                 if (a.ticks < ArenaRules.READY) return true;
                 a.to(Arena.Phase.FIGHT);
                 tell(a, Notify.Tone.NEWS, a.befriending ? "progress.arena.meets" : "progress.arena.begins");
@@ -342,6 +344,7 @@ public final class Arenas {
             case FIGHT -> {
                 fallen(server, a);
                 bounds(server, a);
+                edge(server, a);
                 List<ServerPlayer> left = a.players();
                 if (left.isEmpty()) return false;
                 if (left.stream().allMatch(Forms::pastHelp)) {
@@ -526,6 +529,33 @@ public final class Arenas {
                 } else Notify.bar(p, Notify.Tone.DANGER, "progress.arena.edge", (ArenaRules.OUTSIDE - out) / 20 + 1);
             }
         }
+    }
+
+    private static final net.minecraft.core.particles.DustParticleOptions EDGE = new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(1, 0.82f, 0.35f), 1.8f);
+
+    /** Whoever comes near the end of the fight sees it as a curtain of light before they cross it, and is told once what it is (ArenaEdge). */
+    private static void edge(MinecraftServer server, Arena a) {
+        if (server.getTickCount() % ArenaEdge.EVERY_TICKS != 0) return;
+        for (ServerPlayer p : a.players()) {
+            Vec3 at = a.inPlan(p.position());
+            if (!ArenaEdge.shows(at.x, at.z)) {
+                a.toldEdge.remove(p.getUUID());
+                continue;
+            }
+            for (double[] m : ArenaEdge.motes(at.x, at.y, at.z, server.getTickCount() / ArenaEdge.EVERY_TICKS)) {
+                Vec3 w = a.at(m[0], m[1], m[2]);
+                a.level().sendParticles(p, EDGE, true, w.x, w.y, w.z, 1, 0, 0, 0, 0);
+            }
+            if (ArenaEdge.told(at.x, at.z) && a.toldEdge.add(p.getUUID())) Notify.bar(p, Notify.Tone.HINT, "progress.arena.edge_ahead", ArenaRules.OUTSIDE / 20);
+        }
+    }
+
+    /** How many motes of the edge's curtain a player would be shown now. */
+    public static int forTestsEdge(ServerPlayer p) {
+        Arena a = of(p);
+        if (a == null) return 0;
+        Vec3 at = a.inPlan(p.position());
+        return ArenaEdge.motes(at.x, at.y, at.z, 0).size();
     }
 
     // ---- for tests --------------------------------------------------------------------------------------------

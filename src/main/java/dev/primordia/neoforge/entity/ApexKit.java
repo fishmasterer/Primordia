@@ -150,6 +150,11 @@ public final class ApexKit {
         mire.hurt(source, amount);
     }
 
+    /** It bounds to new ground in its arena, or has landed: the Screeback goes as a ball. */
+    void carried(boolean on) {
+        if (boss.phase().signature() == dev.primordia.core.companion.BossPhases.Signature.LANDSLIDE) scree.carried(on);
+    }
+
     /** It has died or left the world. */
     void gone() { hart.gone(); }
 

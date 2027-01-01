@@ -199,6 +199,10 @@ public final class BossUnstick {
             leapTick();
             return;
         }
+        if (boss.ground().stand() != null && boss.getTarget() == null) { // it holds its ground in its arena: it is neither stuck nor going home
+            stuck.reset();
+            return;
+        }
         if (boss.isGiant() && boss.isAquatic()) { // nothing walls it in, and it doesn't follow anyone ashore
             stuck.reset();
             LivingEntity t = boss.getTarget() != null ? boss.getTarget() : boss.recovery().opponent();

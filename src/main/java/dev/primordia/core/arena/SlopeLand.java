@@ -8,9 +8,11 @@ final class SlopeLand {
 
     private static final String[] BANDS = {"stone", "andesite", "stone", "tuff", "stone", "packed_mud", "andesite", "granite"};
     /** Fins of rock: x, z, half their length, how tall, and the angle they run at in degrees. */
-    private static final int[][] FINS = {{12, 9, 5, 7, 70}, {-20, 11, 5, 7, 115}, {5, -14, 5, 7, 15}, {-14, -8, 4, 6, 50}, {-34, 16, 5, 7, 90}};
+    private static final int[][] FINS = {{12, 9, 5, 7, 70}, {-20, 11, 5, 7, 115}, {5, -14, 5, 7, 15}, {-14, -8, 4, 6, 50}, {-34, 16, 5, 7, 90}, {44, -11, 4, 6, 80}, {42, 13, 4, 6, 105}};
     private static final int[][] SCREES = {{-24, 0}, {8, 0}};
     private static final int[][] PENS = {{-8, 1}, {-34, 2}, {16, 3}};
+    /** Where the Screeback goes at its second phase and at its third: over the bridge onto the far bank, and up on the terraces over the boulder pens. */
+    private static final int[][] GROUNDS = {{43, 1}, {-1, -40}};
     private static final int BRIDGE_Z = 0, GORGE = 6, DEEP = -16;
 
     private static double gorge(double z) {
@@ -49,13 +51,28 @@ final class SlopeLand {
         for (int[] p : PENS) pen(c, p[0], p[1], out);
         bridge(c);
         out.add(Kind.BRIDGE, (int) Math.round(gorge(BRIDGE_Z)), 0, BRIDGE_Z, GORGE + 3, 90, 1);
+        for (int[] g : GROUNDS) {
+            stand(c, g[0], g[1]);
+            out.ground(g[0], g[1]);
+        }
         for (int i = 0; i < 120; i++) {
             double a = c.roll(0, Math.PI * 2), r = c.roll(36, 80);
             int x = (int) (Math.cos(a) * r), z = (int) (Math.sin(a) * r), y = c.ground(x, z);
-            if (Math.hypot((x - out.startX) / 2.4, z - out.startZ) < 9 || y < 0 || Math.abs(x - gorge(z)) < 10 || r < 50 && z < -10 && (Math.abs(x + 22) < 8 || Math.abs(x - 10) < 8)) continue;
+            if (Math.hypot((x - out.startX) / 2.4, z - out.startZ) < 9 || y < 0 || Math.abs(x - gorge(z)) < 10 || Math.hypot(x - GROUNDS[0][0], z - GROUNDS[0][1]) < 7 || Math.hypot(x - GROUNDS[1][0], z - GROUNDS[1][1]) < 7 || r < 50 && z < -10 && (Math.abs(x + 22) < 8 || Math.abs(x - 10) < 8)) continue;
             LakeLand.spruce(c, x, y, z, 8 + c.dice.nextInt(6));
         }
         c.plants(4, "grass_block", (x, z) -> Math.hypot(x - out.apexX, z - out.apexZ) < 6 ? 1 : 0, "short_grass", "short_grass", "fern");
+    }
+
+    /** Open, level ground for it to land on and fight from. */
+    private static void stand(ArenaCanvas c, int x0, int z0) {
+        int y0 = c.ground(x0, z0);
+        for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) {
+            if (x * x + z * z > 12) continue;
+            for (int y = y0 - 4; y < y0; y++) if (!ArenaCanvas.solid(c.get(x0 + x, y, z0 + z))) c.set(x0 + x, y, z0 + z, y == y0 - 1 ? "coarse_dirt" : "stone");
+            if (ArenaCanvas.solid(c.get(x0 + x, y0 - 1, z0 + z)) && c.noise(x0 + x, z0 + z, 0.7, 13) > 0.55) c.set(x0 + x, y0 - 1, z0 + z, "gravel");
+            for (int y = y0; y < y0 + 9; y++) c.set(x0 + x, y, z0 + z, ArenaCanvas.AIR);
+        }
     }
 
     private static void ladder(ArenaCanvas c, int z, int side) {

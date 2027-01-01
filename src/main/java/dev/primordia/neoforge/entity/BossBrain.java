@@ -115,7 +115,7 @@ public final class BossBrain {
             restUntil = Math.max(restUntil, now() + BossMoves.REST_TICKS);
         }
         // A target out of reach comes first, and is BossUnstick's to deal with: nothing else starts during its leap.
-        if (now() < restUntil || !Ticks.every(boss, LOOK_TICKS) || boss.bossUnstick().leaping() || combat.pinned() || boss.moves().isLunging()) return;
+        if (now() < restUntil || !Ticks.every(boss, LOOK_TICKS) || boss.bossUnstick().leaping() || boss.ground().bounding() || combat.pinned() || boss.moves().isLunging()) return;
         if (boss.phase().due()) {
             begun(BossMoves.Why.PHASE, Kind.FURY);
             boss.phase().roar();
