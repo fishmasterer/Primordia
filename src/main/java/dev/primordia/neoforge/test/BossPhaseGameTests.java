@@ -1933,4 +1933,41 @@ public final class BossPhaseGameTests {
         helper.assertTrue(weak != null && weak.getAmplifier() == 1, "Weakness II from anything else, as before: " + weak);
         a.done(boss, wild, pet);
     }
+
+    /** The apex of a deep land comes on after whoever walks back from its claws. */
+    @GameTest(template = "floor", batch = "comesOnDeep", timeoutTicks = 400)
+    public static void aDeepLandsApexComesOnAsItWindsUp(GameTestHelper helper) { comesOn(helper, dev.primordia.core.crown.Crown.Step.DEEP); }
+
+    /** The apex of a home land stands where it is, so a walk backwards still clears it. */
+    @GameTest(template = "floor", batch = "comesOnHome", timeoutTicks = 400)
+    public static void aHomeLandsApexStandsAsItWindsUp(GameTestHelper helper) { comesOn(helper, dev.primordia.core.crown.Crown.Step.HOME); }
+
+    private static void comesOn(GameTestHelper helper, dev.primordia.core.crown.Crown.Step step) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.JUNGLE);
+        boss.temperForTest(step.temper);
+        CreatureEntity foe = BossBrainGameTests.ally(a, a.player(0, 0, 20), 0, 4);
+        BossBrainGameTests.hit(boss, foe, 5);
+        boss.setTarget(foe);
+        net.minecraft.world.phys.Vec3 from = boss.position();
+        double[] gap = {boss.distanceTo(foe), 0, foe.getZ(), 0};
+        boolean[] seen = {true, false};
+        boss.tellForTest(Kind.RAKE); // before it makes a move of its own
+        helper.onEachTick(() -> {
+            if (boss.combatPhase() == Phase.TELL && boss.combatKind() == Kind.RAKE && !seen[1]) {
+                gap[2] += dev.primordia.core.companion.BossPhases.WALK; // walks straight back from it
+                foe.moveTo(foe.getX(), foe.getY(), gap[2]);
+                gap[1] = boss.distanceTo(foe);
+                gap[3] = boss.position().subtract(from).horizontalDistance();
+            } else seen[1] = true;
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(seen[1], "Its wind-up isn't over");
+            double came = gap[3];
+            String how = step + " came " + came + ", from " + gap[0] + " apart to " + gap[1];
+            if (step.temper.comesOn() == 0) helper.assertTrue(came < 0.1 && gap[1] > gap[0] + 2.5, "It should stand, and be walked away from: " + how);
+            else helper.assertTrue(came > 2.5 && gap[1] < gap[0] + 0.5, "It should keep up with a walk backwards: " + how);
+            a.done(boss, foe);
+        });
+    }
 }

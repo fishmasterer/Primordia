@@ -3848,6 +3848,9 @@ public class CreatureEntity extends TamableAnimal {
 
     public void strikeDoneForTest() { combat.strikeDone(); }
 
+    /** Tests: it fights as the apex of a land this hard does, outside an arena. */
+    public void temperForTest(dev.primordia.core.companion.BossPhases.Temper t) { phase.temperForTest(t); }
+
     /** Tests: winds up {@code k}, which does nothing when it strikes. */
     public void tellForTest(dev.primordia.core.companion.MoveRules.Kind k) { combat.tell(k, combat::strikeDone); }
 
