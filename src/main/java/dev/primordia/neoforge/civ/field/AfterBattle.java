@@ -141,28 +141,34 @@ public final class AfterBattle {
             freed.addAll(c.freed());
         }
         // The money is the town's, and friends who fight together are of one town.
-        int money = PartySkills.loot(server, first, CivTuning.money(LootRules.money(tiers(each)))) + purse;
+        // A lord who fought beside them has his part of everything, by what his troops there were worth, and it is gone with him (docs/joining-battles.md).
+        Set<UUID> players = won.owns().stream().map(FieldLedger.Own::leader).collect(java.util.stream.Collectors.toSet());
+        double lords = worth == null ? 0 : worth.entrySet().stream().filter(e -> !players.contains(e.getKey())).mapToDouble(Map.Entry::getValue).sum();
+        double ownShare = worth == null ? 1 : owns.stream().mapToDouble(o -> worth.get(o.leader())).sum();
+        double kept = lords <= 0 ? 1 : ownShare / (ownShare + lords);
+        int money = (int) Math.round((PartySkills.loot(server, first, CivTuning.money(LootRules.money(tiers(each)))) + purse) * kept);
         if (money > 0) Money.earnFund(server, first.town(), money, MoneyRules.LOOT);
         if (good.isEmpty() && !packed.isEmpty()) good = packed.keySet().iterator().next();
 
         // Everything else is dealt, each sort of thing by itself, the best first.
-        List<Double> shares = owns.stream().map(o -> worth == null ? 1.0 : worth.get(o.leader())).toList();
+        List<Double> shares = new ArrayList<>(owns.stream().map(o -> worth == null ? 1.0 : worth.get(o.leader())).toList());
+        if (lords > 0) shares.add(lords); // the last part is nobody's here
         List<List<Integer>> fell = new LootShares(shares).deal(each), arms = new LootShares(shares).deal(left);
         List<List<Captured.Down>> caught = new ArrayList<>();
-        for (int i = 0; i < owns.size(); i++) caught.add(new ArrayList<>());
+        for (int i = 0; i < shares.size(); i++) caught.add(new ArrayList<>());
         LootShares captives = new LootShares(shares), free = new LootShares(shares);
         for (Captured.Down d : down.stream().sorted(java.util.Comparator.comparingInt((Captured.Down d) -> -d.unit().troop().tier())).toList()) {
             int[] n = captives.split(d.n());
             for (int i = 0; i < n.length; i++) if (n[i] > 0) caught.get(i).add(new Captured.Down(d.force(), d.unit(), n[i]));
         }
         List<List<Squad>> freedOf = new ArrayList<>();
-        for (int i = 0; i < owns.size(); i++) freedOf.add(new ArrayList<>());
+        for (int i = 0; i < shares.size(); i++) freedOf.add(new ArrayList<>());
         for (Squad s : freed) {
             int[] n = free.split(s.size());
             for (int i = 0; i < n.length; i++) if (n[i] > 0) freedOf.get(i).add(n[i] == s.size() ? s : s.withSize(n[i]));
         }
         List<Map<String, Integer>> packs = new ArrayList<>();
-        for (int i = 0; i < owns.size(); i++) packs.add(new java.util.TreeMap<>());
+        for (int i = 0; i < shares.size(); i++) packs.add(new java.util.TreeMap<>());
         packed.forEach((k, all) -> {
             int[] n = new LootShares(shares).split(all);
             for (int i = 0; i < n.length; i++) if (n[i] > 0) packs.get(i).put(k, n[i]);

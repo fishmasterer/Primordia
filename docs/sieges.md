@@ -375,7 +375,7 @@ Worked out over 1,000 sieges of a garrison of 12 behind a palisade: with twice w
 Ours, where Bannerlord does otherwise: it adds a share of the enemy realm's whole strength to what stands against a lord, which matters little with 7 cities. Its lords besiege only
 places that border their own, and here any within 1,500 blocks, which a much larger world would have to change. The limits above are ours too.
 
-Not built: lords who gather for one siege on purpose, and a part for players in it.
+Not built: lords who gather for one siege on purpose, and a part for players in it (planned: `docs/joining-battles.md`).
 
 ## Where the numbers come from
 

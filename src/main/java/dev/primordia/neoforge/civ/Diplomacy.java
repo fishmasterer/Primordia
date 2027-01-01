@@ -368,6 +368,7 @@ public final class Diplomacy {
         var root = Commands.literal("town")
                 .then(Commands.literal("towns").executes(c -> { list(c.getSource().getPlayerOrException()); return 1; }))
                 .then(Commands.literal("return").executes(c -> dev.primordia.neoforge.civ.travel.SignalPosts.goBack(c.getSource().getPlayerOrException()) ? 1 : 0))
+                .then(Commands.literal("join").executes(c -> dev.primordia.neoforge.civ.field.LordMeetings.join(c.getSource().getPlayerOrException()) ? 1 : 0))
                 .then(Commands.literal("ride").executes(c -> dev.primordia.neoforge.civ.field.RideIn.ride(c.getSource().getPlayerOrException()) ? 1 : 0))
                 .then(Commands.literal("allychests")
                         .then(Commands.literal("on").executes(c -> setAllyChests(c.getSource().getPlayerOrException(), true) ? 1 : 0))

@@ -75,6 +75,10 @@ public final class LordMeetings {
         boolean alone;
         /** The lords who stand with it in the fight. */
         List<UUID> beside = List.of();
+        /** The lord the player fights beside against this party, with those beside him, and the share of that side's strength that was the player's as it began. */
+        @Nullable UUID ally;
+        List<UUID> allies = List.of();
+        double share;
         /** Whom the party was a danger to when the fight began: they thank whoever wins it. */
         List<dev.primordia.core.civ.rival.Thanks.Saved> saves = List.of();
 
@@ -94,6 +98,106 @@ public final class LordMeetings {
 
     static void register() {
         WorldClock.every(SmallFight.LOOK, LordMeetings::tick);
+    }
+
+    // ---- taking a side between two lords (docs/joining-battles.md) ------------------------------------------------------
+
+    private static final String JOIN = "lord:join" + CityTalkPayload.CLOSES;
+    /** What a city thinks better of a town whose army fought beside its lord and won, at the least and the most, by how much of the side's strength was the town's; half of it when they lost together. And what the other lord's city thinks worse. */
+    static final int THANKS_LEAST = 5, THANKS_MOST = 15, GRUDGE = 5;
+
+    /** Whether a lord's party is in a battle that players have a part in, on either side: lords settle nothing among themselves meanwhile. */
+    public static boolean inBattle(UUID party) {
+        for (Met m : met.get().values()) if (m.fighting && (m.party.equals(party) || m.beside.contains(party) || party.equals(m.ally) || m.allies.contains(party))) return true;
+        return false;
+    }
+
+    /** Whether a town is at war with a city's side, in a war that goes on. */
+    private static boolean fights(MinecraftServer server, RivalCity c, Town t) {
+        return TownSides.enabled() && TownSides.war(server, c, t).filter(w -> RealmWars.goes(server, w)).isPresent();
+    }
+
+    /** The lord a player may fight beside and the one against, of two who are about to fight: their town is at war with exactly one of them. Null if they may not, or can't now. */
+    @Nullable
+    private static Roamer[] sides(ServerPlayer p, Roamer a, Roamer b) {
+        MinecraftServer server = p.server;
+        if (!dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.JOIN_BATTLES) || !p.isAlive() || p.isSpectator()) return null;
+        if (!p.level().dimension().location().toString().equals(a.dim()) || a.from(p.getX(), p.getZ()) > RideIn.NEAR || Meetings.busy(p.getUUID()) || Fields.phase(p).isPresent()) return null;
+        Met m = met.get().get(p.getUUID());
+        if (m != null && (m.fighting || m.caught) || Meetings.ready(p).isEmpty()) return null;
+        Town t = RivalCities.townOf(server, p.getUUID()).orElse(null);
+        RivalCity ca = Clans.home(server, a.city()).orElse(null), cb = Clans.home(server, b.city()).orElse(null);
+        if (t == null || ca == null || cb == null) return null;
+        boolean wa = fights(server, ca, t), wb = fights(server, cb, t);
+        return wa == wb ? null : wa ? new Roamer[]{b, a} : new Roamer[]{a, b};
+    }
+
+    /** Two lords at war are about to fight. Every player near who may take a side is told so; true if there is one, and the lords then wait ({@code Roamers.waits}). */
+    public static boolean offer(MinecraftServer server, Roamer a, Roamer b) {
+        boolean any = false;
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            Roamer[] s = sides(p, a, b);
+            if (s == null || foes(server, a).isEmpty() || foes(server, b).isEmpty()) continue;
+            any = true;
+            Notify.news(p, Notify.Tone.NEWS, "civ.join.offer", Roamers.who(server, s[0]), Roamers.who(server, s[1]), Roamers.number(server, s[0]), Roamers.number(server, s[1]));
+            p.sendSystemMessage(Notify.text("civ.join.click", Roamers.who(server, s[0]), Roamers.WAITS / 20).withStyle(net.minecraft.network.chat.Style.EMPTY.withColor(net.minecraft.ChatFormatting.AQUA)
+                    .withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND, "/town join"))
+                    .withHoverEvent(new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, Notify.text("civ.join.click.hover")))));
+        }
+        return any;
+    }
+
+    /** A player asks to take a side in the nearest battle between lords that waits for them ({@code /town join}). */
+    public static boolean join(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Roamer[] best = null;
+        for (Roamers.Facing f : Roamers.facing(server)) {
+            Roamer a = Roamers.get(server, f.a()).orElse(null), b = Roamers.get(server, f.b()).orElse(null);
+            Roamer[] s = a == null || b == null ? null : sides(p, a, b);
+            if (s != null && (best == null || s[0].from(p.getX(), p.getZ()) < best[0].from(p.getX(), p.getZ()))) best = s;
+        }
+        if (best == null || !join(p, best[0], best[1])) {
+            if (best == null) Notify.bar(p, Notify.Tone.NOTE, "civ.join.none");
+            return false;
+        }
+        return true;
+    }
+
+    /** The player's army and a lord's party fight another lord's on a battlefield, as one side. False, and they are told, if there is no room for it. */
+    private static boolean join(ServerPlayer p, Roamer ally, Roamer enemy) {
+        MinecraftServer server = p.server;
+        FieldForce foes = foes(server, enemy).orElse(null), friends = foes(server, ally).orElse(null);
+        FieldForce mine = foes == null || friends == null ? null : ours(p, foes);
+        if (mine == null) return false;
+        FieldForce own = mine.with(friends);
+        if (!MeetingRules.battlefield(own.count(), foes.count()) || Fields.fight(p, null, own, foes, true) != Fields.Answer.COMING) {
+            Notify.chat(p, Notify.Tone.NOTE, "civ.join.no_room");
+            return false;
+        }
+        Met was = met.get().get(p.getUUID());
+        if (was != null) end(server, p.getUUID(), was); // a talk with either of them is over
+        Met m = new Met(enemy.id(), Roamers.bearer(enemy.id()).map(CreatureEntity::getId).orElse(-1));
+        begins(server, m, enemy);
+        m.beside = Roamers.beside(server, enemy).stream().map(Roamer::id).toList();
+        m.ally = ally.id();
+        m.allies = Roamers.beside(server, ally).stream().map(Roamer::id).toList();
+        m.share = own.strength() <= 0 ? 0 : mine.strength() / own.strength();
+        met.get().put(p.getUUID(), m);
+        long until = WorldClock.now(server) + FIGHTS;
+        for (UUID id : java.util.stream.Stream.of(List.of(enemy.id(), ally.id()), m.beside, m.allies).flatMap(List::stream).toList()) Roamers.hold(id, until);
+        Roamers.joined(server, ally.id(), enemy.id());
+        Notify.bar(p, Notify.Tone.HINT, Fields.Answer.COMING.key());
+        Notify.chat(p, Notify.Tone.HINT, "civ.join.joined", Roamers.who(server, ally));
+        RideIn.invite(p, Roamers.who(server, enemy));
+        return true;
+    }
+
+    /** The city of the lord on the other side of a battle that players joined, for a party in it: they count each other's fallen for their own war. */
+    @Nullable
+    private static UUID against(MinecraftServer server, UUID party) {
+        for (Met m : met.get().values()) if (m.fighting && m.ally != null && (m.party.equals(party) || m.ally.equals(party)))
+            return Roamers.get(server, m.party.equals(party) ? m.ally : m.party).map(Roamer::city).orElse(null);
+        return null;
     }
 
     /** Whether a player is fighting a lord's party. */
@@ -198,6 +302,12 @@ public final class LordMeetings {
                 notes.add(Notify.text("civ.meeting.answer", MeetingRules.ANSWER / 20));
             }
         }
+        Roamer faced = war || t == null ? null : Roamers.faces(server, r.id()).flatMap(id -> Roamers.get(server, id)).orElse(null);
+        if (faced != null) { // about to fight an enemy of the town's: the town's army may fight beside them
+            Roamer[] s = sides(p, r, faced);
+            notes.add(Notify.text("civ.join.note", Roamers.who(server, faced), Roamers.number(server, faced)));
+            acts.add(act(JOIN, "join", s != null, s != null ? "" : "_no"));
+        }
         if (t != null && !caught) {
             if (Ransoms.has(p)) acts.add(act(RANSOM, "ransom", true, ""));
             if (!war && dev.primordia.neoforge.civ.rival.Bargains.open(p, c, t)) acts.add(act(BARGAIN, "bargain", true, ""));
@@ -267,6 +377,11 @@ public final class LordMeetings {
             return true;
         }
         switch (action) {
+            case JOIN -> {
+                Roamer faced = Roamers.faces(server, r.id()).flatMap(id -> Roamers.get(server, id)).orElse(null);
+                Roamer[] s = faced == null ? null : sides(p, r, faced);
+                if (s != null && s[0].id().equals(r.id())) join(p, r, faced);
+            }
             case ABOUT -> page(p, r, c, entity, Notify.text("civ.lord_talk.said.about", Roamers.doing(server, r)));
             case BACK -> page(p, r, c, entity, Notify.text("civ.lord_talk.said.back"));
             case FIGHT, Meetings.OWN -> {
@@ -542,6 +657,8 @@ public final class LordMeetings {
         if (met.get().values().stream().anyMatch(o -> o.party.equals(m.party))) return;
         Roamers.hold(m.party, 0);
         for (UUID o : m.beside) Roamers.hold(o, 0);
+        if (m.ally != null) Roamers.hold(m.ally, 0);
+        for (UUID o : m.allies) Roamers.hold(o, 0);
     }
 
     // ---- the fight ----------------------------------------------------------------------------------------------------
@@ -760,7 +877,7 @@ public final class LordMeetings {
             m.fought |= phase == Fields.Phase.FOUGHT;
             return;
         }
-        if (!m.formed && p != null) { // the battlefield could not be made: they fight it out where they are
+        if (!m.formed && p != null && m.ally == null) { // the battlefield could not be made: they fight it out where they are
             Party own = Meetings.ready(p).orElse(null);
             Roamer r = own == null ? null : Roamers.get(server, m.party).orElse(null);
             FieldForce foes = r == null ? null : foes(server, r).orElse(null);
@@ -911,6 +1028,16 @@ public final class LordMeetings {
         }
 
         @Override
+        public boolean has(@Nullable UUID squad) {
+            return squads.containsKey(squad);
+        }
+
+        @Override
+        public Optional<UUID> onRoads() {
+            return Optional.of(party);
+        }
+
+        @Override
         public String from(MinecraftServer server) {
             return Roamers.get(server, party).map(r -> Roamers.who(server, r).getString()).or(() -> RivalCityData.get(server).get(city).map(RivalCity::name)).orElse("");
         }
@@ -928,6 +1055,29 @@ public final class LordMeetings {
         @Override
         public void learnt(MinecraftServer server, UUID squad, double xp, double worth) {}
 
+        /**
+         * What comes of a battle players joined for whoever took a side in it (docs/joining-battles.md): the city of the lord they fought beside
+         * thinks better of their town, and so does its ruler's; the city of the lord they fought thinks worse. Nothing for a battle they left.
+         *
+         * @param foe the town whose player fought this party, or null when this is the party they fought beside
+         */
+        private void remembered(MinecraftServer server, Armies.Outcome how, @Nullable Town foe) {
+            for (var e : met.get().entrySet()) {
+                Met m = e.getValue();
+                if (!m.fighting || m.ally == null) continue;
+                Town t = RivalCities.townOf(server, e.getKey()).orElse(null);
+                if (t == null) continue;
+                if (m.party.equals(party) && foe != null) RivalCities.addRelation(server, city, t.id(), -GRUDGE, "you fought for its enemy");
+                if (!m.ally.equals(party) || how == Armies.Outcome.DRAWN) continue;
+                int thanks = (int) Math.round((THANKS_LEAST + (THANKS_MOST - THANKS_LEAST) * m.share) * (how == Armies.Outcome.WON ? 1 : 0.5));
+                RivalCities.addRelation(server, city, t.id(), thanks, "you fought beside its lord");
+                UUID seat = Civilizations.seat(server, city);
+                if (seat != null && !seat.equals(city)) RivalCities.addRelation(server, seat, t.id(), thanks, "you fought beside its lord");
+                ServerPlayer who = server.getPlayerList().getPlayer(e.getKey());
+                if (who != null) Notify.news(who, Notify.Tone.NEWS, "civ.join." + (how == Armies.Outcome.WON ? "won" : "lost"), Roamers.get(server, party).map(r -> Roamers.who(server, r).getString()).orElse(""), thanks);
+            }
+        }
+
         /** The fight is over. Whoever of theirs is gone for good counts for the war, and each beaten lord goes home, into hiding, or falls. */
         @Override
         public void fought(MinecraftServer server, Armies.Outcome how, double pride) {
@@ -938,6 +1088,8 @@ public final class LordMeetings {
             List<dev.primordia.core.civ.rival.Thanks.Saved> saves = player == null || how != Armies.Outcome.LOST ? List.of() : met.get().get(player).saves;
             List<Roamer> lords = new ArrayList<>(); // the beaten, and whom they have lost
             Map<UUID, List<Squad>> gone = new HashMap<>();
+            UUID other = against(server, party); // a battle players joined between two lords: each counts its fallen for their own war too
+            remembered(server, how, t);
             for (var e : had.entrySet()) {
                 Roamer r = Roamers.get(server, e.getKey()).orElse(null);
                 if (r == null) continue;
@@ -959,6 +1111,7 @@ public final class LordMeetings {
                     continue;
                 }
                 if (t != null) RealmWars.count(server, r.city(), t.id(), Math.max(0, e.getValue() - r.roster().size()), 0, 0);
+                if (other != null && r.lord()) RealmWars.count(server, r.city(), other, Math.max(0, e.getValue() - r.roster().size()), 0, 0);
                 if (how != Armies.Outcome.LOST) {
                     // One who went down and was not beaten stays with their party, unless they die of it.
                     Component lord = Roamers.who(server, r);

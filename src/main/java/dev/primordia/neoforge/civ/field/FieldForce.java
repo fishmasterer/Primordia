@@ -130,7 +130,36 @@ public record FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit>
         named.addAll(friend.heroes);
         List<FieldLedger.Own> owns = new ArrayList<>(owns());
         owns.addAll(friend.owns());
-        return new FieldForce(body, colour, nature, all, owns.isEmpty() ? ledger : new FieldLedger.Joint(owns), named);
+        FieldLedger both = owns.isEmpty() ? ledger : new FieldLedger.Joint(owns);
+        if (!players(ledger) || !players(friend.ledger)) { // a lord's party is among them: each part keeps its own record
+            List<FieldLedger> parts = new ArrayList<>();
+            for (FieldLedger l : new FieldLedger[]{ledger, friend.ledger}) {
+                if (l instanceof FieldLedger.Allied a) parts.addAll(a.parts());
+                else if (l != null) parts.add(l);
+            }
+            both = parts.size() == 1 ? parts.getFirst() : parts.isEmpty() ? null : new FieldLedger.Allied(parts);
+        }
+        return new FieldForce(body, colour, nature, all, both, named);
+    }
+
+    private static boolean players(@Nullable FieldLedger l) {
+        return l == null || l instanceof FieldLedger.Own || l instanceof FieldLedger.Joint;
+    }
+
+    /**
+     * Whose a unit is among those who fight side by side: the player's who leads its army, or the party's of a lord who fights beside players.
+     * Null where the whole side is one army's, or nobody's.
+     */
+    @Nullable
+    UUID whose(Unit unit) {
+        UUID player = own(unit).map(FieldLedger.Own::leader).orElse(null);
+        if (player != null || !(ledger instanceof FieldLedger.Allied a)) return player;
+        return a.of(unit.squad()).flatMap(FieldLedger::onRoads).orElse(null);
+    }
+
+    /** What the lord is called whose unit this is, where one fights beside players; "" otherwise. */
+    String lord(MinecraftServer server, Unit unit) {
+        return ledger instanceof FieldLedger.Allied a ? a.of(unit.squad()).filter(l -> l.owns().isEmpty()).map(l -> l.from(server)).orElse("") : "";
     }
 
     /** The players' armies in it. */
@@ -194,7 +223,12 @@ public record FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit>
     }
 
     void fought(MinecraftServer server, Armies.Outcome how, FieldForce foes) {
-        if (ledger != null) ledger.fought(server, how, dev.primordia.core.civ.war.RosterRules.won(power(), foes.power(), dev.primordia.core.civ.war.RosterRules.IN_THE_FIELD));
+        fought(server, how, foes, false);
+    }
+
+    /** @param left it was not fought out: the players of one side went */
+    void fought(MinecraftServer server, Armies.Outcome how, FieldForce foes, boolean left) {
+        if (ledger != null) ledger.fought(server, how, dev.primordia.core.civ.war.RosterRules.won(power(), foes.power(), dev.primordia.core.civ.war.RosterRules.IN_THE_FIELD), left);
     }
 
     private double power() {

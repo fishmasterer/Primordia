@@ -87,6 +87,106 @@ public interface FieldLedger {
     /** It is over; {@code pride} is what a win is worth to those who won it. */
     void fought(MinecraftServer server, Armies.Outcome how, double pride);
 
+    /** The same, and with {@code left} it was not fought out: the players of one side went, which is their loss and nobody else's ({@link Allied}). */
+    default void fought(MinecraftServer server, Armies.Outcome how, double pride, boolean left) {
+        fought(server, how, pride);
+    }
+
+    /** Whether a squad is written down here. */
+    default boolean has(@javax.annotation.Nullable UUID squad) {
+        return squad != null && squad(squad).isPresent();
+    }
+
+    /** The party on the roads this is, for a lord's: what its troops are known by among friends on a field. */
+    default Optional<UUID> onRoads() {
+        return Optional.empty();
+    }
+
+    /**
+     * Players' armies and a rival lord's party who fight on one side (docs/joining-battles.md). Each thing is written down where the one it
+     * happened to belongs, and each part hears how it ended. A battle the players walked out of is lost for them; for the lord it was never
+     * fought out, and he settles it with his enemy as lords do.
+     */
+    record Allied(List<FieldLedger> parts) implements FieldLedger {
+        public Allied {
+            parts = List.copyOf(parts);
+        }
+
+        /** The part a squad is of. */
+        Optional<FieldLedger> of(@javax.annotation.Nullable UUID squad) {
+            return parts.stream().filter(l -> l.has(squad)).findFirst();
+        }
+
+        private Optional<FieldLedger> of(FieldForce.Unit unit) {
+            return of(unit.squad());
+        }
+
+        @Override
+        public List<Own> owns() {
+            return parts.stream().flatMap(l -> l.owns().stream()).toList();
+        }
+
+        @Override
+        public boolean has(@javax.annotation.Nullable UUID squad) {
+            return of(squad).isPresent();
+        }
+
+        @Override
+        public Optional<CreatureEntity> made(ServerLevel level, FieldForce.Unit unit) {
+            return of(unit).flatMap(l -> l.made(level, unit));
+        }
+
+        @Override
+        public boolean healer(MinecraftServer server) {
+            return false;
+        }
+
+        @Override
+        public int ready(MinecraftServer server, UUID squad) {
+            return of(squad).map(l -> l.ready(server, squad)).orElse(0);
+        }
+
+        @Override
+        public void dress(MinecraftServer server, FieldForce.Lead lead, CreatureEntity body) {
+            parts.forEach(l -> l.dress(server, lead, body));
+        }
+
+        @Override
+        public void leaderFell(MinecraftServer server, FieldForce.Lead lead) {
+            parts.forEach(l -> l.leaderFell(server, lead));
+        }
+
+        @Override
+        public void fell(MinecraftServer server, FieldForce.Unit unit, boolean killed) {
+            of(unit).ifPresent(l -> l.fell(server, unit, killed));
+        }
+
+        @Override
+        public Optional<Squad> squad(UUID squad) {
+            return of(squad).flatMap(l -> l.squad(squad));
+        }
+
+        @Override
+        public Optional<Squad> captured(MinecraftServer server, UUID squad, int n) {
+            return of(squad).flatMap(l -> l.captured(server, squad, n));
+        }
+
+        @Override
+        public void learnt(MinecraftServer server, UUID squad, double xp, double worth) {
+            of(squad).ifPresent(l -> l.learnt(server, squad, xp, worth));
+        }
+
+        @Override
+        public void fought(MinecraftServer server, Armies.Outcome how, double pride) {
+            parts.forEach(l -> l.fought(server, how, pride));
+        }
+
+        @Override
+        public void fought(MinecraftServer server, Armies.Outcome how, double pride, boolean left) {
+            for (FieldLedger l : parts) l.fought(server, left && l.owns().isEmpty() ? Armies.Outcome.DRAWN : how, pride);
+        }
+    }
+
     /** The armies of friends who fight side by side. Each thing is written down where the one it happened to belongs. */
     record Joint(List<Own> owns) implements FieldLedger {
         public Joint {
@@ -95,6 +195,11 @@ public interface FieldLedger {
 
         private Optional<Own> of(FieldForce.Unit unit) {
             return own(unit.squad());
+        }
+
+        @Override
+        public boolean has(@javax.annotation.Nullable UUID squad) {
+            return own(squad).isPresent();
         }
 
         @Override
@@ -150,7 +255,12 @@ public interface FieldLedger {
             return party.leader().id();
         }
 
-        boolean has(UUID stack) {
+        @Override
+        public boolean has(@javax.annotation.Nullable UUID stack) {
+            return stack != null && has0(stack);
+        }
+
+        private boolean has0(UUID stack) {
             return party.roster().stack(stack).isPresent() || more.stream().anyMatch(p -> p.roster().stack(stack).isPresent());
         }
 

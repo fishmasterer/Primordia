@@ -728,11 +728,78 @@ public final class GarrisonGameTests {
             try {
                 boolean heir = dev.primordia.neoforge.civ.war.Leaders.of(server, city.id()).map(l -> !l.id().equals(leader.id())).orElse(false);
                 // Begun without the talk on the road, it is nobody's fight to take a captive from: one who went down and lives hides.
-                helper.assertTrue(heir || dev.primordia.neoforge.civ.war.Leaders.hiding(server, city.id()), "Twelve beat three, and he went down with them: in hiding, or dead");
+                boolean ran = dev.primordia.neoforge.civ.war.Roamers.get(server, lord.id()).isEmpty() || dev.primordia.neoforge.civ.war.Roamers.get(server, lord.id()).filter(r -> r.roster().size() < 2).isPresent();
+                helper.assertTrue(heir || dev.primordia.neoforge.civ.war.Leaders.hiding(server, city.id()) || ran, "Twelve beat three: he went down with them and hides or is dead, or he ran and is beaten");
             } finally {
                 over.run();
             }
         }).thenSucceed();
+    }
+
+    /**
+     * Two lords at war who are about to fight wait for a player near whose town is at war with one of them (docs/joining-battles.md). The player's
+     * army and the other lord's are one side on a battlefield; won together, that lord's city thinks better of the town, and what fell counts for both wars.
+     */
+    @GameTest(template = "floor", batch = "join_lords", timeoutTicks = 60000)
+    public static void aTownFightsBesideALord(GameTestHelper helper) {
+        Place at = place(helper, "Sidewall", 0, 0);
+        var foe = foeholm(helper, at, 10, 4);
+        var server = at.p.server;
+        UUID species = UUID.randomUUID();
+        dev.primordia.neoforge.species.SpeciesRegistry.get(server).player(UUID.randomUUID(), species, Presets.ALL.get("starter").apply(species), Presets.ALL.get("starter").apply(species), "Friends", "civilization");
+        var hall = at.town.hall();
+        var friend = new dev.primordia.core.civ.rival.RivalCity(UUID.randomUUID(), "Friendholm", species, 0x3AC832, dev.primordia.core.civ.rival.RivalTrait.BUILDER, helper.getLevel().dimension().location().toString(),
+                hall.x() - 4000, hall.y(), hall.z(), 1, 1, 4, List.of(TownBuilding.HOUSE), dev.primordia.core.sim.Stockpile.EMPTY, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, Long.MAX_VALUE, true);
+        dev.primordia.neoforge.civ.rival.RivalCityData.get(server).put(friend);
+        var all = java.util.Set.of(foe.id(), friend.id(), at.town.id());
+        Runnable over = () -> {
+            dev.primordia.neoforge.civ.war.Roamers.forTestsForget(server, all);
+            unmeet(helper, at);
+        };
+        try {
+            var one = dev.primordia.neoforge.civ.war.Roamers.forTestsLord(server, foe.id(), at.p.getX() + 8, at.p.getZ());
+            var enemy = one.with(new Roster(List.of(one.roster().stacks().getFirst().withSize(6))));
+            var two = dev.primordia.neoforge.civ.war.Roamers.forTestsLord(server, friend.id(), at.p.getX() + 14, at.p.getZ());
+            var ally = two.with(new Roster(List.of(two.roster().stacks().getFirst().withSize(8))));
+            dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, enemy);
+            dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, ally);
+            dev.primordia.neoforge.civ.war.RealmWars.forTestsWar(server, foe.id(), at.town.id());
+            dev.primordia.neoforge.civ.war.RealmWars.forTestsWar(server, foe.id(), friend.id());
+            int thought = dev.primordia.neoforge.civ.rival.RivalCities.relation(server, friend, at.town);
+            dev.primordia.neoforge.civ.war.Roamers.forTestsTick(server);
+            helper.assertTrue(dev.primordia.neoforge.civ.war.Roamers.facing(server).size() == 1, "The two lords wait for the player to take a side: "
+                    + dev.primordia.neoforge.civ.war.Roamers.get(server, enemy.id()).map(r -> r.roster().size() + " at " + (int) r.x() + " " + r.purpose()).orElse("gone") + ", "
+                    + dev.primordia.neoforge.civ.war.Roamers.get(server, ally.id()).map(r -> r.roster().size() + " at " + (int) r.x() + " " + r.purpose()).orElse("gone"));
+            helper.assertTrue(dev.primordia.neoforge.civ.war.Roamers.get(server, enemy.id()).orElseThrow().roster().size() == 6, "And have not fought yet");
+            helper.assertTrue(dev.primordia.neoforge.civ.field.LordMeetings.join(at.p), "The player takes the side of the lord the town is not at war with");
+            helper.assertTrue(dev.primordia.neoforge.civ.field.LordMeetings.inBattle(ally.id()) && dev.primordia.neoforge.civ.field.LordMeetings.inBattle(enemy.id()), "Both lords are in that battle");
+            helper.startSequence().thenWaitUntil(() -> helper.assertTrue(at.p.level() instanceof FieldLevel, "Brought there")).thenExecuteAfter(40, () -> {
+                try {
+                    int bodies = 0, leaders = 0;
+                    for (var e : ((FieldLevel) at.p.level()).getAllEntities()) if (e instanceof CreatureEntity c && Armies.madeHere(c)) {
+                        bodies++;
+                        if (c.isCustomNameVisible()) leaders++;
+                    }
+                    helper.assertTrue(bodies == 10 + 8 + 6 + 2 && leaders == 2, "Ten of the town's, eight of the friend's, six foes and both lords stand there: " + bodies + ", " + leaders + " with a name");
+                    Fields.soundHorn(at.p);
+                } catch (RuntimeException e) {
+                    over.run();
+                    throw e;
+                }
+            }).thenWaitUntil(() -> helper.assertTrue(Fields.decided(at.p) && Fields.leave(at.p), "It ends")).thenExecute(() -> {
+                try {
+                    int now = dev.primordia.neoforge.civ.rival.RivalCities.relation(server, friend, at.town);
+                    helper.assertTrue(now >= thought + 5 && now <= thought + 15, "Eighteen beat six, and the friend's city thinks better of the town: " + thought + " to " + now);
+                    helper.assertTrue(dev.primordia.neoforge.civ.war.Roamers.get(server, ally.id()).isPresent(), "The lord they fought beside is still on the road");
+                    helper.assertTrue(dev.primordia.neoforge.civ.war.Roamers.get(server, enemy.id()).map(r -> r.roster().size() < 6).orElse(true), "And the one they fought is beaten");
+                } finally {
+                    over.run();
+                }
+            }).thenSucceed();
+        } catch (RuntimeException e) {
+            over.run();
+            throw e;
+        }
     }
 
     /** A party of so many of a town at its Hall, its leader beside it, and a rival city's army {@code far} off on its way to that town. */
