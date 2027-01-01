@@ -1,0 +1,75 @@
+{
+    DataVersion: 7,
+    Garages: [],
+    Posts: [
+        {
+            Dim: "minecraft:overworld",
+            Fills: 1b,
+            Name: "",
+            Only: [
+                "minecraft:wheat"
+            ],
+            Owner: [I; -543409950, -876131598, -1900000496, 1748256950],
+            Pos: [I; -7697450, -20, 7758944]
+        },
+        {
+            Dim: "minecraft:overworld",
+            Fills: 0b,
+            Name: "",
+            Only: [],
+            Owner: [I; -543409950, -876131598, -1900000496, 1748256950],
+            Pos: [I; -7697446, -20, 7758914]
+        }
+    ],
+    Towns: [
+        {
+            Builds: [],
+            Fleet: [
+                {
+                    Design: [I; 1227161777, 1339444660, -1453747727, 194534893],
+                    Domain: "land",
+                    Harvests: 0b,
+                    Id: [I; -746702535, -222147322, -1721333657, -523275998],
+                    Name: "Stage"
+                }
+            ],
+            Lost: [],
+            Shelf: [
+                {
+                    Author: "",
+                    Code: "v3|m1|Stage wagon|9c6b3c,e8dcc0||v_wheel=0024,402;v_low_timber=102,202,302,103,203,303;v_bench=212;v_stage=122",
+                    Created: 0L,
+                    Id: [I; 1227161777, 1339444660, -1453747727, 194534893],
+                    Locked: 0b,
+                    Name: "Stage wagon",
+                    Updated: 0L
+                }
+            ],
+            Town: [I; 813470366, 56905508, -1267485377, 891409602],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [
+                {
+                    Domain: "land",
+                    Harvests: 0b,
+                    Id: [I; 25181621, -792115303, -2026797826, -705500046],
+                    Name: "Hauler",
+                    Out: {
+                        Dim: "minecraft:overworld",
+                        Pos: [I; -7697446, -20, 7758938]
+                    },
+                    Seen: {
+                        Dim: "minecraft:overworld",
+                        Pos: [I; -7697446, -20, 7758938]
+                    }
+                }
+            ],
+            Lost: [],
+            Shelf: [],
+            Town: [I; -1972899146, -1370339991, -1209836579, -1597912365],
+            Wrecks: []
+        }
+    ]
+}

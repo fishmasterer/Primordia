@@ -1,0 +1,169 @@
+{
+    AbsorptionAmount: 0.0f,
+    Age: 0,
+    Air: 300s,
+    ArmorDropChances: [
+        0.085f,
+        0.085f,
+        0.085f,
+        0.085f
+    ],
+    ArmorItems: [
+        {},
+        {},
+        {},
+        {}
+    ],
+    Brain: {
+        memories: {}
+    },
+    CanPickUpLoot: 0b,
+    CustomName: '"Liam"',
+    DeathTime: 0s,
+    FallDistance: 0.0f,
+    FallFlying: 0b,
+    Fire: -1s,
+    ForcedAge: 0,
+    HandDropChances: [
+        0.085f,
+        0.085f
+    ],
+    HandItems: [
+        {},
+        {}
+    ],
+    Health: 39.6f,
+    HurtByTimestamp: 0,
+    HurtTime: 0s,
+    InLove: 0,
+    Invulnerable: 0b,
+    LeftHanded: 0b,
+    Motion: [
+        -0.012233863458223908d,
+        0.0d,
+        0.06644766769911224d
+    ],
+    NeoForgeData: {},
+    NoGravity: 1b,
+    OnGround: 0b,
+    Owner: [I; -1113642257, -757184980, -1263930444, 2099832274],
+    PersistenceRequired: 1b,
+    PortalCooldown: 0,
+    Pos: [
+        -7697495.504231505d,
+        -59.0d,
+        7759124.522292759d
+    ],
+    PrimordiaCreature: {
+        bond: {
+            times: [L; 0L, -4611686018427387904L, 0L, 0L, -1L, 0L, 0L, -9223372036854775808L, 0L]
+        },
+        colour_variant: -1,
+        data_version: 2,
+        dwelling: "water",
+        genome: {
+            author: "62a7754a-93c6-47a7-8c6a-79cf065b798f",
+            format: 1,
+            id: "5f536928-e624-449f-934c-b69ee3cc3e21",
+            name: "Starter",
+            parts: [
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    seg: 0.25d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    seg: 0.75d
+                },
+                {
+                    part: "primordia:mouth_basic",
+                    seg: 1.0d
+                },
+                {
+                    angle: 30.0d,
+                    mirror: 1b,
+                    part: "primordia:eyes_basic",
+                    seg: 0.95d
+                }
+            ],
+            spine: {
+                length: 1.2d,
+                segments: [
+                    {
+                        radius: 0.25d,
+                        t: 0.0d
+                    },
+                    {
+                        pitch: -5.0d,
+                        radius: 0.4d,
+                        t: 0.5d
+                    },
+                    {
+                        pitch: 10.0d,
+                        radius: 0.25d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        },
+        order: "follow"
+    },
+    PrimordiaGivenName: "Liam",
+    Rotation: [
+        20.501621f,
+        0.0f
+    ],
+    Sitting: 0b,
+    UUID: [I; 101245870, -1907143298, -1919236350, -530453162],
+    attributes: [
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        },
+        {
+            base: 4.0d,
+            id: "minecraft:generic.armor"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.step_height"
+        },
+        {
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 39.6d,
+            id: "minecraft:generic.max_health"
+        },
+        {
+            base: 0.24d,
+            id: "minecraft:generic.movement_speed"
+        },
+        {
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 2.0d,
+            id: "minecraft:generic.attack_damage"
+        },
+        {
+            base: 12.0d,
+            id: "minecraft:generic.follow_range"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        }
+    ],
+    id: "primordia:creature"
+}

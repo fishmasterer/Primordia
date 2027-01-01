@@ -1,0 +1,136 @@
+{
+    DataVersion: 3,
+    Leaned: [],
+    Players: {
+        12d02014-a0c1-45e1-b885-d6c4f00da2ca: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                huts_built: 2,
+                parts_found: 6
+            }
+        },
+        21c978ec-1ab5-49c5-af16-ede82d9adc99: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                parts_found: 6
+            }
+        },
+        22b06836-4bf0-4002-b93c-236d3decbcca: {
+            Paid: {
+                crown_lands: 1
+            },
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                crown_lands: 1,
+                parts_found: 6
+            }
+        },
+        398b0745-332c-4934-a24d-857825d4c0ec: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                parts_found: 7
+            }
+        },
+        61aa49d9-f662-49b6-959a-6dbc785a7f40: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                parts_found: 6
+            }
+        },
+        63726fb0-6cc6-423c-8b9a-5ee956047edd: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                parts_found: 6
+            }
+        },
+        789106f3-184c-4323-aefc-45b6bce2130f: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                parts_found: 6
+            }
+        },
+        9fdb749b-e073-4cf1-804f-2f486b599531: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                parts_found: 6
+            }
+        },
+        c0dae0a8-ed9f-4df1-812b-a2e3f4e086b4: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                parts_found: 6
+            }
+        },
+        c5b3b026-d36f-41ca-a69b-45a70ddfb3f3: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                parts_found: 6
+            }
+        },
+        d4a20ede-3008-4ec2-99ce-61d0625fe42d: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                parts_found: 6
+            }
+        },
+        ee73c98b-741e-4a53-a0a1-b8f9b6503530: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "merchant",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                huts_built: 2,
+                parts_found: 6
+            }
+        }
+    }
+}

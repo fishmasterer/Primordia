@@ -1,0 +1,97 @@
+{
+    "primordia:evolution": {
+        data_version: 2,
+        dna: 181,
+        lifetime_dna: 81,
+        stages: {
+            creature: {
+                goals: {
+                    alpha_species: [
+                        "4f96ee85-6f48-2a62-df91-0f02d13787e1"
+                    ]
+                },
+                social_acts: 3
+            }
+        },
+        unlocked: [
+            "primordia:leg_stout_3",
+            "primordia:kit_home_longneck",
+            "primordia:ears_pointed",
+            "primordia:ears_round",
+            "primordia:eyes_turret",
+            "primordia:mouth_basic",
+            "primordia:eyes_basic",
+            "primordia:ears_long",
+            "primordia:mouth_basic_2",
+            "primordia:leg_stout",
+            "pattern:lines",
+            "primordia:leg_stout_2"
+        ]
+    },
+    "primordia:journal": {
+        bodies: [
+            {
+                body: {
+                    author: "f5f8883a-4938-45ef-abe2-2fcf7f6fabe8",
+                    format: 1,
+                    id: "969c9d8a-2017-4f04-9226-edcfac51b2c9",
+                    name: "Starter",
+                    parts: [
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.25d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.75d
+                        },
+                        {
+                            part: "primordia:mouth_basic",
+                            seg: 1.0d
+                        },
+                        {
+                            angle: 30.0d,
+                            mirror: 1b,
+                            part: "primordia:eyes_basic",
+                            seg: 0.95d
+                        }
+                    ],
+                    spine: {
+                        length: 1.2d,
+                        segments: [
+                            {
+                                radius: 0.25d,
+                                t: 0.0d
+                            },
+                            {
+                                pitch: -5.0d,
+                                radius: 0.4d,
+                                t: 0.5d
+                            },
+                            {
+                                pitch: 10.0d,
+                                radius: 0.25d,
+                                t: 1.0d
+                            }
+                        ]
+                    }
+                },
+                day: 1L
+            }
+        ],
+        book_given: 1b,
+        data_version: 3,
+        dna_by_source: {
+            feeding: 3
+        },
+        extras: {
+            tallies: {
+                stat.since: -1
+            }
+        }
+    }
+}

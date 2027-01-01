@@ -1,0 +1,20 @@
+{
+    DataVersion: 1,
+    Towns: {
+        65460e25-2655-445f-a5c3-e9579fe63cd3: {
+            Last: {
+                hungry: 0L
+            },
+            Points: {
+                giving: -3
+            }
+        },
+        6ba97b0b-49eb-4e08-a7ff-f126fe233653: {
+            Last: {},
+            Points: {
+                faith: -35,
+                mercy: 8
+            }
+        }
+    }
+}

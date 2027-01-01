@@ -1,0 +1,210 @@
+{
+    DataVersion: 5,
+    Buildings: [
+        {
+            Done: 1b,
+            Ex: 1,
+            Ez: 0,
+            Kind: "barracks",
+            Level: 1,
+            Order: [I; -803331978, -918731222, -1269203468, -662616569],
+            Quarter: "SOUTH_WEST",
+            Town: [I; 1581500820, 105268789, -1548836716, 1809636919]
+        },
+        {
+            Done: 1b,
+            Ex: 1,
+            Ez: 0,
+            Kind: "barracks",
+            Level: 1,
+            Order: [I; 1902658440, 1651001491, -1330885062, -169203238],
+            Quarter: "SOUTH_WEST",
+            Town: [I; -82402997, 568411958, -2109565716, 323080732]
+        },
+        {
+            Done: 1b,
+            Ex: 2,
+            Ez: 0,
+            Kind: "barracks",
+            Level: 1,
+            Order: [I; -1486481635, -882226105, -1457713174, 1990131819],
+            Quarter: "SOUTH_EAST",
+            Town: [I; -1443916342, -916500547, -1532972938, 888054811],
+            Ward: 1b
+        },
+        {
+            Done: 1b,
+            Ex: 2,
+            Ez: 0,
+            Kind: "playhouse",
+            Level: 1,
+            Order: [I; 1801792279, -2131802634, -1982783035, 280148576],
+            Quarter: "SOUTH_WEST",
+            Town: [I; -1443916342, -916500547, -1532972938, 888054811],
+            Ward: 1b
+        }
+    ],
+    Ledgers: [],
+    Looks: {},
+    Moods: [
+        {
+            Angry: 0,
+            Civic: 0,
+            CivicCount: 0,
+            Low: 0,
+            Mood: 40.64d,
+            Timed: {
+                FestivalDay: -1L,
+                FestivalStars: 0,
+                PartyDay: -1L,
+                RaidBeaten: 0b,
+                RaidDay: -1L
+            },
+            Town: [I; -95265988, 1538411588, -1846599806, -821082306],
+            Unrest: {
+                Cause: "FOOD",
+                Days: 0,
+                Held: 0b,
+                Kind: "CALM",
+                Since: -1L,
+                Value: 0
+            }
+        }
+    ],
+    OnlineDays: {
+        fa525b3c-5bb2-4c44-91ef-1f82cf0f473e: 1L
+    },
+    Posts: [],
+    Sheets: [
+        {
+            Food: {},
+            Security: 20.0d,
+            Town: [I; -95265988, 1538411588, -1846599806, -821082306],
+            Work: "fields"
+        }
+    ],
+    Towns: [
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697507, -59, 7758722],
+            Id: [I; 1581500820, 105268789, -1548836716, 1809636919],
+            Leader: [I; -659063467, -1577498384, -1876677315, 2053569189],
+            Level: 0,
+            Name: "Farhaven",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697507, -59, 7758787],
+            Id: [I; 255546258, -376813759, -1596742665, -859807370],
+            Leader: [I; -1557411970, 1660440499, -1384040386, 1142117314],
+            Level: 0,
+            Name: "Signalton",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 3L,
+            Hall: [I; -7697495, -59, 7758878],
+            Id: [I; 264112450, -1921432034, -2103807746, -949506103],
+            Leader: [I; -1392670383, 794509767, -1746610672, -1959067640],
+            Level: 0,
+            Name: "Saltmere",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697483, -59, 7758878],
+            Id: [I; 1300812720, 748046379, -1766160021, -974941750],
+            Leader: [I; 19191128, -702330660, -1631207223, 185390236],
+            Level: 0,
+            Name: "Brackwater",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697459, -59, 7758878],
+            Id: [I; 254309002, -213103933, -1478654292, 1454584438],
+            Leader: [I; 1463697023, 479678248, -1081328864, 119854358],
+            Level: 0,
+            Name: "Hearth",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697519, -59, 7759073],
+            Id: [I; -95265988, 1538411588, -1846599806, -821082306],
+            Leader: [I; -327395817, -1792325276, -1098782150, 1899793851],
+            Level: 0,
+            Name: "Truehold",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 3L,
+            Hall: [I; -7697507, -59, 7759151],
+            Id: [I; -82402997, 568411958, -2109565716, 323080732],
+            Leader: [I; 1531323278, 800344602, -1778428995, -1684961085],
+            Level: 0,
+            Name: "Ironmere",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; 0, -60, 11],
+            Id: [I; -1562129746, -350730271, -1643865770, 1237225110],
+            Leader: [I; 226831457, -1550955085, -2112950936, -1682083170],
+            Level: 0,
+            Name: "test-mock-player Town",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697459, -59, 7759216],
+            Id: [I; -911626606, -1876930716, -1467021948, 858180913],
+            Leader: [I; 1627317933, 773931490, -1132523363, 512450572],
+            Level: 0,
+            Name: "Moodport",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697519, -59, 7759242],
+            Id: [I; 908324806, 1305102389, -1564325661, 787514377],
+            Leader: [I; -46495962, -1980936329, -1417022054, 301155128],
+            Level: 0,
+            Name: "Guestling",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7681494, -58, 7759282],
+            Id: [I; -1443916342, -916500547, -1532972938, 888054811],
+            Leader: [I; 1449779597, -1778169851, -1851160660, 108985990],
+            Level: 2,
+            Name: "Lookmere",
+            Style: "MERCANTILE"
+        }
+    ],
+    Version: 2
+}

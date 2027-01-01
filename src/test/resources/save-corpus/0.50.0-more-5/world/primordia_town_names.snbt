@@ -1,0 +1,13 @@
+{
+    DataVersion: 1,
+    Towns: {
+        37a5192b-6739-4423-9eb7-f9e6adc405b6: {
+            Last: {
+                gave: 0L
+            },
+            Points: {
+                giving: 3
+            }
+        }
+    }
+}

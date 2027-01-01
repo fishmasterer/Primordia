@@ -1,0 +1,38 @@
+{
+    DataVersion: 1,
+    Cities: {
+        dfa50630-545a-452a-9a3d-9109cd3822d0: {
+            Day: 3L,
+            Deck: 1b,
+            Pieces: [
+                "builder:mangrove@swamp:red",
+                "builder:mangrove@swamp:red",
+                "builder:mangrove@swamp:red",
+                "builder:mangrove@swamp:red",
+                "builder:mangrove@swamp:red",
+                "builder:mangrove@swamp:red",
+                "builder:mangrove@swamp:red",
+                "builder:mangrove@swamp:red",
+                "builder:mangrove@swamp:red",
+                "builder:mangrove@swamp:red",
+                "builder:mangrove@swamp:red",
+                "builder:mangrove@swamp:red",
+                "builder:mangrove@swamp:red",
+                "builder:mangrove@swamp:red",
+                "builder:mangrove@swamp:red",
+                "builder:mangrove@swamp:red",
+                "builder:mangrove@swamp:red",
+                "builder:mangrove@swamp:red",
+                "builder:mangrove@swamp:red",
+                "builder:mangrove@swamp:red",
+                "builder:mangrove@swamp:red",
+                "builder:mangrove@swamp:red",
+                "builder:mangrove@swamp:red",
+                "builder:mangrove@swamp:red",
+                "builder:mangrove@swamp:red"
+            ],
+            Ruins: [],
+            Shown: []
+        }
+    }
+}

@@ -1,0 +1,30 @@
+{
+    DataVersion: 1,
+    Players: {
+        20b8a091-d387-4a44-81e1-22b13d51de3c: {
+            Asks: "quarrel",
+            Last: {
+                quarrel: 0L
+            },
+            Next: 4L,
+            Since: 0L
+        },
+        b90840f4-56f8-4c01-a8c5-c049cd58c3e1: {
+            Asks: "debt",
+            City: "015f3cdd-a343-ec31-40c6-fb16b9d8fc1e",
+            Last: {
+                debt: 0L
+            },
+            Next: 3L,
+            Since: 0L
+        },
+        e488989f-bee2-4636-ae57-4e2180545924: {
+            Asks: "hunt",
+            Last: {
+                hunt: 0L
+            },
+            Next: 2L,
+            Since: 0L
+        }
+    }
+}

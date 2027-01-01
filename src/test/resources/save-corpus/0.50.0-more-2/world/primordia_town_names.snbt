@@ -1,0 +1,19 @@
+{
+    DataVersion: 1,
+    Towns: {
+        0f28728a-f34c-4ac3-a7dd-86ac56b33276: {
+            Last: {},
+            Points: {
+                mercy: -8
+            }
+        },
+        7ccb1dd7-5bec-403a-b75a-b27a6c4d6c67: {
+            Last: {
+                kept_word: 0L
+            },
+            Points: {
+                faith: 4
+            }
+        }
+    }
+}

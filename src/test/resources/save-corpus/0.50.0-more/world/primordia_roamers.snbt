@@ -1,0 +1,51 @@
+{
+    DataVersion: 2,
+    Day: -1L,
+    Home: [],
+    Out: [
+        {
+            City: [I; -1522116318, 552257224, -1645877156, -217051519],
+            Dim: "minecraft:overworld",
+            Food: 0,
+            HideX: -7697805.5d,
+            HideZ: 7764994.5d,
+            Id: [I; -188217438, 64047179, -1811307626, -604930193],
+            Inside: 0L,
+            Kind: "CART",
+            Loot: {
+                Crates: 2,
+                From: [I; -492659577, 1740648388, -766055616, -1526139143],
+                Item: "minecraft:white_wool",
+                To: [I; -1522116318, 552257224, -1645877156, -217051519]
+            },
+            Name: "Quargate Tribe",
+            Purpose: {
+                Goal: "deliver",
+                Since: 129704L,
+                Target: [I; -1522116318, 552257224, -1645877156, -217051519],
+                X: -7697755.805439919d,
+                Z: 7764961.175412652d
+            },
+            SetOut: 1L,
+            Stacks: [
+                {
+                    Home: "city/a5465922-20ea-c6c8-9de5-e85cf3100e81",
+                    Hurt: [L;],
+                    Id: [I; 985900180, -18987217, -1238321418, -903374006],
+                    Rank: "LEVY",
+                    Size: 2,
+                    Species: [I; 1240756879, 419455405, 1226128239, 226699688],
+                    Troop: "scrappers",
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            Until: 0L,
+            X: -7697782.447492838d,
+            Z: 7764979.210781097d
+        }
+    ],
+    Rested: {},
+    Trouble: [],
+    Walked: {}
+}

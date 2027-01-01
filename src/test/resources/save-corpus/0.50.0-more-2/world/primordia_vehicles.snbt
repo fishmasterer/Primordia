@@ -1,0 +1,74 @@
+{
+    DataVersion: 7,
+    Garages: [
+        {
+            Designs: [
+                {
+                    Author: "test-mock-player",
+                    By: [I; -1714722758, 1177373787, -1778284278, 956415573],
+                    Code: "v3|m1|Hauler|9c6b3c,e8dcc0||v_beam=202,204;v_wheel=1034,303;v_bed=203;v_crate=213;v_bench=214",
+                    Created: 0L,
+                    Id: [I; 1849330133, 786776302, -1672895518, -232874989],
+                    Locked: 0b,
+                    Name: "Hauler",
+                    Updated: 0L
+                }
+            ],
+            Player: [I; -1714722758, 1177373787, -1778284278, 956415573]
+        }
+    ],
+    Posts: [],
+    Towns: [
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; -579234349, -1337899122, -1711242440, 944483893],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Own: 1b,
+            Shelf: [],
+            Town: [I; 683381055, 1585269340, -1738313693, -1701203807],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [
+                {
+                    Domain: "land",
+                    Harvests: 0b,
+                    Id: [I; 1978642032, -346210251, -1959476159, -1197882862],
+                    Name: "First"
+                },
+                {
+                    Domain: "land",
+                    Harvests: 0b,
+                    Id: [I; 1357733064, 389365985, -1674610176, 1988100073],
+                    Name: "Stray",
+                    Tow: {
+                        At: 0L,
+                        Dim: "minecraft:overworld",
+                        Pos: [I; -7697518, -20, 7759126]
+                    }
+                }
+            ],
+            Lost: [],
+            Shelf: [],
+            Town: [I; -841360711, -1670953983, -1148351921, -1948777101],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; 858089866, -1558298038, -1233097667, 1780833408],
+            Wrecks: []
+        }
+    ]
+}

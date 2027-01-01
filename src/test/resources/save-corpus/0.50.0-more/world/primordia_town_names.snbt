@@ -1,0 +1,19 @@
+{
+    DataVersion: 1,
+    Towns: {
+        e15b7d06-6d77-41ae-bdfa-243c403e9231: {
+            Last: {},
+            Points: {
+                mercy: -45
+            }
+        },
+        f72077d7-11e2-48ed-8cd1-7b7f18764ff6: {
+            Last: {
+                buried_foes: 0L
+            },
+            Points: {
+                mercy: 3
+            }
+        }
+    }
+}

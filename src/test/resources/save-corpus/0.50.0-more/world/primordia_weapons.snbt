@@ -1,0 +1,67 @@
+{
+    DataVersion: 2,
+    Books: {
+        05286eea-3751-4f3c-813e-9e7b5e9114bf: {
+            Designs: [],
+            Points: {
+                twin_spur: 160.0d
+            },
+            Stamina: 130.0d,
+            Weapons: []
+        },
+        5dcd1de7-8a3f-41cc-bf16-dd73813061be: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "needle_teeth.96/wrapped_brow.98/short_jaw.101/stub_hinge.102",
+                    From: "Foeholm",
+                    Id: [I; -224174645, 116213095, -1551847739, 1963457746],
+                    Quality: "plain",
+                    Won: 1b
+                }
+            ]
+        },
+        97245392-bfc9-4e26-9f6e-c1c1331acafa: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "needle_teeth.101/plain_brow.106/broad_jaw.91/stub_hinge.99",
+                    From: "Redcrag",
+                    Id: [I; -1119339637, -1690611849, -1931494802, -940277184],
+                    Quality: "fine",
+                    Wearer: [I; -1759226990, -1077326298, -1620131391, 857393914],
+                    Won: 1b
+                }
+            ]
+        },
+        990dc97a-fb9d-401b-9fd8-df4f7be89a39: {
+            Designs: [
+                "hooked_rake.100/plain_cuff.100/forearm.100/no_spur.100"
+            ],
+            Points: {
+                thorn_spur: 6.2d
+            },
+            Stamina: 110.0d,
+            Weapons: []
+        },
+        fb97f664-60a1-4ed7-b462-408ce49b6abc: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "nippers.106/plain_brow.110/broad_jaw.107/plain_hinge.108",
+                    From: "Foeholm",
+                    Id: [I; -1072740545, 2021607509, -2096764745, 197535166],
+                    Quality: "plain",
+                    Won: 1b
+                }
+            ]
+        }
+    },
+    Chiefs: []
+}

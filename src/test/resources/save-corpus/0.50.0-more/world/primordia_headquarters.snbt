@@ -1,0 +1,29 @@
+{
+    DataVersion: 1,
+    Bonds: {},
+    Capitals: [
+        {
+            City: 0,
+            Empire: "primordia:lumen",
+            Kind: "devout",
+            Planet: "primordia:galaxy/59/0",
+            Room: [I; -148, -16, -88, 88, 96, 88],
+            Turn: 1,
+            X: -42,
+            Y: 62,
+            Z: -546
+        }
+    ],
+    Commissions: {
+        "b947fbc7-4212-4af0-a8e7-96c9e084b23b|primordia:realm_1": [I; 0, 0, 0, 10]
+    },
+    Hired: {},
+    Lots: {},
+    NoPlace: [],
+    Owed: {},
+    Received: {},
+    Since: 0L,
+    Stations: [],
+    Trained: [],
+    Used: {}
+}

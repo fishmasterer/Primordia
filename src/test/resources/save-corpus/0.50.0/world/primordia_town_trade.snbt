@@ -1,0 +1,16 @@
+{
+    DataVersion: 1,
+    MeterGained: {
+        "2fea5c0e-b5b3-44ef-adc9-b7b92607f384>a519b10c-208e-4271-b737-a0f2c5b94f43": [L; 0L, 1L]
+    },
+    Received: {
+        a519b10c-208e-4271-b737-a0f2c5b94f43: [L; 0L, 1L]
+    },
+    RouteDone: {
+        "2fea5c0e-b5b3-44ef-adc9-b7b92607f384>a519b10c-208e-4271-b737-a0f2c5b94f43": [L; 0L, 1L]
+    },
+    Routes: [
+        "2fea5c0e-b5b3-44ef-adc9-b7b92607f384>a519b10c-208e-4271-b737-a0f2c5b94f43"
+    ],
+    Wants: {}
+}

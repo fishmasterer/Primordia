@@ -1,0 +1,256 @@
+{
+    AbsorptionAmount: 0.0f,
+    Age: 0,
+    Air: 300s,
+    ArmorDropChances: [
+        0.085f,
+        0.085f,
+        0.085f,
+        0.085f
+    ],
+    ArmorItems: [
+        {},
+        {},
+        {},
+        {}
+    ],
+    Brain: {
+        memories: {}
+    },
+    CanPickUpLoot: 0b,
+    CustomName: '"Nylux"',
+    DeathTime: 0s,
+    FallDistance: 0.0f,
+    FallFlying: 0b,
+    Fire: -1s,
+    ForcedAge: 0,
+    HandDropChances: [
+        0.085f,
+        0.085f
+    ],
+    HandItems: [
+        {},
+        {}
+    ],
+    Health: 44.0f,
+    HurtByTimestamp: 0,
+    HurtTime: 0s,
+    InLove: 0,
+    Invulnerable: 0b,
+    LeftHanded: 0b,
+    Motion: [
+        -0.17395015269618888d,
+        0.2265334250590591d,
+        0.004710396939496491d
+    ],
+    NeoForgeData: {},
+    NoGravity: 1b,
+    OnGround: 0b,
+    PersistenceRequired: 1b,
+    PortalCooldown: 0,
+    Pos: [
+        -7697487.5814756015d,
+        2.618095861666762d,
+        7759138.393890261d
+    ],
+    PrimordiaCreature: {
+        colour_variant: -1,
+        data_version: 2,
+        dwelling: "underground",
+        genome: {
+            author: "00000000-0000-0000-0000-000000000000",
+            build: {
+                depth: 0.8075582722699939d,
+                head_tall: 0.9215649258631133d,
+                head_wide: 0.9781886338573009d
+            },
+            format: 1,
+            id: "ea86e209-3ee2-170f-42a2-5b48ac8ab8d0",
+            name: "Nylux",
+            paint: {
+                accent: "#FCF3D4",
+                base: "#E6C170",
+                detail: "#7A4A22",
+                pattern: "calm_patches"
+            },
+            parts: [
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.6085404669551697d,
+                    seg: 0.75d,
+                    shape: {
+                        length: 0.9d,
+                        width: 0.62d
+                    }
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.7654774498465596d,
+                    seg: 0.25d,
+                    shape: {
+                        length: 0.9d,
+                        width: 0.62d
+                    }
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.6679970142521092d,
+                    seg: 0.5d,
+                    shape: {
+                        length: 0.9d,
+                        width: 0.62d
+                    }
+                },
+                {
+                    part: "primordia:mouth_basic",
+                    scale: 0.7488909512133312d,
+                    seg: 1.0d,
+                    shape: {
+                        length: 0.7522478815527669d,
+                        width: 0.7542836117007489d
+                    }
+                },
+                {
+                    angle: 322.5843446137253d,
+                    mirror: 1b,
+                    part: "primordia:eyes_goat",
+                    scale: 1.123205803953821d,
+                    seg: 0.92d
+                },
+                {
+                    part: "primordia:head_dome",
+                    scale: 0.7836484030498092d,
+                    seg: 0.92d
+                },
+                {
+                    angle: 100.0d,
+                    mirror: 1b,
+                    part: "primordia:arm_grasper",
+                    scale: 0.6226025044252319d,
+                    seg: 0.75d
+                },
+                {
+                    angle: 30.0d,
+                    mirror: 1b,
+                    part: "primordia:antennae",
+                    scale: 0.6609139554361589d,
+                    seg: 0.93d
+                },
+                {
+                    part: "primordia:kit_home_critter",
+                    scale: 0.8024869388563967d,
+                    seg: 0.5d,
+                    shape: {
+                        width: 1.1427131914199735d
+                    }
+                },
+                {
+                    part: "primordia:detail_crest",
+                    seg: 0.45d
+                },
+                {
+                    angle: 75.0d,
+                    mirror: 1b,
+                    part: "primordia:wing_membrane",
+                    scale: 0.8d,
+                    seg: 0.6d
+                }
+            ],
+            spine: {
+                length: 0.6018652041422975d,
+                segments: [
+                    {
+                        pitch: -3.6656401972925075d,
+                        radius: 0.08577033039667228d,
+                        t: 0.0d
+                    },
+                    {
+                        pitch: 1.0624714695799096d,
+                        radius: 0.16208364629178812d,
+                        t: 0.3333333333333333d
+                    },
+                    {
+                        pitch: 7.5764599766490734d,
+                        radius: 0.18340248219468763d,
+                        t: 0.6666666666666666d
+                    },
+                    {
+                        pitch: 9.453045630130905d,
+                        radius: 0.09553836940002927d,
+                        t: 0.9d
+                    },
+                    {
+                        pitch: 9.453045630130905d,
+                        radius: 0.06352894066191246d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        },
+        order: "follow",
+        wild: {
+            mark: {
+                Context: "cave",
+                Herd: 7076L,
+                Niche: "roof_gliders",
+                Rhythm: "restless",
+                SpawnedAt: 27902L
+            }
+        }
+    },
+    Rotation: [
+        61.38954f,
+        0.0f
+    ],
+    Sitting: 0b,
+    UUID: [I; -766430812, 42025875, -1779157183, 937065163],
+    attributes: [
+        {
+            base: 28.0d,
+            id: "minecraft:generic.follow_range"
+        },
+        {
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 0.31d,
+            id: "minecraft:generic.movement_speed"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 4.0d,
+            id: "minecraft:generic.attack_damage"
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        },
+        {
+            base: 44.0d,
+            id: "minecraft:generic.max_health"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 8.0d,
+            id: "minecraft:generic.armor"
+        },
+        {
+            base: 0.6d,
+            id: "minecraft:generic.jump_strength"
+        }
+    ],
+    id: "primordia:creature"
+}

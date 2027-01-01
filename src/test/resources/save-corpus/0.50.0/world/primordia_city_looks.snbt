@@ -1,0 +1,70 @@
+{
+    DataVersion: 1,
+    Cities: {
+        a5465922-20fa-090b-75ab-0c17bcc6f200: {
+            By: [I; -1018931852, -1229111240, -1966817221, -254755823],
+            Day: 1L,
+            Pieces: [
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red"
+            ],
+            Ruins: [I; 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21],
+            Shown: []
+        },
+        e1b54c95-1f7f-bef2-5c6e-42a28fa0c1f3: {
+            Day: 1L,
+            Pieces: [
+                "devout:birch:orange",
+                "devout:birch:orange",
+                "devout:birch:orange",
+                "devout:birch:orange",
+                "devout:birch:orange",
+                "devout:birch:orange",
+                "devout:birch:orange",
+                "devout:birch:orange",
+                "devout:birch:orange",
+                "devout:birch:orange",
+                "devout:birch:orange",
+                "devout:birch:orange",
+                "devout:birch:orange",
+                "devout:birch:orange",
+                "devout:birch:orange",
+                "devout:birch:orange",
+                "devout:birch:orange",
+                "devout:birch:orange",
+                "devout:birch:orange",
+                "devout:birch:orange",
+                "devout:birch:orange",
+                "devout:birch:orange",
+                "devout:birch:orange",
+                "devout:birch:orange",
+                "devout:birch:orange"
+            ],
+            Ruins: [],
+            Shown: []
+        }
+    }
+}

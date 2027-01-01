@@ -1,0 +1,27 @@
+{
+    DataVersion: 3,
+    AbsorbedBy: {},
+    Festivals: {},
+    LastAct: {
+        8d57764a-8557-4030-ad2f-7b890c90cf62: 6L
+    },
+    Minds: {
+        8d57764a-8557-4030-ad2f-7b890c90cf62: {
+            Last: [I; 596979634, -1847899298, -1556451467, -261817307],
+            Left: 0,
+            Round: 0L
+        }
+    },
+    Partner: {},
+    Pending: {
+        8d57764a-8557-4030-ad2f-7b890c90cf62: {
+            Due: 8L,
+            Target: [I; -689127307, 621691966, -1456814538, -1402792398]
+        }
+    },
+    Plans: {
+        Old: 0b,
+        Towns: {}
+    },
+    Shores: {}
+}

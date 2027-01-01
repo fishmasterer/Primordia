@@ -1,0 +1,14 @@
+{
+    "primordia:journal": {
+        book_given: 1b,
+        data_version: 3,
+        extras: {
+            tallies: {
+                stat.money_spent: 1000,
+                stat.since: -1,
+                stat.vehicles_lost: 1,
+                vehicles_built: 1
+            }
+        }
+    }
+}

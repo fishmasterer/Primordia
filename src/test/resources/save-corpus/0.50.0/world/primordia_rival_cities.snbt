@@ -1,0 +1,304 @@
+{
+    DataVersion: 13,
+    Atlas: {},
+    Castles: [],
+    Charters: {},
+    ChartersTaken: {},
+    Cities: [
+        {
+            Buildings: [
+                "house"
+            ],
+            Citizens: 12,
+            Colour: 0,
+            Dim: "minecraft:overworld",
+            Garrison: [
+                {
+                    Home: "city/bcb44208-1673-4b62-9c0d-d252d0013458",
+                    Hurt: [L;],
+                    Id: [I; 129158727, -1629339716, -1259263667, 1757277740],
+                    Rank: "GUARD",
+                    Size: 8,
+                    Species: [I; -1638432671, 1308508849, -1161140911, -639960029],
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/bcb44208-1673-4b62-9c0d-d252d0013458",
+                    Hurt: [L;],
+                    Id: [I; 2017136105, -404212900, -1540313045, 80847176],
+                    Rank: "GUARD",
+                    Size: 6,
+                    Species: [I; -1638432671, 1308508849, -1161140911, -639960029],
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            GuardBonus: 0,
+            Id: [I; -1129037304, 376654690, -1676815790, -805227432],
+            LastDay: 9223372036854775807L,
+            LastDefeat: -1L,
+            Level: 2,
+            Met: 1b,
+            Name: "Ironwatch",
+            Pos: [I; -7663507, -59, 7762060],
+            RingLevel: 2,
+            Speciality: "minecraft:clay_ball",
+            Species: [I; -1638432671, 1308508849, -1161140911, -639960029],
+            StockFOOD: 100L,
+            StockFUEL: 0L,
+            StockMATERIALS: 0L,
+            StockWEALTH: 0L,
+            Trait: "BUILDER",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "loyal",
+                        "gentle"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "fierce",
+                        "generous"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "grasping",
+                        "gentle"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "grasping",
+                        "loyal"
+                    ]
+                }
+            ],
+            Wants: [
+                "minecraft:leather"
+            ],
+            WantsDay: 0L
+        },
+        {
+            Buildings: [
+                "house",
+                "house",
+                "house",
+                "house",
+                "market",
+                "granary",
+                "barracks"
+            ],
+            Citizens: 24,
+            Colour: 0,
+            Dim: "minecraft:overworld",
+            Garrison: [
+                {
+                    Home: "city/a4207ebc-e1bd-4469-9072-5505f2daebdd",
+                    Hurt: [L; 1L],
+                    Id: [I; 1557651318, 2140617132, -1366280311, 1720295049],
+                    Rank: "GUARD",
+                    Size: 5,
+                    Species: [I; 173821698, -1774502797, -2016294286, 1321710483],
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/a4207ebc-e1bd-4469-9072-5505f2daebdd",
+                    Hurt: [L;],
+                    Id: [I; -2090826395, 1381905050, -1364657118, -1752900936],
+                    Rank: "GUARD",
+                    Size: 1,
+                    Species: [I; 173821698, -1774502797, -2016294286, 1321710483],
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/a4207ebc-e1bd-4469-9072-5505f2daebdd",
+                    Hurt: [L; 1L, 1L, 1L, 1L, 1L, 1L, 1L],
+                    Id: [I; 191831023, -873511811, -2062805919, -284085029],
+                    Rank: "GUARD",
+                    Size: 12,
+                    Species: [I; -1638432671, 1308508849, -1161140911, -639960029],
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            GuardBonus: 0,
+            Id: [I; -1541374276, -507689879, -1871555323, -220533795],
+            LastDay: 9223372036854775807L,
+            LastDefeat: -1L,
+            Level: 3,
+            Met: 1b,
+            Name: "Fernhaven",
+            Pos: [I; -7663507, -61, 7762660],
+            RingLevel: 3,
+            Speciality: "minecraft:clay_ball",
+            Species: [I; 173821698, -1774502797, -2016294286, 1321710483],
+            StockFOOD: 432L,
+            StockFUEL: 0L,
+            StockMATERIALS: 60L,
+            StockWEALTH: 15L,
+            Trait: "MERCHANT",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "generous",
+                        "fierce"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "fierce",
+                        "sly"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "fierce",
+                        "loyal"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "gentle",
+                        "sly"
+                    ]
+                }
+            ],
+            Wants: [
+                "minecraft:leather"
+            ],
+            WantsDay: 0L
+        },
+        {
+            Buildings: [
+                "house"
+            ],
+            Citizens: 12,
+            Colour: 0,
+            Dim: "minecraft:overworld",
+            Garrison: [
+                {
+                    Home: "city/6700aa5f-d4bf-422d-9417-9c5af92ab5e8",
+                    Hurt: [L;],
+                    Id: [I; 2020423866, -633261479, -2030041101, 245254432],
+                    Rank: "GUARD",
+                    Size: 8,
+                    Species: [I; -1638432671, 1308508849, -1161140911, -639960029],
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/6700aa5f-d4bf-422d-9417-9c5af92ab5e8",
+                    Hurt: [L;],
+                    Id: [I; -1866983150, 1553412361, -1267059311, -302521233],
+                    Rank: "GUARD",
+                    Size: 6,
+                    Species: [I; -1638432671, 1308508849, -1161140911, -639960029],
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            GuardBonus: 0,
+            Id: [I; 1728096863, -725663187, -1810391974, -114641432],
+            LastDay: 9223372036854775807L,
+            LastDefeat: -1L,
+            Level: 2,
+            Met: 1b,
+            Name: "Lastholm",
+            Pos: [I; -7662907, -59, 7763060],
+            RingLevel: 2,
+            Speciality: "minecraft:clay_ball",
+            Species: [I; -1638432671, 1308508849, -1161140911, -639960029],
+            StockFOOD: 100L,
+            StockFUEL: 0L,
+            StockMATERIALS: 0L,
+            StockWEALTH: 0L,
+            Trait: "BUILDER",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "sly",
+                        "gentle"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "generous",
+                        "sly"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "loyal",
+                        "generous"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "grasping",
+                        "loyal"
+                    ]
+                }
+            ],
+            Wants: [
+                "minecraft:leather"
+            ],
+            WantsDay: 0L
+        }
+    ],
+    Conquest: [],
+    Far: {},
+    FarCastles: [],
+    FarOn: 1b,
+    GarrisonSize: 2,
+    Halves: {
+        a4207ebc-e1bd-4469-9072-5505f2daebdd: [I; 43, 43]
+    },
+    Lords: {},
+    MetTowns: {
+        fa7bce99-92c5-4820-b2b8-4d95ed4b340d: [
+            "fc2c0988-4578-4c32-99d5-7c3efebb9316"
+        ]
+    },
+    MopUp: {},
+    Nodes: {},
+    Races: [],
+    RacesMoved: {},
+    Rings: "WIDE",
+    Settled: [],
+    Shelves: {},
+    Shown: {
+        a4207ebc-e1bd-4469-9072-5505f2daebdd: [I; 0, 2, 3]
+    },
+    Standings: [],
+    Version: 1,
+    Works: {}
+}

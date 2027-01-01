@@ -1,0 +1,26 @@
+{
+    DataVersion: 1,
+    Towns: {
+        0c02b3f8-3671-4c84-8b45-bc33859a7dcf: {
+            Goal: {
+                Day: 10L,
+                Got: 15,
+                Job: "hunter",
+                Met: 1b,
+                Plot: "",
+                Target: 15
+            },
+            Leaders: {
+                "crew/hunter": "1d914ae0-d1ed-46ad-8383-4066f26da21a"
+            },
+            Shares: {},
+            Standings: {
+                hunter: {
+                    Better: 11L,
+                    Goals: 10,
+                    Specialty: "trappers"
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,206 @@
+{
+    "primordia:evolution": {
+        data_version: 2,
+        dna: 405,
+        lifetime_dna: 305,
+        stages: {
+            creature: {
+                goals: {
+                    apex_calmed: 1b,
+                    apex_dealt: 1b,
+                    hunts: {
+                        befriended: [
+                            "BADLANDS"
+                        ],
+                        dealt: [
+                            "BADLANDS"
+                        ]
+                    }
+                },
+                social_acts: 10
+            }
+        },
+        unlocked: [
+            "primordia:eyes_basic",
+            "primordia:ears_long",
+            "primordia:ears_round",
+            "primordia:leg_stout",
+            "primordia:ears_pointed",
+            "primordia:body_plates",
+            "primordia:spikes_back",
+            "primordia:mouth_basic"
+        ]
+    },
+    "primordia:journal": {
+        bodies: [
+            {
+                body: {
+                    author: "f6603ee5-8f61-4280-ac30-2d205ccd8f44",
+                    format: 1,
+                    id: "d9ccaa26-9624-4007-a0c1-d080b1682c40",
+                    name: "test-mock-player",
+                    parts: [
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.25d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.75d
+                        },
+                        {
+                            part: "primordia:mouth_basic",
+                            seg: 1.0d
+                        },
+                        {
+                            angle: 30.0d,
+                            mirror: 1b,
+                            part: "primordia:eyes_basic",
+                            seg: 0.95d
+                        }
+                    ],
+                    spine: {
+                        length: 1.2d,
+                        segments: [
+                            {
+                                radius: 0.25d,
+                                t: 0.0d
+                            },
+                            {
+                                pitch: -5.0d,
+                                radius: 0.4d,
+                                t: 0.5d
+                            },
+                            {
+                                pitch: 10.0d,
+                                radius: 0.25d,
+                                t: 1.0d
+                            }
+                        ]
+                    }
+                },
+                day: 1L
+            },
+            {
+                body: {
+                    author: "f6603ee5-8f61-4280-ac30-2d205ccd8f44",
+                    format: 1,
+                    id: "d2fdaf71-f912-4084-b788-7432acabdcaf",
+                    name: "Skitter",
+                    paint: {
+                        accent: "#A040C0",
+                        base: "#2E2A44",
+                        detail: "#101018",
+                        pattern: "spots"
+                    },
+                    parts: [
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            scale: 0.8d,
+                            seg: 0.15d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            scale: 0.8d,
+                            seg: 0.5d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            scale: 0.8d,
+                            seg: 0.85d
+                        },
+                        {
+                            part: "primordia:mouth_crusher",
+                            scale: 0.9d,
+                            seg: 1.0d
+                        }
+                    ],
+                    spine: {
+                        length: 1.8d,
+                        segments: [
+                            {
+                                radius: 0.25d,
+                                t: 0.0d
+                            },
+                            {
+                                pitch: -5.0d,
+                                radius: 0.4d,
+                                t: 0.5d
+                            },
+                            {
+                                pitch: 10.0d,
+                                radius: 0.25d,
+                                t: 1.0d
+                            }
+                        ]
+                    }
+                },
+                day: 1L
+            }
+        ],
+        book_given: 1b,
+        chronicle: [
+            {
+                day: 1L,
+                detail: "stages/ready",
+                kind: "milestone",
+                subject: "Your Kind Is Ready"
+            },
+            {
+                day: 1L,
+                detail: "Landborn",
+                kind: "stage",
+                subject: "tide_pool"
+            },
+            {
+                day: 1L,
+                detail: "Adaptive",
+                kind: "stage",
+                subject: "creature"
+            },
+            {
+                day: 1L,
+                detail: "feat/never_fell",
+                kind: "milestone",
+                subject: "Never fell"
+            },
+            {
+                day: 1L,
+                detail: "feat/no_kills",
+                kind: "milestone",
+                subject: "Clean claws"
+            },
+            {
+                day: 1L,
+                detail: "tribe",
+                kind: "founded",
+                subject: "test-mock-player Tribe"
+            },
+            {
+                day: 1L,
+                detail: "stages/founded",
+                kind: "milestone",
+                subject: "A Tribe Is Born"
+            }
+        ],
+        data_version: 3,
+        extras: {
+            tallies: {
+                stat.since: -1
+            },
+            unread: [
+                "chronicle"
+            ]
+        }
+    }
+}

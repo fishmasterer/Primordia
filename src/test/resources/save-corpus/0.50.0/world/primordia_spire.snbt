@@ -1,0 +1,17 @@
+{
+    DataVersion: 2,
+    Endings: {
+        7bd765ae-0508-46a3-86dc-0685da18ac92: "union"
+    },
+    Gifts: {
+        7bd765ae-0508-46a3-86dc-0685da18ac92: {
+            Flown: {
+                2a227754-5747-4bf9-9664-18262996d4c0: 1
+            }
+        }
+    },
+    Raised: {
+        7bd765ae-0508-46a3-86dc-0685da18ac92: 0L
+    },
+    Stones: []
+}

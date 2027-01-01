@@ -1,0 +1,173 @@
+{
+    DataVersion: 2,
+    Clans: [],
+    Leaders: [
+        {
+            City: [I; 332162982, 1669739272, -949026982, -1128337471],
+            Hiding: 0b,
+            Id: [I; -1774652575, -580960387, -1537622967, 1184612425],
+            LookSeed: -3124766979597476663L,
+            Name: "Bretail",
+            ParentSeed: 0L,
+            Since: 0L,
+            Trait: "MARTIAL"
+        },
+        {
+            City: [I; 1346067225, 1645947698, -2047387232, 1498391347],
+            Hiding: 0b,
+            Id: [I; -167975717, 1642607914, -1253199781, 213686725],
+            LookSeed: -3041052653794326527L,
+            Name: "Tu",
+            ParentSeed: 0L,
+            Since: 0L,
+            Trait: "MERCHANT"
+        },
+        {
+            City: [I; -730627998, 1069960084, -2087844387, -863290369],
+            Hiding: 0b,
+            Id: [I; -141054590, -204524317, -1861115820, 1284500901],
+            LookSeed: 6340370909874712683L,
+            Name: "Leebeem",
+            ParentSeed: 0L,
+            Since: 0L,
+            Trait: "BUILDER"
+        },
+        {
+            City: [I; -190034140, 1451248998, -2092565932, -1339615280],
+            Hiding: 0b,
+            Id: [I; 2026072894, -488623735, -1883886407, -22887306],
+            LookSeed: 8640636856597699254L,
+            Name: "Fer",
+            ParentSeed: 0L,
+            Since: 0L,
+            Trait: "BUILDER"
+        },
+        {
+            City: [I; 2092392287, -172341453, -2129531183, -644520616],
+            Hiding: 0b,
+            Id: [I; -450531923, 1335901600, -1866619295, -706302803],
+            LookSeed: -169252711795056021L,
+            Name: "Puzai",
+            ParentSeed: 0L,
+            Since: 0L,
+            Trait: "MERCHANT"
+        },
+        {
+            City: [I; -2094029123, -1583265112, -1942028579, 1157462089],
+            Hiding: 0b,
+            Id: [I; -681792087, -1200079128, -1183877248, -56537940],
+            LookSeed: 1085746158361129697L,
+            Name: "Jeebath",
+            ParentSeed: 0L,
+            Since: 0L,
+            Trait: "BUILDER"
+        },
+        {
+            City: [I; -1696062160, -585873457, -1240291034, -1353835943],
+            Hiding: 0b,
+            Id: [I; 763284624, 1433615051, -2099084162, -1903159729],
+            LookSeed: 3241056909882187158L,
+            Name: "Krecheeth",
+            ParentSeed: 0L,
+            Since: 0L,
+            Trait: "BUILDER"
+        },
+        {
+            City: [I; 1249591113, 695420483, -2018238433, -2000778782],
+            Hiding: 0b,
+            Id: [I; 305230510, 1790523595, -1795012937, -1110015912],
+            LookSeed: -3616637518812950623L,
+            Name: "Sesez",
+            ParentSeed: 0L,
+            Since: 0L,
+            Trait: "BUILDER"
+        },
+        {
+            City: [I; -179123833, -1468904633, -1280246195, -2058977220],
+            Hiding: 0b,
+            Id: [I; 147433470, 32325465, -2001919978, -737974652],
+            LookSeed: 5107706268872919931L,
+            Name: "Boun",
+            ParentSeed: 0L,
+            Since: 0L,
+            Trait: "BUILDER"
+        },
+        {
+            City: [I; 1097038916, -232108886, -1818818901, -1637620867],
+            Hiding: 0b,
+            Id: [I; 1679137684, 292565917, -1136273191, -119682729],
+            LookSeed: -3245834262694744105L,
+            Name: "Kraibind",
+            ParentSeed: 0L,
+            Since: 0L,
+            Trait: "BUILDER"
+        },
+        {
+            City: [I; -228190624, -61846524, -1297561346, 1185851442],
+            Hiding: 1b,
+            Id: [I; 323211016, -839699716, -2106482401, 1712234570],
+            LookSeed: 4669914636953248822L,
+            Name: "Doosee",
+            ParentSeed: 0L,
+            Since: 0L,
+            Trait: "BUILDER"
+        },
+        {
+            City: [I; 1789098542, -250788883, -1640424404, 68680220],
+            Hiding: 0b,
+            Id: [I; 514911272, -1775683850, -1302185172, 1062824813],
+            LookSeed: -821231819153557007L,
+            Name: "Jeedreem",
+            ParentSeed: 0L,
+            Since: 0L,
+            Trait: "MARTIAL"
+        },
+        {
+            City: [I; 1531305191, -1858255645, -1853908532, 169884086],
+            Hiding: 0b,
+            Id: [I; -451539063, 1848326565, -1648666001, 1691379138],
+            LookSeed: -3874708475810579115L,
+            Name: "Driajeen",
+            ParentSeed: 0L,
+            Since: 0L,
+            Trait: "BUILDER"
+        },
+        {
+            City: [I; 1002436037, 1966558331, -1770459790, 2138890986],
+            Hiding: 1b,
+            Id: [I; 1909178659, 1175401957, -1630236482, -1752925898],
+            LookSeed: -5924739610351784303L,
+            Name: "Briadriam",
+            ParentSeed: 0L,
+            Since: 0L,
+            Trait: "BUILDER"
+        },
+        {
+            City: [I; -933808073, -884913278, -1832842394, -1136976124],
+            Hiding: 0b,
+            Id: [I; -653536301, -388877357, -1412391931, 1412441234],
+            LookSeed: 6527461134909985926L,
+            Name: "Jeep",
+            ParentSeed: 0L,
+            Since: 0L,
+            Trait: "BUILDER"
+        },
+        {
+            City: [I; -975599518, 1501905178, -1108751033, -1428334454],
+            Hiding: 0b,
+            Id: [I; 203937523, -2085668724, -2086781713, 682119279],
+            LookSeed: 8660498112732207504L,
+            Name: "Puzooth",
+            ParentSeed: 0L,
+            Since: 0L,
+            Trait: "MERCHANT"
+        }
+    ],
+    Standings: {
+        5b45dce7-913d-44e3-917f-99cc0a2039b6: {
+            Renown: 151.0913338755958d,
+            Sway: 108.14651626174222d
+        }
+    },
+    Votes: []
+}

@@ -1,0 +1,57 @@
+{
+    DataVersion: 1,
+    Chiefs: {
+        30a10e4e-b678-4b60-961b-2619c78b6f61: {
+            Next: 0L,
+            Open: {
+                Prize: "crackers.95/horn_brow.108/stout_jaw.102/disc_hinge.95",
+                Quality: "plain",
+                Rivals: [
+                    {
+                        From: "Nybo Tribe",
+                        Grade: 1,
+                        Name: "Rairiap",
+                        Species: [I; -1250148307, 294999453, -22040874, 1921957609]
+                    },
+                    {
+                        From: "Nesvale Tribe",
+                        Grade: 2,
+                        Name: "Sodaiz",
+                        Species: [I; 1335291525, 1867000418, -544141566, -784889887]
+                    },
+                    {
+                        From: "Yarix Tribe",
+                        Grade: 2,
+                        Name: "Deefeeth",
+                        Species: [I; 1335291525, 1867000418, -544141566, -784889887]
+                    },
+                    {
+                        From: "Vorix Tribe",
+                        Grade: 4,
+                        Name: "Lusheeg",
+                        Species: [I; 595410215, 1466731751, 913059240, -405316081]
+                    },
+                    {
+                        From: "Velelvin Tribe",
+                        Grade: 1,
+                        Name: "Valep",
+                        Species: [I; -510266997, 695268120, -1479241680, 1542383804]
+                    },
+                    {
+                        From: "Nybo Tribe",
+                        Grade: 3,
+                        Name: "Brachais",
+                        Species: [I; -1250148307, 294999453, -22040874, 1921957609]
+                    },
+                    {
+                        From: "Nesvale Tribe",
+                        Grade: 3,
+                        Name: "Heeheel",
+                        Species: [I; 1335291525, 1867000418, -544141566, -784889887]
+                    }
+                ],
+                Seed: -5979922277762100112L
+            }
+        }
+    }
+}
