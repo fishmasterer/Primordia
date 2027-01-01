@@ -1190,6 +1190,14 @@ tasks.register('phoneUpdaterJar', Jar) {
     archiveVersion = ''
     from sourceSets.phonePack.output
 }
+// What lies in the builds repository under each version's name, for copies of Play Primordia that look there and not at the releases.
+tasks.register('desktopUpdaterJar', Jar) {
+    archiveBaseName = 'primordia-desktop-updater'
+    archiveVersion = ''
+    manifest { attributes 'Automatic-Module-Name': 'primordia.updater' } // its file name would make it "primordia", the mod's own
+    from(sourceSets.phonePack.output) { exclude 'META-INF/services/**' }
+    from('src/phonePack/desktop')
+}
 tasks.register('phonePack', Zip) {
     group = 'build'
     description = 'Builds the pack that installs Primordia in the Zalith app on an Android phone.'
