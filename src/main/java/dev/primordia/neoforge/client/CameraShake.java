@@ -27,7 +27,7 @@ public final class CameraShake {
         if (mc.level == null || !PrimordiaConfig.get(PrimordiaClientConfig.SCREEN_SHAKE)) return;
         // A stronger shake replaces a weaker one still running.
         long now = mc.level.getGameTime();
-        double current = strength * Math.max(0, 1 - (double) (now - startTick) / Math.max(1, duration));
+        double current = now < startTick ? 0 : strength * Math.max(0, 1 - (double) (now - startTick) / Math.max(1, duration));
         if (s < current) return;
         strength = s;
         startTick = now;
@@ -40,7 +40,7 @@ public final class CameraShake {
         if (strength <= 0 || mc.level == null) return;
         double age = mc.level.getGameTime() - startTick + e.getPartialTick();
         double deg = CombatRules.shakeDegrees(strength, (int) age, duration) * mc.options.damageTiltStrength().get();
-        if (deg <= 0) { if (age >= duration) strength = 0; return; }
+        if (deg <= 0) { if (age < 0 || age >= duration) strength = 0; return; }
         double t = age * 2.7;
         e.setPitch((float) (e.getPitch() + Math.sin(t * 1.9) * deg * 0.6));
         e.setYaw((float) (e.getYaw() + Math.sin(t * 1.3 + 1) * deg * 0.4));
