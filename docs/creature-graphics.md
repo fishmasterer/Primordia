@@ -186,9 +186,9 @@ colours. A sculpted hide in the body colour takes the pattern by itself. Eyes, t
 | Tier | Patterns | Who may wear them |
 | --- | --- | --- |
 | Common | Plain, stripes, spots | Everybody, from the start |
-| Common | Dark back, pale belly, saddle, ridge, mottled, banded tail | Whoever learnt them |
-| Uncommon | Bands, long lines, dapples, patches, belt | Whoever learnt them |
-| Rare | Rosettes, giraffe patches, scales, mask and socks | Whoever learnt them |
+| Common | Dark back, pale belly, saddle, ridge, mottled, banded tail, speckles, brindle, streaks, chevrons, blots, cape, dipped rear, dark socks, dark points, blaze, collar, back line, side line, striped legs, frosted back | Whoever learnt them |
+| Uncommon | Bands, long lines, dapples, patches, belt, marbled, diamonds | Whoever learnt them |
+| Rare | Rosettes, giraffe patches, scales, mask and socks, cheetah | Whoever learnt them |
 | Very rare | Warning rings, eyespots, glow spots | Whoever learnt them |
 
 - Sky, 1 Jan 2027: "don't make them open from the start, at most 3 open from the start". A body keeps the pattern it has on, and a player who changes it in the
@@ -199,6 +199,10 @@ colours. A sculpted hide in the body colour takes the pattern by itself. Eyes, t
 - **Wild species:** `core/wild/WildPatterns.wear` marks a design as it is made, by its kind of animal, its land and its own number. The tier is drawn first, with
   `BucketOdds.DEFAULT` (60, 30, 8.5 and 1.5 in 100). It works in worlds already begun. Creatures already there keep the coat they were saved with. Glow spots
   are only on natives of other planets. A creature's coat, if it is one to be learnt, is on its look label.
+- **Not alike** (Sky, 1 Jan 2027: "We need more variety, especially commons"): a wild coat ("calm_spots") differs by species, from its number: the size of the
+  marks, pale ones for dark, and a second small marking. An animal is one of four of its species ("calm_spots~2", `CoatPatterns.individual`), given as it spawns:
+  its marks sit elsewhere and its base colour is another shade. `ColourMorph` still tints herds on top. A player's design has neither. The lists in `WildPatterns`
+  may not change after 0.49.0 without a way for older worlds to keep their picks.
 - Tests: `coatPatternTests`, and `befriendingTeachesACoatPattern` in the game.
 
 ## Standing on the ground

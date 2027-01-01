@@ -4365,6 +4365,7 @@ public class CreatureEntity extends TamableAnimal {
                 setGenome(dev.primordia.core.wild.Generations.at(genome, dev.primordia.neoforge.data.Evolution.get(near).level(),
                         dev.primordia.neoforge.data.PartDataLoader.INSTANCE));
             }
+            setGenome(dev.primordia.core.genome.CoatPatterns.individual(genome, herd.seed + herd.members)); // no two that stand together look alike
             if ((reason == MobSpawnType.NATURAL || reason == MobSpawnType.CHUNK_GENERATION)
                     && herd.members == dev.primordia.core.progress.StageGoals.ALPHA_HERD_SIZE) {
                 makeAlpha(WildSpawns.nativeParts(level instanceof net.minecraft.server.level.ServerLevel sl
