@@ -3253,8 +3253,20 @@ public class CreatureEntity extends TamableAnimal {
     /** Whether it dies as a body does ({@link dev.primordia.core.anim.DeathMotion}): not a troop, which falls in its own way, nor one that lay there already. */
     public boolean fallsDead() { return deathTime > 0 && squadMarks() == 0 && !isDowned(); }
 
+    private boolean laid;
+    private float wasFaded, isFaded;
+
+    /** Client: lies there dead in a scene, at a tick of its death, with so much of its colour gone. Told every tick. */
+    public void laid(int tick, double faded) {
+        wasFaded = laid ? isFaded : (float) faded;
+        isFaded = (float) faded;
+        laid = true;
+        deathTime = tick;
+    }
+
     /** Client: how far its colour and its light have gone out of it as it dies, 0 to 1. */
     public float faded(float pt) {
+        if (laid) return net.minecraft.util.Mth.lerp(pt, wasFaded, isFaded);
         if (deathTime <= 0) return 0;
         String body = apexBody();
         double from = dev.primordia.core.anim.DeathMotion.lands(body, isApex()), to = dev.primordia.core.anim.DeathMotion.ticks(body, isApex());
