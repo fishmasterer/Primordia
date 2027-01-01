@@ -140,7 +140,9 @@ public final class WildSpawns {
             if (def.unlock().type() == UnlockRule.Type.STARTER) common.add(def);
         }
         var climate = climate(biome);
-        var land = land(biome);
+        int era = WildLooks.era(niche);
+        var pool = WildLooks.pool(era);
+        var land = land(biome, era);
         List<Integer> allowed = new ArrayList<>();
         var plans = dev.primordia.core.wild.BodyPlan.ALL;
         for (int i = 0; i < plans.size(); i++) if (niche.body().plans().contains(plans.get(i).name())) allowed.add(i);
@@ -150,13 +152,13 @@ public final class WildSpawns {
                 : land != null && !climate.isNether() ? dev.primordia.core.wild.BodyPlan.inLand(seed, allowed, land).get(0)
                 : allowed.get(Math.floorMod(seed, allowed.size()));
         // A niche's diet and abilities are part of what it is: try a few designs until one fits (else keep the first).
-        var natives = nativeParts(biome);
-        Genome g = WildDesigns.generate(new Random(seed), plan, climate, land, WildLooks.pool(), common, natives, PartDataLoader.INSTANCE);
+        var natives = nativeParts(biome, pool);
+        Genome g = WildDesigns.generate(new Random(seed), plan, climate, land, pool, common, natives, PartDataLoader.INSTANCE);
         for (int i = 1; i < DESIGN_TRIES && !fits(g, niche); i++) {
-            Genome next = WildDesigns.generate(new Random(seed + i * 0x9E3779B97F4A7C15L), plan, climate, land, WildLooks.pool(), common, natives, PartDataLoader.INSTANCE);
+            Genome next = WildDesigns.generate(new Random(seed + i * 0x9E3779B97F4A7C15L), plan, climate, land, pool, common, natives, PartDataLoader.INSTANCE);
             if (fits(next, niche)) g = next;
         }
-        if (!niche.body().diet().isEmpty() && !fits(g, niche)) g = withDiet(g, niche.body().diet(), common, natives, seed);
+        if (!niche.body().diet().isEmpty() && !fits(g, niche)) g = withDiet(g, niche.body().diet(), common, natives, pool, seed);
         boolean water = niche.context() == dev.primordia.core.wild.spawn.Niche.Context.WATER
                 || niche.context() == dev.primordia.core.wild.spawn.Niche.Context.SURFACE;
         if (water && !dev.primordia.core.part.StatCalculator.profile(g, PartDataLoader.INSTANCE).abilities()
@@ -204,7 +206,7 @@ public final class WildSpawns {
         var natives = nativeParts(biome);
         Genome g = WildDesigns.generate(new Random(seed), index, climate, land(biome), WildLooks.pool(), common, natives, PartDataLoader.INSTANCE);
         if (!dev.primordia.core.progress.Diet.of(g, PartDataLoader.INSTANCE).eatsMeat())
-            g = withDiet(g, List.of("carnivore", "omnivore"), common, natives, seed);
+            g = withDiet(g, List.of("carnivore", "omnivore"), common, natives, WildLooks.pool(), seed);
         if (swims && !dev.primordia.core.part.StatCalculator.profile(g, PartDataLoader.INSTANCE).abilities()
                 .contains(dev.primordia.core.companion.Abilities.SWIM)) {
             var fin = PartDataLoader.INSTANCE.get("primordia:fin_tail");
@@ -213,13 +215,14 @@ public final class WildSpawns {
         return g;
     }
 
-    static Genome withDiet(Genome g, List<String> diets, List<PartDefinition> common, List<PartDefinition> natives, long seed) {
+    static Genome withDiet(Genome g, List<String> diets, List<PartDefinition> common, List<PartDefinition> natives,
+                           dev.primordia.core.wild.WildPool pool, long seed) {
         List<PartDefinition> mouths = new ArrayList<>();
-        for (List<PartDefinition> pool : List.of(common, natives))
-            for (PartDefinition d : pool)
+        for (List<PartDefinition> from : List.of(common, natives))
+            for (PartDefinition d : from)
                 if (d.slot().is(dev.primordia.core.part.PartSlot.MOUTH) && diets.contains(d.diet().id()) && !mouths.contains(d)) mouths.add(d);
         if (mouths.isEmpty()) // none in this biome's pool: any mouth wild life may carry (starter and fossil parts)
-            for (PartDefinition d : WildLooks.pool().of(PartDataLoader.INSTANCE.all().values()))
+            for (PartDefinition d : pool.of(PartDataLoader.INSTANCE.all().values()))
                 if (d.slot().is(dev.primordia.core.part.PartSlot.MOUTH) && diets.contains(d.diet().id())
                         && dev.primordia.core.wild.PlayerDesigns.wildPart(d, PartDataLoader.INSTANCE)) mouths.add(d);
         if (mouths.isEmpty()) return g;
@@ -238,10 +241,16 @@ public final class WildSpawns {
         return out;
     }
 
-    /** Whether a design has a diet the niche allows and every ability it asks for. */
+    /** Whether a design has a diet the niche allows and every ability it asks for, and for a newcomer whether the draw gave it the niche's parts, on an animal such a mouth belongs to. */
     static boolean fits(Genome g, dev.primordia.core.wild.spawn.Niche niche) {
         var body = niche.body();
         if (!body.diet().isEmpty() && !body.diet().contains(dev.primordia.core.progress.Diet.of(g, PartDataLoader.INSTANCE).id())) return false;
+        if (niche.newcomer()) {
+            var worn = g.parts().stream().map(dev.primordia.core.genome.PartPlacement::partId).collect(java.util.stream.Collectors.toSet());
+            if (!worn.containsAll(body.parts())) return false;
+            if (body.parts().stream().anyMatch(id -> PartDataLoader.INSTANCE.get(id).filter(d -> d.slot().is(dev.primordia.core.part.PartSlot.MOUTH)).isPresent())
+                    && !WildDesigns.faceSuits(g, PartDataLoader.INSTANCE)) return false;
+        }
         if (body.abilities().isEmpty()) return true;
         var have = dev.primordia.core.part.StatCalculator.profile(g, PartDataLoader.INSTANCE).abilities();
         for (String a : body.abilities()) if (!have.contains(a)) return false;
@@ -263,8 +272,11 @@ public final class WildSpawns {
      * The land a biome's species are made for ({@link dev.primordia.core.wild.Land}), or null: in a world begun before
      * lands ({@link WildLooks}), in the Nether and on the planets, which have looks of their own, and in the sea and caves.
      */
-    public static dev.primordia.core.wild.Land land(net.minecraft.core.Holder<Biome> biome) {
-        if (!WildLooks.lands() || climate(biome).isNether()) return null;
+    public static dev.primordia.core.wild.Land land(net.minecraft.core.Holder<Biome> biome) { return land(biome, WildLooks.era()); }
+
+    /** The same for species made the way {@code era} says. */
+    static dev.primordia.core.wild.Land land(net.minecraft.core.Holder<Biome> biome, int era) {
+        if (!WildLooks.lands(era) || climate(biome).isNether()) return null;
         String id = biome.unwrapKey().map(k -> k.location().toString()).orElse("");
         return dev.primordia.core.wild.Land.of(id, dev.primordia.neoforge.wild.spawn.SpawnProbe.biomeTags(biome)).orElse(null);
     }
@@ -283,7 +295,10 @@ public final class WildSpawns {
      * The parts native to a biome: its fossil parts, and on a planet the parts of the planet's own family (which only
      * its apex gives up, so the planet's species wear them but befriending one doesn't unlock them).
      */
-    public static List<PartDefinition> nativeParts(net.minecraft.core.Holder<Biome> biome) {
+    public static List<PartDefinition> nativeParts(net.minecraft.core.Holder<Biome> biome) { return nativeParts(biome, WildLooks.pool()); }
+
+    /** The same, of the parts that {@code pool} knows. */
+    static List<PartDefinition> nativeParts(net.minecraft.core.Holder<Biome> biome, dev.primordia.core.wild.WildPool pool) {
         List<PartDefinition> out = new ArrayList<>();
         boolean alien = climate(biome).isAlien();
         for (PartDefinition def : PartDataLoader.INSTANCE.all().values()) {
@@ -292,6 +307,6 @@ public final class WildSpawns {
             ResourceLocation tag = ResourceLocation.tryParse(r.where());
             if (tag != null && biome.is(TagKey.<Biome>create(Registries.BIOME, tag))) out.add(def);
         }
-        return WildLooks.pool().of(out);
+        return pool.of(out);
     }
 }
