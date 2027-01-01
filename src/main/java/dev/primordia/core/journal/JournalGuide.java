@@ -1322,7 +1322,14 @@ public final class JournalGuide {
                     "A monster alone holds back from a body with more than one and a half times its health. It waits six to eight blocks off until two more come, you hit it or you come within 3 blocks. After 20 seconds, or 5 on Hard, it comes anyway.",
                     "Each kind has its own way. Skeletons keep off a body with Bite and creepers off one with Pounce, as they do wolves and cats. Spiders go for a body under one block tall from further off.",
                     "To a drowned, a body in the water with fins or gills is one more shape, and it is noticed late. With Lidded eyes you can look at an enderman and it stays calm.",
-                    "Living monsters can be scared, the undead can't. One that holds back also backs away from a body with Intimidate. In the social stance, a Flare within 8 blocks turns one that is after you for 5 seconds, if you have at least its health.")));
+                    "Living monsters can be scared, the undead can't. One that holds back also backs away from a body with Intimidate. In the social stance, a Flare within 8 blocks turns one that is after you for 5 seconds, if you have at least its health.")),
+            new Page("villagers", "How villagers see you", List.of(
+                    "Villagers look at your body too. One that sees a meat-eater strong enough to hunt it thinks less of you, once. Small bodies and those that eat plants frighten nobody. Whatever your body, you can trade with them for emeralds.",
+                    "Your standing with them goes from Hostile to Allied, and you are told when you come near. By day, villagers who are Wary of you run indoors when you come within 16 blocks, and their iron golem stands in your way, but strikes no blow.",
+                    "To settle it, right-click a calm golem with an empty hand. It shoves you 3 times. Be within 4 blocks of where you began when it is over, and they think better of you. Hold [key:evade] to brace, and a shove is halved. You can try once a day.",
+                    "Or bring their own food: bread in plains and savanna, beetroot in the desert, potatoes in cold land, carrots in swamp and jungle. Sneak and right-click one with it, up to 4 times a day for each villager.",
+                    "Stay within 48 blocks of 3 villagers from dusk to dawn. If no monster kills one of them, they remember that night. Trading and time help too: a fright is forgotten in about 2 days.",
+                    "Villagers who are Allied with you show you what hands are for. Where at least 3 of them live, you learn the Grasping arms.")));
 
     /**
      * The Guide's chapters (journal redesign), one per stage, one for the book itself, and two ahead of them for whoever
@@ -1378,7 +1385,7 @@ public final class JournalGuide {
                     new Group("body", "skills", "levels", "elements", "sea", "caves", "abilities", "style", "stealth"),
                     new Group("fight", "fighting", "made_weapons", "evade", "bosses", "downed", "apex", "monsters"),
                     new Group("home", "migration", "eggs", "hatchery", "egg_thieves", "remains", "body_work", "handy"),
-                    new Group("world", "home_finds", "low_finds", "free_peoples", "meeting_stones", "wild_events", "nether")),
+                    new Group("world", "home_finds", "low_finds", "free_peoples", "meeting_stones", "wild_events", "nether", "villagers")),
             new Chapter("tribe",
                     new Group("kin", "tribe", "kin", "jobs", "outfits"),
                     new Group("camp", "huts", "tribe_tools", "drum_posts", "drum_crews", "drum_ambush", "camp_rooms"),

@@ -7,6 +7,7 @@ when they are awake ([scouting](scouting.md#who-notices-you)), and what a city a
 Wars and standing don't yet.
 
 Rules: `core/people/People`, `WayOfLife` and `Contest`, tested by `./gradlew civTests` (`PeopleTests`). World side: `neoforge/civ/rival/CityPeople`.
+Minecraft's villagers are a people of their own ([villagers.md](villagers.md)).
 Nothing is saved: it is worked out from the body each time, and the same body always gives the same answer.
 
 ## The way of life

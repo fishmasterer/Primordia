@@ -167,6 +167,7 @@ final class EarlyTests {
                 return "You have a Nest, armour to put on, and meat and bread";
             });
             case "monsters" -> then(creature(p, 1), () -> strong(p));
+            case "villagers" -> then(creature(p, 1), () -> hunterBody(p) + ". " + villagers(p));
             case "apex_moves" -> then(tribe(p), () -> {
                 ApexTests.moves(p, ApexTests.FRIEND);
                 give(p, Items.WHEAT_SEEDS, 16);
@@ -573,5 +574,63 @@ final class EarlyTests {
         p.setHealth(p.getMaxHealth());
         WorldClock.skipToNight(p.server);
         return "It is night, and your body has " + Math.round(p.getMaxHealth()) + " health. A zombie takes on " + Math.round(20 * dev.primordia.core.wild.FoodChain.MAX_PREY_HEALTH) + " by itself";
+    }
+
+    /** A body that eats only meat and has more than enough health to hunt a villager. */
+    private static String hunterBody(ServerPlayer p) {
+        var g = Forms.genome(p).orElseThrow();
+        for (int i = g.parts().size() - 1; i >= 0; i--)
+            if (PartDataLoader.INSTANCE.get(g.parts().get(i).partId()).filter(d -> d.slot().is(dev.primordia.core.part.PartSlot.MOUTH)).isPresent()) g = dev.primordia.core.genome.GenomeEdits.removePart(g, i);
+        for (String part : List.of("primordia:mouth_fangs", "primordia:body_fur", "primordia:woolly_fleece", "primordia:body_shell"))
+            if (g.parts().stream().noneMatch(x -> x.partId().equals(part))) g = dev.primordia.core.genome.GenomeEdits.addPart(g, PartDataLoader.INSTANCE.get(part).orElseThrow());
+        Forms.set(p, Optional.of(g));
+        p.setHealth(p.getMaxHealth());
+        return "You eat only meat and have " + Math.round(p.getMaxHealth()) + " health";
+    }
+
+    /** Five villagers round a bell with beds and their iron golem, 24 blocks ahead by day, and the food they like. */
+    static String villagers(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        // The last ones go, and so does what a place remembers of this player, so that every step can be done again.
+        level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(96), m -> m.getTags().contains(TestTools.TAG)
+                && (m instanceof net.minecraft.world.entity.npc.Villager || m instanceof net.minecraft.world.entity.animal.IronGolem)).forEach(net.minecraft.world.entity.Entity::discard);
+        dev.primordia.neoforge.vanilla.VillagerPeople.forget(p);
+        if (Math.floorMod(level.getDayTime(), 24_000L) > 9_000) WorldClock.skipDays(p.server, 1);
+        BlockPos middle = DebugTools.inFront(p, 24);
+        place(level, middle, Blocks.BELL.defaultBlockState());
+        int n = 0;
+        for (int i = 0; i < 5; i++) {
+            BlockPos foot = ground(level, middle.offset(i * 2 - 4, 0, 4)), head = foot.north();
+            var bed = Blocks.RED_BED.defaultBlockState(); // it faces north, so the head lies there
+            if (level.getBlockState(foot).canBeReplaced() && level.getBlockState(head).canBeReplaced()) {
+                level.setBlock(foot, bed, 2);
+                level.setBlock(head, bed.setValue(net.minecraft.world.level.block.BedBlock.PART, net.minecraft.world.level.block.state.properties.BedPart.HEAD), 2);
+            }
+            var v = net.minecraft.world.entity.EntityType.VILLAGER.spawn(level, ground(level, middle.offset(i * 2 - 4, 0, -2)), net.minecraft.world.entity.MobSpawnType.COMMAND);
+            if (v == null) continue;
+            v.addTag(TestTools.TAG);
+            if (i < 2) { // two to trade with, who keep their work without a place for it
+                v.setVillagerData(v.getVillagerData().setProfession(net.minecraft.world.entity.npc.VillagerProfession.FARMER));
+                v.setVillagerXp(1);
+            }
+            if (n++ == 0) give(p, dev.primordia.neoforge.vanilla.VillagerPeople.food(v), 16);
+        }
+        var golem = net.minecraft.world.entity.EntityType.IRON_GOLEM.spawn(level, ground(level, middle.offset(3, 0, 0)), net.minecraft.world.entity.MobSpawnType.COMMAND);
+        if (golem != null) golem.addTag(TestTools.TAG);
+        return n == 0 || golem == null ? NO + "there is no room for villagers here" : n + " villagers and an iron golem are ahead of you, and you have the food they like";
+    }
+
+    /** Brings your standing with the villagers near you to Allied. */
+    static String villagersAllied(ServerPlayer p) {
+        var there = dev.primordia.neoforge.vanilla.VillagerPeople.around(p);
+        for (var v : there) v.getGossips().add(p.getUUID(), net.minecraft.world.entity.ai.gossip.GossipType.MAJOR_POSITIVE, 20);
+        return there.isEmpty() ? NO + "there are no villagers within 48 blocks" : there.size() + " villagers think the world of you";
+    }
+
+    private static BlockPos ground(ServerLevel level, BlockPos at) { return level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at); }
+
+    private static void place(ServerLevel level, BlockPos at, net.minecraft.world.level.block.state.BlockState state) {
+        BlockPos on = ground(level, at);
+        if (level.getBlockState(on).canBeReplaced()) level.setBlockAndUpdate(on, state);
     }
 }

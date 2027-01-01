@@ -66,7 +66,7 @@ The colours and icons live in one place in code (`core/lineage/Path.java`, step 
 | Meter | Between | Scale | Words |
 | --- | --- | --- | --- |
 | Rapport | You and one wild creature you are impressing | 0 to 100 | "rapport" |
-| Standing | You, your tribe or your town, and whoever has a view of it: a wild species, a rival tribe or city, a planet's people, an empire | -100 to +100 | Bands: Hostile, Wary, Neutral, Friendly, Allied. With a rival there is a stance on top: Neutral, Alliance, At war. For a city or town it shows as a face and its band; the number is only on hover |
+| Standing | You, your tribe or your town, and whoever has a view of it: a wild species, a rival tribe or city, a planet's people, an empire, Minecraft's villagers | -100 to +100 | Bands: Hostile, Wary, Neutral, Friendly, Allied. With villagers the number is Minecraft's own and only the band is shown. With a rival there is a stance on top: Neutral, Alliance, At war. For a city or town it shows as a face and its band; the number is only on hover |
 | Bond | You and one companion | Its own tiers | Bond tiers, ending in Loyal |
 | Loyalty | Your town, or a city you hold | 0 to 100 | "loyalty". Your town's is its citizens' mood; a held city's is its one bar |
 | Bar (of a city) | Your town and a city it doesn't hold | One bar, 0 to 100, filled in the colour of the way you are furthest along, with the other two as marks on it | "Trade", "Influence", "Force"; never "loyalty" |
@@ -124,6 +124,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Fighter body; Worker body | The body a chief shapes for the tribe's hunters and guards, and the one for everybody else's work; kin grow into it over a day (`docs/job-bodies.md`) | class, caste, form, upgrade |
 | Member | A creature counted in a tribe (yours or a rival's) | |
 | Citizen | A creature living in your town | villager, townsfolk |
+| Villager | One of Minecraft's own, who trade for emeralds (`docs/villagers.md`). Only ever said of them, in lang keys that have `villager` in them. Where they live has no name of its own: say "these villagers" or "where villagers live" | citizen (your town's), kin; village (that is a small city) |
 | Newcomer | Someone who comes to live in a town by themselves, in an empty House | family, settler, immigrant |
 | Comfortable (of a House) | With something pleasant near: a Garden, Fountain, Market, Playhouse or Temple | happy, luxury |
 | Skilled | Gifted at a job after five days of it | trained, veteran |
@@ -670,7 +671,8 @@ them before tuning.
 
 ## Banned words
 
-A lang value may not contain these words (whole words, any case). Use the word on the right.
+A lang value may not contain these words (whole words, any case). Use the word on the right. Only
+a value whose key has `villager` in it may say villager, for Minecraft's own.
 
 | Banned | Use instead |
 | --- | --- |

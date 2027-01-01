@@ -334,5 +334,14 @@ final class EarlyGuides {
                             step("Press Spider. In the social stance, use Flare once it is near.", "It backs away from you for five seconds. A second Flare does nothing for half a minute."),
                             step("Open the editor and hold the mouse over zombie hits survived.", "The last line says how far off the night sees you, and whether a lone zombie leaves you alone.")),
                     List.of(new Shortcut("One zombie", "test monster zombie", "A zombie ahead of you"), new Shortcut("Three zombies", "test monster zombies", "Three zombies ahead of you"),
-                            new Shortcut("Creeper", "test monster creeper", "A creeper ahead of you"), new Shortcut("Spider", "test monster spider", "A spider ahead of you"), HEAL, CLEAR)));
+                            new Shortcut("Creeper", "test monster creeper", "A creeper ahead of you"), new Shortcut("Spider", "test monster spider", "A spider ahead of you"), HEAL, CLEAR)),
+            new Guide("villagers", "How villagers see you", TestGuides.BODY, "0.51.0", "Minecraft's villagers fear a big meat-eater, and come round if you stand your ground or bring them their food.",
+                    "You eat only meat, and five villagers with a bell, beds and an iron golem are 24 blocks ahead. It is day, and you have the food they like.",
+                    List.of(step("Walk up to the villagers.", "You read that they are Wary of you. The bell rings, they run to their beds, and the golem stands between you without striking."),
+                            step("Right-click the golem with an empty hand, and hold Evade while it shoves you.", "It shoves you 3 times, without damage. End within 4 blocks of where you began, and it steps aside and your standing goes up."),
+                            step("Press Villagers anew, and face the golem without bracing or walking back.", "It pushes you out, about 3 blocks each time. Asked again, it waits until tomorrow."),
+                            step("Sneak and right-click a farmer with their food, five times. Then right-click without sneaking.", "It takes four, with hearts. The fifth stays in your hand. Without sneaking, you trade as ever."),
+                            step("Press Allied.", "Within a second you learn the Grasping arms, if you lacked them.")),
+                    List.of(new Shortcut("Villagers anew", "test villagers", "Villagers, a bell, beds and an iron golem ahead of you"),
+                            new Shortcut("Allied", "test villagers allied", "The villagers near you are Allied with you"), HEAL, CLEAR)));
 }
