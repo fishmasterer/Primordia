@@ -2193,7 +2193,7 @@ public class CreatureEntity extends TamableAnimal {
             if (canBeImpressed()) {
                 impress.tick(this);
                 if (impress.active() && dev.primordia.neoforge.util.Ticks.every(this, 20)) remember();
-                if (dev.primordia.neoforge.util.Ticks.every(this, 20) && !isApex() && !isGiant()) dev.primordia.neoforge.wild.FirstNeighbours.idleChat(this);
+                if (isAlive() && dev.primordia.neoforge.util.Ticks.every(this, 20) && !isApex() && !isGiant()) dev.primordia.neoforge.wild.FirstNeighbours.idleChat(this);
             }
             if ((isApex() || champion.on()) && !isTame() && isAlive()) {
                 if (dev.primordia.neoforge.util.Ticks.every(this, 10)) apexBarTick();

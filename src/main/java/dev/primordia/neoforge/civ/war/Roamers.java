@@ -518,6 +518,31 @@ public final class Roamers {
                 e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
             });
         });
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, Roamers::struckDown);
+    }
+
+    /**
+     * A player in Creative, whom alone nothing keeps from it, has struck down one who bears a party's banner. They are dead: a leader's city has
+     * another from now, and the next in the column takes up the banner. Where leaders can't fall they are unhurt.
+     */
+    private static void struckDown(net.neoforged.neoforge.event.entity.living.LivingDeathEvent e) {
+        if (!(e.getEntity() instanceof CreatureEntity c) || !(e.getSource().getEntity() instanceof ServerPlayer p) || Armies.lies(c)) return;
+        MinecraftServer server = p.server;
+        for (var shown : List.of(SHOWN.get(), ENTERING.get())) {
+            UUID id = shown.entrySet().stream().filter(x -> x.getValue().bearer == c).map(Map.Entry::getKey).findFirst().orElse(null);
+            Roamer r = id == null ? null : get(server, id).orElse(null);
+            if (r == null) continue;
+            if (r.lord() && !leaderless(server, r)) {
+                if (!Leaders.canFall()) {
+                    c.setHealth(c.getMaxHealth());
+                    e.setCanceled(true);
+                    return;
+                }
+                Leaders.struckDown(server, r.city(), p.getDisplayName());
+            }
+            if (!Armies.lies(c)) bannerFalls(server, r, shown); // robbers, whoever leads a party without a leader, or one on their way in by a gate
+            return;
+        }
     }
 
     static void tick(MinecraftServer server) {
@@ -2088,33 +2113,37 @@ public final class Roamers {
 
     /** A city's leader dies ({@link Leaders}). Where their party stands in sight they fall there, and the next in their column takes up the banner. */
     static void leaderFalls(MinecraftServer server, UUID city) {
-        for (Roamer r : all(server)) {
-            Shown s = r.lord() && r.city().equals(city) && !leaderless(server, r) ? SHOWN.get().get(r.id()) : null;
-            if (s == null || s.bearer.isRemoved()) continue;
-            s.bearer.setCustomName(who(server, r));
-            int number = s.bearer.armyFlag();
-            s.bearer.setArmyFlag(0);
-            SHOWN.get().remove(r.id());
-            HEADS.get().remove(r.id());
-            Shown next = null;
-            for (CreatureEntity c : s.column) {
-                if (c.isRemoved()) continue;
-                if (next == null) {
-                    next = new Shown(c);
-                    next.last = s.last;
-                    next.gateway = s.gateway; // they may still be on their way out of a city
-                    next.joins = s.joins;
-                    next.looks = s.looks;
-                    next.behind.addAll(s.behind);
-                    c.setArmyFlag(number);
-                } else {
-                    next.column.add(c);
-                    next.walks.add(new ArmyWalk(c, false, next.bearer));
-                }
+        for (Roamer r : all(server)) if (r.lord() && r.city().equals(city) && !leaderless(server, r)) bannerFalls(server, r, SHOWN.get());
+    }
+
+    /** Whoever bears a party's banner dies where they stand, and the next in their column takes it up. */
+    private static void bannerFalls(MinecraftServer server, Roamer r, Map<UUID, Shown> shown) {
+        Shown s = shown.get(r.id());
+        if (s == null || s.bearer.isRemoved()) return;
+        s.bearer.setCustomName(who(server, r));
+        int number = s.bearer.armyFlag();
+        s.bearer.setArmyFlag(0);
+        shown.remove(r.id());
+        HEADS.get().remove(r.id());
+        Shown next = null;
+        for (CreatureEntity c : s.column) {
+            if (c.isRemoved() || c.isDeadOrDying()) continue;
+            if (next == null) {
+                next = new Shown(c);
+                next.last = s.last;
+                next.gateway = s.gateway; // they may still be on their way out of a city, or into one
+                next.before = s.before;
+                next.joins = s.joins;
+                next.looks = s.looks;
+                next.behind.addAll(s.behind);
+                c.setArmyFlag(number);
+            } else {
+                next.column.add(c);
+                next.walks.add(new ArmyWalk(c, false, next.bearer));
             }
-            if (next != null) SHOWN.get().put(r.id(), next);
-            Armies.dies(s.bearer);
         }
+        if (next != null) shown.put(r.id(), next);
+        Armies.dies(s.bearer);
     }
 
     /** Whether a creature walks with a party of robbers. */

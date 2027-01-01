@@ -18,7 +18,7 @@ A party is a record with a roster of stacks (`docs/squads.md`), a place and a pu
 anyone is there. Bodies, a banner bearer and a short column, stand only within 112 blocks of a player and are put away beyond 136, and
 are drawn from as far (other creatures only to 64), so that a party is seen coming. They never come into the world before a player's
 eyes: nearer than 96 blocks they walk up from behind a hill or a wall up to 64 blocks off, never from inside a city or a town, or wait
-until the player looks away (`Roamers.unseen`). They are never saved, and nobody can hurt them yet. With nobody on the server nothing moves.
+until the player looks away (`Roamers.unseen`). They are never saved, and nobody can hurt them yet but a player in Creative, who can strike down whoever bears the banner (`Roamers.struckDown`). With nobody on the server nothing moves.
 
 - At most **24** parties in a world besides caravans: **one lord** for each city, the one home longest first, up to 12 of a civilization, and **2 bands**
   of robbers. At most one sets out every 10 seconds.
