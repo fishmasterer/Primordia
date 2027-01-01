@@ -1477,9 +1477,10 @@ public final class CreatureGameTests {
         helper.assertFalse(dev.primordia.neoforge.form.Stealth.isHidden(p), "Striking reveals you");
         second.hurt(p.damageSources().playerAttack(p), 2);
         float ambush = hp1 - first.getHealth(), plain = hp2 - second.getHealth();
-        helper.assertTrue(Math.abs(ambush - 2 * dev.primordia.core.companion.StealthRules.AMBUSH_MULTIPLIER) < 1e-3,
+        double blow = 2 * (1 + dev.primordia.core.skill.SkillRules.PRACTISED); // as every blow of a body's own
+        helper.assertTrue(Math.abs(ambush - blow * dev.primordia.core.companion.StealthRules.AMBUSH_MULTIPLIER) < 1e-3,
                 "The first strike from hiding is an ambush, dealt " + ambush);
-        helper.assertTrue(Math.abs(plain - 2) < 1e-3, "Only the first strike is an ambush, dealt " + plain);
+        helper.assertTrue(Math.abs(plain - blow) < 1e-3, "Only the first strike is an ambush, dealt " + plain);
         first.discard();
         second.discard();
         dev.primordia.neoforge.form.Stealth.resetForTest(p);
@@ -2168,8 +2169,8 @@ public final class CreatureGameTests {
     public static void oneClawSwipesOnceAndAPairTwice(GameTestHelper helper) {
         ServerPlayer p = heavyPlayer(helper, "primordia:arm_claw", 0.7);
         var pig = pigAt(helper, 3.5, 5.0);
-        double one = struckOnce(helper, p, pig);
-        helper.assertTrue(Math.abs(one - 0.55) < 0.01, "One claw did " + one);
+        double one = struckOnce(helper, p, pig), swipe = 0.55 * (1 + dev.primordia.core.skill.SkillRules.PRACTISED); // as every blow of a body's own
+        helper.assertTrue(Math.abs(one - swipe) < 0.01, "One claw did " + one);
         int gap = dev.primordia.core.companion.MoveRules.SWIPE_GAP_TICKS, windup = dev.primordia.core.companion.HeavyMoves.WINDUP_TICKS;
         long first = helper.getLevel().getGameTime();
         helper.runAfterDelay(gap, () -> {
@@ -2180,14 +2181,14 @@ public final class CreatureGameTests {
                     : new dev.primordia.core.genome.PartPlacement(x.partId(), x.seg(), 90, x.offset(), x.scale(), true)).toList())));
             double start = struckOnce(helper, p, pig);
             long again = helper.getLevel().getGameTime();
-            helper.assertTrue(Math.abs(start - 0.55) < 0.01, "The first of two did " + start);
+            helper.assertTrue(Math.abs(start - swipe) < 0.01, "The first of two did " + start);
             dev.primordia.neoforge.form.PlayerHeavy.tick(p, again + windup + gap - 1);
             helper.assertTrue(share(p, pig) == start, "The second came too soon");
             helper.runAfterDelay(gap, () -> {
                 dev.primordia.neoforge.form.PlayerHeavy.tick(p, again + windup + gap);
-                helper.assertTrue(Math.abs(share(p, pig) - 1.1) < 0.02, "Both did " + share(p, pig));
+                helper.assertTrue(Math.abs(share(p, pig) - 2 * swipe) < 0.02, "Both did " + share(p, pig));
                 dev.primordia.neoforge.form.PlayerHeavy.tick(p, again + windup + 2 * gap);
-                helper.assertTrue(Math.abs(share(p, pig) - 1.1) < 0.02, "A pair swiped three times");
+                helper.assertTrue(Math.abs(share(p, pig) - 2 * swipe) < 0.02, "A pair swiped three times");
                 helper.succeed();
             });
         });

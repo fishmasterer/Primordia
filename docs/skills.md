@@ -240,7 +240,7 @@ creature has learnt to do with the part it has: it changes what a move does and 
 ## With others
 
 - A sheet is one player's own and never adds to another's. Two friends side by side are two parties, and a town has only its governor's Providing and its leader's Building.
-- Skill and talents together: at most 20% more damage against another player and what is theirs, 40% in a declared war (`BodySkills.more`). The 9% of every blow and shot counts in it, and techniques add none. A carved weapon's talent counts for nothing there.
+- Skill and talents together: at most 20% more damage against another player and what is theirs, 40% in a declared war (`BodySkills.more`). The 9% is for the body's own blows and shots from Creature on: not for the Tide Pool's bites, nor for a power or a ship's weapon. It counts in this most, and techniques add none. A carved weapon's talent counts for nothing there.
 - The team menu tells teammates somebody's level and three best skills, on hover (`TeamInfoPayload`). Nobody else sees any of a sheet.
 - `learningSpeed` in the server's settings makes everything teach faster or slower.
 

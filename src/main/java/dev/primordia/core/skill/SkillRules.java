@@ -8,7 +8,7 @@ public final class SkillRules {
 
     /**
      * What a way of fighting adds to the damage of its blows and shots. Points and techniques add nothing: every body has {@link #PRACTISED},
-     * whatever it knows.
+     * whatever it knows, from the stage that opens the skill.
      */
     public static double damage(Skill fighting, double value) {
         return switch (fighting) {
