@@ -98,20 +98,34 @@ public final class OpeningArt {
     // ---- the ship and the stone -----------------------------------------------------------------------------------
 
     private static void hull(MultiBufferSource.BufferSource buffers, Vec3 cam, Place place, Opening.Ship ship, float looms) {
+        skin(buffers, cam, place, ship, looms);
+        door(buffers, cam, place, ship, looms);
+    }
+
+    private static PoseStack pose(Vec3 cam, Place place, Opening.Ship ship, float looms) {
         PoseStack ps = new PoseStack();
         ps.translate(ship.x() - cam.x, ship.y() - cam.y, ship.z() - cam.z);
         ps.mulPose(Axis.YP.rotation((float) (place.turn() + ship.yaw())));
         ps.mulPose(Axis.XP.rotation((float) ship.pitch()));
         ps.mulPose(Axis.ZP.rotation((float) ship.roll()));
         ps.scale(looms, looms, looms);
-        ps.pushPose();
+        return ps;
+    }
+
+    /** All of it but the light in its door. */
+    static void skin(MultiBufferSource.BufferSource buffers, Vec3 cam, Place place, Opening.Ship ship, float looms) {
+        PoseStack ps = pose(cam, place, ship, looms);
         ps.translate(0, -Opening.KEEL - BELLY * SIZE, 0);
         ps.scale(SIZE, SIZE, SIZE);
         // Lit by the sky wherever it hangs, and a little by its own lamps, so it is never a hole in the night.
         ShipClient.ShipRenderer.staged(SHIP, ps, buffers, LightTexture.pack(5 + (int) (6 * Math.min(1, ship.reveal())), 15), scaled(ship.rgb(), Math.max(0.6, ship.seam())), (float) ship.reveal());
-        ps.popPose();
+        buffers.endBatch();
+    }
+
+    /** The door in its belly, sliding open on the light inside. */
+    static void door(MultiBufferSource.BufferSource buffers, Vec3 cam, Place place, Opening.Ship ship, float looms) {
+        PoseStack ps = pose(cam, place, ship, looms);
         if (ship.core() > 0.01) {
-            // The door in its belly slides open.
             float w = 3.6f * (float) ship.open(), l = 3.6f, y = (float) -Opening.KEEL - 0.08f;
             float[] c = scaled(ship.rgb(), ship.core());
             VertexConsumer v = buffers.getBuffer(MOUTH);
@@ -212,7 +226,7 @@ public final class OpeningArt {
     }
 
     /** An upright shaft of light, in streaks that climb; thin at its edges, as a round thing of mist is. */
-    private static void column(VertexConsumer v, float x, float y, float z, float high, float low, float top, float[] rgb, float k, double t) {
+    static void column(VertexConsumer v, float x, float y, float z, float high, float low, float top, float[] rgb, float k, double t) {
         int around = 28, up = 12;
         for (int i = 0; i < around; i++) {
             float a = TAU * i / around, b = TAU * (i + 1) / around;
@@ -235,7 +249,7 @@ public final class OpeningArt {
         return (float) Math.pow(Math.abs((x * nx + z * nz) / d), 1.6);
     }
 
-    private static void disc(VertexConsumer v, float x, float y, float z, float in, float out, float[] rgb, float k0, float k1) {
+    static void disc(VertexConsumer v, float x, float y, float z, float in, float out, float[] rgb, float k0, float k1) {
         int around = out > 8 ? 48 : 28;
         for (int i = 0; i < around; i++) {
             float a = TAU * i / around, b = TAU * (i + 1) / around;

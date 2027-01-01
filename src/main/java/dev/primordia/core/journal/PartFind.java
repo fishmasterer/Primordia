@@ -14,6 +14,8 @@ public enum PartFind {
     REFINED("Refined by finding it again"),
     /** Tier IV, from winning a rival city whose species wears it (BodyGrowth). */
     CITY("Won with a rival city"),
+    /** Known from the start, for what they did most while still human ({@link dev.primordia.core.start.Habit}). */
+    HUMAN("Known since you were human"),
     OTHER("Given");
 
     public final String displayName;
