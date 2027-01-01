@@ -2097,7 +2097,31 @@ public class CreatureEntity extends TamableAnimal {
     /** A crowd's ways use no ladders: a member that brushes against one, or a scaffold, would climb it (rival city, 26 Dec). */
     @Override
     public boolean onClimbable() {
-        return crowd == null && super.onClimbable();
+        return crowd == null && (scrambles && horizontalCollision || super.onClimbable());
+    }
+
+    /** Whether it climbs what it walks against, as a spider does, and whether a way is being looked for that leads over such ledges. Not saved. */
+    private boolean scrambles, looksUp;
+
+    /** For one on the march whose way leads up a ledge: until it is told otherwise it climbs what it walks against, out of the water too. */
+    public void setScrambles(boolean on) { scrambles = on; }
+
+    public boolean scrambles() { return scrambles; }
+
+    /** Looks for a way, which may lead up ledges as high as a party's way is planned over. It still steps no higher than before. */
+    public <T> T wayUp(java.util.function.Supplier<T> look) {
+        looksUp = true;
+        try {
+            return look.get();
+        } finally {
+            looksUp = false;
+        }
+    }
+
+    @Override
+    public float maxUpStep() {
+        // A swimmer's feet are a block below the water's top, which is what a bank is measured from.
+        return looksUp ? Math.max(dev.primordia.core.civ.road.Footing.STEEP + (isInLiquid() ? 1 : 0), super.maxUpStep()) : super.maxUpStep();
     }
 
     /** One that hops up through a scaffold's plate falls back through it: whoever descends does, and that is all this decides for a creature. */
@@ -2169,7 +2193,7 @@ public class CreatureEntity extends TamableAnimal {
             if (canBeImpressed()) {
                 impress.tick(this);
                 if (impress.active() && dev.primordia.neoforge.util.Ticks.every(this, 20)) remember();
-                if (dev.primordia.neoforge.util.Ticks.every(this, 20) && !isApex() && !isGiant()) dev.primordia.neoforge.wild.FirstNeighbours.idleChat(this);
+                if (isAlive() && dev.primordia.neoforge.util.Ticks.every(this, 20) && !isApex() && !isGiant()) dev.primordia.neoforge.wild.FirstNeighbours.idleChat(this);
             }
             if ((isApex() || champion.on()) && !isTame() && isAlive()) {
                 if (dev.primordia.neoforge.util.Ticks.every(this, 10)) apexBarTick();

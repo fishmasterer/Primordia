@@ -1181,6 +1181,67 @@ public final class RoamGameTests {
     }
 
     /**
+     * The 0.49.0 playtest: a ruler on his way to a raid stood on a badlands hillside, and then in the river below it. The ledges are two and three blocks high, which the way is planned
+     * over, and a body takes one. Before a player's eyes nobody is put further on for five minutes, so the party has to get over by itself.
+     */
+    @GameTest(template = "floor", batch = "roam_ledges", timeoutTicks = 1200)
+    public static void aPartyGetsOverAHillOfLedges(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, AWAY, 18);
+        var level = helper.getLevel();
+        int ground = level.getChunk(new BlockPos(at.a.x() + 48, 0, at.a.z())).getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.a.x() + 48, at.a.z()) + 1;
+        BlockPos foot = new BlockPos(at.a.x() + 48, ground, at.a.z());
+        int[] tops = {3, 6, 8, 8, 6, 3}; // each four blocks deep, and right across the way: there is no way round. Before it lies water
+        List<net.minecraft.world.level.ChunkPos> held = net.minecraft.world.level.ChunkPos.rangeClosed(new net.minecraft.world.level.ChunkPos(foot), 6).toList();
+        held.forEach(c -> level.setChunkForced(c.x, c.z, true));
+        Map<BlockPos, net.minecraft.world.level.block.state.BlockState> was = new java.util.LinkedHashMap<>();
+        Runnable flat = () -> {
+            was.forEach((b, s) -> level.setBlock(b, s, 2));
+            was.clear();
+            held.forEach(c -> level.setChunkForced(c.x, c.z, false));
+        };
+        whenFailed(helper, flat);
+        p.setNoGravity(true);
+        p.setInvulnerable(true);
+        p.teleportTo(level, foot.getX() + 12.5, foot.getY() + 30, foot.getZ() + 0.5, 0, 90); // sees all of them all the way
+        Roamer lord = Roamers.forTestsLord(at.server, at.a.id(), at.a.x() + 30, at.a.z());
+        java.util.function.Supplier<List<CreatureEntity>> all = () -> level.getEntitiesOfClass(CreatureEntity.class, new net.minecraft.world.phys.AABB(foot).inflate(150), c -> Roamers.walksFor(c).filter(lord.id()::equals).isPresent());
+        Map<UUID, net.minecraft.world.phys.Vec3> last = new java.util.HashMap<>();
+        double[] most = {0};
+        int[] seen = {0, 0};
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            for (int x = 0; x < tops.length * 4; x++) for (int z = -72; z <= 72; z++) for (int y = 0; y < tops[x / 4]; y++) {
+                BlockPos b = foot.offset(x, y, z);
+                was.put(b, level.getBlockState(b));
+                level.setBlock(b, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+            }
+            for (int x = -6; x < 0; x++) for (int z = -72; z <= 72; z++) for (int y = -2; y < 0; y++) {
+                BlockPos b = foot.offset(x, y, z);
+                was.put(b, level.getBlockState(b));
+                level.setBlock(b, net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 2);
+            }
+            Roamers.forTestsPut(at.server, lord.at(foot.getX() - 11.5, foot.getZ() + 0.5));
+            ticks(at, 1);
+            seen[0] = all.get().size();
+            helper.assertTrue(seen[0] > 1, "Some walk behind the lord");
+            helper.onEachTick(() -> {
+                seen[1]++;
+                for (CreatureEntity c : all.get()) {
+                    var before = last.put(c.getUUID(), c.position());
+                    if (before != null) most[0] = Math.max(most[0], Math.hypot(c.getX() - before.x, c.getZ() - before.z));
+                }
+            });
+        }).thenWaitUntil(() -> {
+            var now = all.get();
+            helper.assertTrue(now.size() == seen[0] && now.stream().allMatch(c -> c.getX() > foot.getX() + tops.length * 4 + 1), "They are all over the hill: " + now.stream().map(c -> c.position().subtract(foot.getCenter())).toList() + " after " + seen[1]);
+        }).thenExecute(() -> {
+            helper.assertTrue(most[0] < 2, "On their own feet, over after " + seen[1] + " ticks: longest step " + most[0]);
+            flat.run();
+            at.leave();
+        }).thenSucceed();
+    }
+
+    /**
      * The 0.44.0 playtest: a ruler on his way to raid a tribe stood in a cave. The way is planned over the open ground, but each step of it is
      * Minecraft's own path finding, which takes a tunnel when that is the flatter way. A party keeps above ground, and one that is under it comes up.
      */
@@ -2150,6 +2211,39 @@ public final class RoamGameTests {
             helper.assertTrue(next.dress() == 0 && next.getCustomName().getString().contains("without a leader") && next.isAlive(), "The rest go home: " + next.getCustomName().getString());
             helper.assertTrue(helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, old[0].getBoundingBox().inflate(4)).isEmpty(), "It leaves nothing");
             old[0].discard();
+            Leaders.forTestsForget(at.server, Set.of(at.a.id(), at.b.id()));
+            at.leave();
+        }).thenSucceed();
+    }
+
+    /** A leader struck down on the road by a player in Creative, whom alone nothing keeps from it, is dead: they lie where they fell, and don't walk on. */
+    @GameTest(template = "floor", batch = "roam_leader_struck", timeoutTicks = 300)
+    public static void aLeaderStruckDownStaysDown(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+        Land at = land(helper, p, 400, 13);
+        BlockPos by = helper.absolutePos(new BlockPos(2, 1, 2));
+        p.teleportTo(helper.getLevel(), by.getX() + 0.5, by.getY() + 3, by.getZ() + 0.5, 0, 0);
+        Roamer lord = Roamers.forTestsLord(at.server, at.a.id(), at.a.x() + 30, at.a.z());
+        Roamers.forTestsPut(at.server, lord.at(by.getX() + 8.5, by.getZ() + 0.5));
+        CreatureEntity[] old = new CreatureEntity[2];
+        net.minecraft.world.phys.Vec3[] lay = new net.minecraft.world.phys.Vec3[1];
+        helper.startSequence().thenExecute(() -> ticks(at, 1)).thenIdle(25).thenExecute(() -> {
+            old[0] = Roamers.bearer(lord.id()).orElseThrow();
+            helper.assertTrue(old[0].hurt(p.damageSources().playerAttack(p), 1e6f) && old[0].isDeadOrDying(), "Struck down");
+            old[1] = Roamers.bearer(lord.id()).orElseThrow();
+            helper.assertTrue(old[1] != old[0] && old[1].isAlive() && old[1].dress() == 0 && old[1].armyFlag() > 0 && old[0].armyFlag() == 0, "One of their soldiers has the banner at once");
+            helper.assertTrue(!Leaders.of(at.server, at.a.id()).orElseThrow().name().equals(lord.name()), "Another leads the city");
+        }).thenIdle(40).thenExecute(() -> lay[0] = old[0].position()).thenIdle(80).thenExecute(() -> {
+            ticks(at, 1);
+            helper.assertTrue(!old[0].isRemoved() && old[0].isDeadOrDying() && old[0].position().distanceTo(lay[0]) < 0.1, "The body lies still: " + lay[0] + ", " + old[0].position());
+            CreatureEntity next = Roamers.bearer(lord.id()).orElseThrow();
+            helper.assertTrue(next.isAlive() && next.dress() == 0 && next.getCustomName().getString().contains("without a leader"), "The dead leader doesn't come back: " + next.getCustomName().getString());
+            // Whoever took up the banner can be struck down as well, and the next has it.
+            helper.assertTrue(next.hurt(p.damageSources().playerAttack(p), 1e6f) && next.isDeadOrDying(), "Struck down too");
+            helper.assertTrue(Roamers.bearer(lord.id()).filter(c -> c == next).isEmpty(), "And bears it no more");
+            old[0].discard();
+            next.discard();
             Leaders.forTestsForget(at.server, Set.of(at.a.id(), at.b.id()));
             at.leave();
         }).thenSucceed();
