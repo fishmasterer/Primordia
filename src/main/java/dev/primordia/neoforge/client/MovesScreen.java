@@ -371,9 +371,11 @@ public final class MovesScreen extends Screen {
             lines(f, tr("asleep"), x, y + 15, wide, 4, DIM);
             return;
         }
-        double under = lines(f, Moves.does(m), x, y + 14, wide, 3, CREAM);
-        int rest = Moves.rests(m);
-        words(f, !move.isEmpty() && over.isEmpty() ? tr("how.move") : rest > 0 ? tr(Moves.apex(m) != null || Moves.mob(m) != null ? "rests.shared" : "rests", (rest + 19) / 20) : tr("heats"), x, under + 2, DIM, 0);
+        Moves.Worth worth = Moves.worth(m);
+        double under = lines(f, Moves.does(m), x, y + 14, wide, worth.better().isEmpty() ? 3 : 2, CREAM) + 2;
+        String rest = worth.rests() <= 0 ? tr("heats") : tr(Moves.apex(m) != null || Moves.mob(m) != null ? "rests.shared" : "rests", (worth.rests() + 19) / 20);
+        words(f, !move.isEmpty() && over.isEmpty() ? tr("how.move") : worth.tier() > 0 ? tr("tier", worth.tier(), (worth.rests() + 19) / 20) : rest, x, under, DIM, 0);
+        if (!worth.better().isEmpty()) words(f, worth.better(), x, under + 10, GOLD, 0);
     }
 
     private double lines(Fine f, String text, double x, double y, int wide, int most, int colour) {

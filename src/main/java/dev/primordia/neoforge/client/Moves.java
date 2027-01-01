@@ -7,6 +7,8 @@ import dev.primordia.core.companion.MobPower;
 import dev.primordia.core.companion.MoveKeys;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.Shot;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.part.MovePower;
 import dev.primordia.core.part.PartDefinition;
 import dev.primordia.core.progress.StageGoals;
 import dev.primordia.core.tribe.ApexMove;
@@ -297,7 +299,7 @@ public final class Moves {
         MobPower b = mob(m);
         ActiveAbility x = ability(m);
         if (a != null) return a.rests();
-        if (b != null) return b.rests;
+        if (b != null) return MovePower.mobRest(b, grade(b).tier());
         if (x != null) return m.equals(MoveKeys.SHOT) ? 0 : x.cooldownTicks;
         return switch (m) {
             case MoveKeys.HEAVY -> PlayerFormClient.heavyTicks;
@@ -305,6 +307,42 @@ public final class Moves {
             default -> GearClient.helperRests();
         };
     }
+
+    private static MovePower.Grade grade(MobPower b) {
+        return ClientForms.self().map(f -> MovePower.grade(f.genome, PartDataLoader.INSTANCE, b)).orElse(MovePower.Grade.ONE);
+    }
+
+    /**
+     * What the parts that make a move make of it ({@link MovePower}).
+     *
+     * @param tier   theirs, or 0 for a move that no part's tier counts for
+     * @param rests  ticks
+     * @param better what would make it stronger, in words, or ""
+     */
+    record Worth(int tier, int rests, String better) {}
+
+    static Worth worth(String m) {
+        Genome g = ClientForms.self().map(f -> f.genome).orElse(null);
+        MobPower b = mob(m);
+        MoveRules.Kind k = m.equals(MoveKeys.HEAVY) ? heavy() : null;
+        if (g == null || b == null && k == null) return new Worth(0, rests(m), "");
+        var parts = PartDataLoader.INSTANCE;
+        if (b != null) {
+            var now = MovePower.mobSheet(b, grade(b));
+            var next = MovePower.mobNext(g, parts, b);
+            if (next.isEmpty()) return new Worth(now.tier() > 1 ? now.tier() : 0, now.restTicks(), ""); // a power whose part has no tiers says nothing of them
+            boolean whirl = b == MobPower.WHIRL; // it hurts nobody
+            return new Worth(now.tier(), now.restTicks(), Tidepool.tr(whirl ? "moves.better.longer" : "moves.better.tier",
+                    whirl ? percent(next.get().lasts() / now.lasts()) : percent(next.get().damage() / now.damage())));
+        }
+        var grade = MovePower.grade(g, parts, k);
+        var now = MovePower.sheet(k, grade);
+        String better = now.pairMissing() ? Tidepool.tr("moves.better.arm", percent(MovePower.sheet(k, new MovePower.Grade(now.tier(), now.tier(), 2)).damage() / now.damage()))
+                : MovePower.next(g, parts, k).map(n -> Tidepool.tr("moves.better.tier", percent(n.damage() / now.damage()))).orElse("");
+        return new Worth(now.tier(), now.restTicks(), better);
+    }
+
+    private static int percent(double times) { return (int) Math.round((times - 1) * 100); }
 
     /** What the HUD and the phone show for a move on this button. */
     static Hud.Power power(String m, KeyMapping key, long now) {

@@ -118,6 +118,7 @@ public final class CoreTests {
                 && RealParts.PARTS.get("primordia:horns_goat").orElseThrow().unlock().hint().startsWith("Hunt a goat"));
         MobBalanceTests.run();
         MoveKeysTests.run();
+        MovePowerTests.run();
         check("a first warden always leaves a sample", dev.primordia.core.progress.MobParts.chance("minecraft:warden", false) == 1);
         check("a vanilla mob has parts", !dev.primordia.core.progress.MobParts.of("minecraft:spider").isEmpty());
         check("no sample on a high roll", dev.primordia.core.progress.MobParts.pick(java.util.List.of("primordia:leg_insect"), 0.99, 0) == null);

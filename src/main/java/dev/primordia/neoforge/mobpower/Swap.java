@@ -57,7 +57,7 @@ final class Swap extends MobPowers.Run {
     boolean afoot() { return true; }
 
     @Override
-    int rests() { return traded ? power.rests : MobPower.SWAP_FIZZLE; }
+    int rests() { return traded ? rest() : MobPower.SWAP_FIZZLE; }
 
     @Override
     int lasts() { return MobPower.SWAP_TELL; }
