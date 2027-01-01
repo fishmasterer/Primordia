@@ -7,6 +7,34 @@ If something else happens, press U, then **Broken** beside the step, then **Writ
 
 Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it there.
 
+## 0.51.0
+
+### Every time
+
+- [ ] Open a world from the last release.
+  - **Should happen:** It loads, and your body, tribe, town and ship are as you left them.
+- [ ] Start a new world and hatch.
+  - **Should happen:** The first minutes play without a stutter or an error.
+- [ ] Save, quit and load again after trying the new systems.
+  - **Should happen:** Nothing is lost.
+
+### Your body over the hotbar
+
+Your own creature shows your health, hunger and armour, and dying is a scene of its own.
+
+**Set it up:** A Nest, armour to put on and something to eat. Play in survival.
+
+- [ ] Get hurt, and heal again.
+  - **Should happen:** The hide goes back from the tail, raw for a moment, with bones behind it. Then it grows back.
+- [ ] Put the armour on, and hold the food.
+  - **Should happen:** Plates lie along its back. Pale morsels show what the food would do.
+- [ ] Be killed by a monster or a creature.
+  - **Should happen:** The view rises round your body, the land turns grey, the hide blows away and the bones stay under your name.
+- [ ] Press the button to hatch.
+  - **Should happen:** A shell breaks before your eyes, and you are at your Nest.
+- [ ] Earn one of Minecraft's advancements.
+  - **Should happen:** It comes at the right on a scrap of hide, and its name writes itself.
+
 ## 0.50.0
 
 ### Every time

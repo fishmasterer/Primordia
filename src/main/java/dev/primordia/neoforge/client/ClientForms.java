@@ -227,6 +227,7 @@ public final class ClientForms {
                 var does = f.uses.now(p, f);
                 f.does = does != null;
                 f.animator.does(does);
+                f.animator.dies(p.deathTime > 0 ? p.deathTime : -1, false); // its legs go and it tips onto its side, as any creature's
                 var move = ApexMoveClient.borrow(p, f.animator);
                 f.animator.tick(f.rig().plan(), f.genome.spineLength(), new RigAnimator.Move(
                         p.getX() - p.xo, p.getZ() - p.zo, p.getY() - p.yo, p.onGround(), Mth.wrapDegrees(p.yBodyRot - p.yBodyRotO),

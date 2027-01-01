@@ -140,12 +140,12 @@ public final class PlanetArenaGameTests {
         swimmer.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("crawler").apply(java.util.UUID.randomUUID()));
         helper.assertTrue(swimmer.has(dev.primordia.core.companion.Abilities.SWIM), "The swimmer has no swim part");
         swimmer.setNoAi(false);
+        swimmer.setInvulnerable(true); // its new body has little health, and one ring of the Elder's knocks it out for good
         swimmer.moveTo(swimmer.getX(), swimmer.getY() - 1, swimmer.getZ());
         double top = a.mid().getY();
         helper.onEachTick(() -> {
             foe.moveTo(a.mid().getX() + 0.5, top - 9, a.mid().getZ() + 10.5);
             foe.setHealth(foe.getMaxHealth());
-            swimmer.setHealth(swimmer.getMaxHealth());
             swimmer.setTarget(boss);
             if (helper.getTick() % 20 == 5) BossBrainGameTests.hit(boss, foe, 5);
         });
@@ -287,8 +287,8 @@ public final class PlanetArenaGameTests {
         CreatureEntity foe = BossBrainGameTests.ally(a, a.player(0, 0, 20), foeX, z);
         int[] rest = {0};
         boolean[] off = {false};
-        helper.runAfterDelay(20, () -> { // afloat by now, or where it was put: the Elder swims at any depth and doesn't bob up
-            helper.assertTrue(y(a, boss) >= -2 && y(a, boss) < 0.5, "Setup: afloat, " + a.where(boss));
+        helper.runAfterDelay(20, () -> { // afloat by now, or where it was put: the Elder swims at any depth, doesn't bob up and may sink a little
+            helper.assertTrue(y(a, boss) >= -2.5 && y(a, boss) < 0.5, "Setup: afloat, " + a.where(boss));
             boss.moveTo(a.mid().getX() + 0.5 + fromX, a.mid().getY() - 0.6, a.mid().getZ() + 0.5 + z);
             boss.chargeForTest(foe);
         });
