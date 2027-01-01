@@ -2147,6 +2147,70 @@ public final class CreatureGameTests {
         helper.succeed();
     }
 
+    /** A move's damage to a fresh pig in front, in times the player's attack, after one strike. */
+    private static double struckOnce(GameTestHelper helper, ServerPlayer p, net.minecraft.world.entity.animal.Pig pig) {
+        pig.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(200);
+        pig.setHealth(200);
+        pig.invulnerableTime = 0;
+        dev.primordia.neoforge.form.PlayerHeavy.resetForTest(p);
+        long now = helper.getLevel().getGameTime();
+        helper.assertTrue(dev.primordia.neoforge.form.PlayerHeavy.use(p), "Heavy didn't start");
+        dev.primordia.neoforge.form.PlayerHeavy.tick(p, now + dev.primordia.core.companion.HeavyMoves.WINDUP_TICKS);
+        return share(p, pig);
+    }
+
+    private static double share(ServerPlayer p, net.minecraft.world.entity.animal.Pig pig) {
+        return (200 - pig.getHealth()) / p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+    }
+
+    /** One claw swipes once and a pair twice, ten ticks apart (docs/move-power.md). */
+    @GameTest(template = "floor", batch = "heavy")
+    public static void oneClawSwipesOnceAndAPairTwice(GameTestHelper helper) {
+        ServerPlayer p = heavyPlayer(helper, "primordia:arm_claw", 0.7);
+        var pig = pigAt(helper, 3.5, 5.0);
+        double one = struckOnce(helper, p, pig);
+        helper.assertTrue(Math.abs(one - 0.55) < 0.01, "One claw did " + one);
+        int gap = dev.primordia.core.companion.MoveRules.SWIPE_GAP_TICKS, windup = dev.primordia.core.companion.HeavyMoves.WINDUP_TICKS;
+        long first = helper.getLevel().getGameTime();
+        helper.runAfterDelay(gap, () -> {
+            dev.primordia.neoforge.form.PlayerHeavy.tick(p, first + windup + gap);
+            helper.assertTrue(share(p, pig) == one, "One claw swiped again: " + share(p, pig));
+            var g = dev.primordia.neoforge.form.Forms.genome(p).orElseThrow();
+            dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(g.withParts(g.parts().stream().map(x -> !x.partId().equals("primordia:arm_claw") ? x
+                    : new dev.primordia.core.genome.PartPlacement(x.partId(), x.seg(), 90, x.offset(), x.scale(), true)).toList())));
+            double start = struckOnce(helper, p, pig);
+            long again = helper.getLevel().getGameTime();
+            helper.assertTrue(Math.abs(start - 0.55) < 0.01, "The first of two did " + start);
+            dev.primordia.neoforge.form.PlayerHeavy.tick(p, again + windup + gap - 1);
+            helper.assertTrue(share(p, pig) == start, "The second came too soon");
+            helper.runAfterDelay(gap, () -> {
+                dev.primordia.neoforge.form.PlayerHeavy.tick(p, again + windup + gap);
+                helper.assertTrue(Math.abs(share(p, pig) - 1.1) < 0.02, "Both did " + share(p, pig));
+                dev.primordia.neoforge.form.PlayerHeavy.tick(p, again + windup + 2 * gap);
+                helper.assertTrue(Math.abs(share(p, pig) - 1.1) < 0.02, "A pair swiped three times");
+                helper.succeed();
+            });
+        });
+    }
+
+    /** A tier III part hits a fifth harder and recharges in 128 ticks. */
+    @GameTest(template = "floor", batch = "heavy")
+    public static void aBetterPartMakesABetterHeavy(GameTestHelper helper) {
+        var pig = pigAt(helper, 3.5, 5.0);
+        ServerPlayer p = heavyPlayer(helper, "primordia:mouth_tusks", 1.0);
+        double plain = struckOnce(helper, p, pig);
+        int rest = dev.primordia.neoforge.form.PlayerHeavy.cooldownLeft(p);
+        helper.assertTrue(rest == 160, "Tier I recharges in " + rest);
+        var g = dev.primordia.neoforge.form.Forms.genome(p).orElseThrow();
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(g.withParts(g.parts().stream().map(x -> !x.partId().equals("primordia:mouth_tusks") ? x
+                : new dev.primordia.core.genome.PartPlacement("primordia:mouth_tusks_3", x.seg(), x.angleDeg(), x.offset(), x.scale(), x.mirror())).toList())));
+        double better = struckOnce(helper, p, pig);
+        rest = dev.primordia.neoforge.form.PlayerHeavy.cooldownLeft(p);
+        helper.assertTrue(rest == 128, "Tier III recharges in " + rest);
+        helper.assertTrue(Math.abs(better / plain - 1.2) < 0.01, "Tier III hit " + better / plain + " times as hard");
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "heavy")
     public static void aPlainBodyHasNoHeavy(GameTestHelper helper) {
         ServerPlayer p = playerNear(helper);

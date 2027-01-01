@@ -10,6 +10,7 @@
     "health": 2
   },
   "abilities": [
+    "primordia:climb",
     "primordia:stealth"
   ],
   "unlock": {

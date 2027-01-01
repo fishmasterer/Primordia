@@ -21,6 +21,7 @@ import dev.primordia.core.civ.war.HeldRules;
 import dev.primordia.core.civ.war.LordSiegeRules;
 import dev.primordia.core.civ.war.PartyRules;
 import dev.primordia.core.civ.war.Roster;
+import dev.primordia.core.civ.war.SiegeBodies;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.civ.war.UnseenFight;
@@ -224,6 +225,13 @@ public final class LordSieges {
                 && RealmWars.side(w.server, o.city()).equals(RealmWars.side(w.server, by))).toList();
     }
 
+    /** What the fit troops of some lords do by their bodies. */
+    private static SiegeBodies bodies(MinecraftServer server, List<Roamer> lords, long day) {
+        java.util.Map<Squad, Integer> fit = new java.util.LinkedHashMap<>();
+        for (Roamer o : lords) for (Squad s : o.roster().stacks()) fit.merge(s, s.fit(day), Integer::sum);
+        return Limbs.count(server, fit);
+    }
+
     // ---- each step --------------------------------------------------------------------------------------------------
 
     /** Every camp goes on for {@link PartyRules#STEP} ticks; {@code look} if the lords also think again. */
@@ -234,7 +242,7 @@ public final class LordSieges {
             if (!r.lord() || r.inside(w.now) || r.purpose().goal() != Goal.BESIEGE || camps.stream().anyMatch(c -> c.city().equals(r.purpose().target()))) continue;
             RivalCity c = w.city(r.purpose().target()).orElse(null), home = w.city(r.city()).orElse(null);
             if (c == null || home == null || !before(server, r, c) || !may(server, home, c)) continue;
-            camps.add(new Camp(c.id(), home.id(), LordSiegeRules.plan(server.overworld().getRandom().nextDouble()), 0, 0, 0, 0));
+            camps.add(new Camp(c.id(), home.id(), LordSiegeRules.plan(server.overworld().getRandom().nextDouble(), bodies(server, List.of(r), w.day).squads() > 0), 0, 0, 0, 0));
             tell(server, List.of(c.id(), home.id()), "civ.lord_siege.begun", ChatFormatting.RED, Roamers.who(server, r), c.name());
             RivalActs.holder(server, c.id()).ifPresent(t -> RivalActs.tell(server, t, Notify.text("civ.lord_siege.yours", c.name()).withStyle(ChatFormatting.RED)));
         }
@@ -290,10 +298,11 @@ public final class LordSieges {
             tell(server, List.of(c.id(), by.id()), "civ.lord_siege.sally", ChatFormatting.GREEN, c.name());
             return null;
         }
-        int rams = camp.count(CampWork.RAM), towers = camp.count(CampWork.TOWER), wall = wall(server, c);
-        double advantage = LordSiegeRules.advantage(wall, camp.walls() >= 1 || wall == 0, rams, towers, camp.count(CampWork.CATAPULT));
-        double odds = LordSiegeRules.odds(own, inside, advantage, camp.stood() / 24000.0, rams > 0, towers > 0);
-        if (HELD.get().contains(c.id()) || luck.nextDouble() >= LordSiegeRules.storms(odds, camp.engines().size(), camp.takes() == 0 ? 0 : (double) camp.work() / camp.takes(), !home.isEmpty())) return camp;
+        SiegeBodies can = bodies(server, lords, w.day);
+        int towers = camp.count(CampWork.TOWER), wall = wall(server, c);
+        double advantage = LordSiegeRules.advantage(wall, camp.walls() >= 1 || wall == 0, can, towers, camp.count(CampWork.CATAPULT));
+        double odds = LordSiegeRules.odds(own, inside, advantage, camp.stood() / 24000.0, can.squads() > 0, towers > 0 || can.parties() > 0);
+        if (HELD.get().contains(c.id()) || luck.nextDouble() >= LordSiegeRules.storms(odds, camp.engines().size() + (camp.built() > 0 ? can.squads() + can.parties() : 0), camp.takes() == 0 ? 0 : (double) camp.work() / camp.takes(), !home.isEmpty())) return camp;
         int militia = GuardRules.militia(home.size());
         Storm begins = new Storm(LordSiegeRules.ratio(many, own / Math.max(1, many), home.size() + militia, inside / Math.max(1, home.size() + militia)), many, home.size(), militia, advantage, new java.util.HashMap<>());
         STORMS.get().put(c.id(), begins);
@@ -538,9 +547,9 @@ public final class LordSieges {
         return new int[]{s.tents(), s.engines(), s.about(), s.attackers(), s.defenders(), s.readers(), s.fighting()};
     }
 
-    /** How many ladders of an assault are to be seen, and how many people on them or on the wall. */
-    public static int[] forTestsLadders(UUID city) {
-        return LordCamps.forTestsLadders(city);
+    /** At how many places the wall is climbed in an assault, and how many people are on it there. */
+    public static int[] forTestsClimbs(UUID city) {
+        return LordCamps.forTestsClimbs(city);
     }
 
     /** Whoever gave up a siege of these may come back at once. */

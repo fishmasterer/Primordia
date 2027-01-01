@@ -25,16 +25,15 @@ import javax.annotation.Nullable;
 
 /**
  * What stands on a siege camp's plot while something is built there: the engine itself, piece by piece ({@link CampModels}), or for a
- * vehicle of the town's own design four poles that grow and a deck once they are half up. Ladders that are made lean on a rack, which is
- * bare once they are carried off. Shown with block displays: no block is placed, and one that a crash left in the save is refused when its
+ * vehicle of the town's own design four poles that grow and a deck once they are half up. Shown with block displays: no block is placed, and one that a crash left in the save is refused when its
  * chunk loads.
  */
 final class CampFrames {
     private CampFrames() {}
 
     static final String TAG = "primordia_camp_frame";
-    /** Steps a frame grows in, the one a finished rack shows, and that rack with its ladders taken. */
-    static final int STEPS = 6, RACK = STEPS + 1, BARE = RACK + 1;
+    /** Steps a frame grows in. */
+    static final int STEPS = 6;
 
     private record Frame(int step, List<Display.BlockDisplay> parts) {}
 
@@ -47,7 +46,7 @@ final class CampFrames {
     }
 
     /**
-     * Shows a plot's work at {@code step} (0 to {@link #STEPS}, {@link #RACK} or {@link #BARE}), if it doesn't already.
+     * Shows a plot's work at {@code step} (0 to {@link #STEPS}), if it doesn't already.
      *
      * @param work what is built, or null for a vehicle of the town's own design
      * @param dir  the way to the gate, which its front looks
@@ -61,7 +60,7 @@ final class CampFrames {
         Vec3 mid = Vec3.atBottomCenterOf(at);
         List<CampModels.Part> all = work == null ? List.of() : CampModels.of(work);
         if (!all.isEmpty()) {
-            int n = step == RACK ? all.size() : step == BARE ? CampModels.RACK : Math.max(1, all.size() * (step + 1) / (STEPS + 2));
+            int n = Math.max(1, all.size() * (step + 1) / (STEPS + 2));
             for (CampModels.Part p : all.subList(0, n)) add(parts, part(level, mid, dir[0], dir[1], p));
         } else {
             double high = 0.4 + 1.8 * Math.min(step, STEPS) / STEPS;

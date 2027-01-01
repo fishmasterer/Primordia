@@ -1,5 +1,8 @@
 {
   "model": "primordia:parts/arm_raptor",
+  "abilities": [
+    "primordia:climb"
+  ],
   "slot": "arm",
   "socket": "side",
   "complexity": 7,

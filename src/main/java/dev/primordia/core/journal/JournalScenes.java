@@ -603,8 +603,8 @@ public final class JournalScenes {
                     step("Watch for the wind-up.", "Step aside, then strike back.", you(Spot.LEFT), item("minecraft:shield", Spot.ABOVE_LEFT), wild(Spot.RIGHT)))),
             new Scene("siege_orders", List.of(
                     step("Form up.", "The horn begins it.", kin(Spot.LEFT), item("minecraft:goat_horn", Spot.ABOVE_MID), wild(Spot.RIGHT)),
-                    step("Click a way in.", "A gate, a ladder or a tower.", you(Spot.LEFT), key("orders", Spot.ABOVE_LEFT), kin(Spot.MID), item("minecraft:ladder", Spot.RIGHT)),
-                    step("They work the engines.", "Four to a ram or a tower.", kin(Spot.LEFT), kin(Spot.MID), item("minecraft:iron_block", Spot.RIGHT)))),
+                    step("Click a way in.", "A gate, the wall or a tower.", you(Spot.LEFT), key("orders", Spot.ABOVE_LEFT), kin(Spot.MID), item("minecraft:stone_bricks", Spot.RIGHT)),
+                    step("They work the engines.", "Four to a tower, two to a catapult.", kin(Spot.LEFT), kin(Spot.MID), item("minecraft:iron_block", Spot.RIGHT)))),
             new Scene("siege_ends", List.of(
                     step("Fight your way in.", "Whoever you beat is missing next time.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
                     step("Or keep your camp.", "They eat a day of food each day.", you(Spot.LEFT), item("primordia:war_banner", Spot.MID), item("minecraft:bread", Spot.RIGHT)),
@@ -712,7 +712,7 @@ public final class JournalScenes {
                     step("They throw the ruler out.", "A new war begins.", kin(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)))),
             new Scene("siege_vehicles", List.of(
                     step("Open the siege camp.", "Use your War Banner.", you(Spot.LEFT), item("primordia:war_banner", Spot.MID), item("primordia:vehicle_workshop", Spot.RIGHT)),
-                    step("A ram breaks the gate.", "A catapult silences engines.", kin(Spot.LEFT), item("minecraft:piston", Spot.MID), item("minecraft:stone", Spot.RIGHT)),
+                    step("A catapult breaks the gate.", "It silences engines too.", kin(Spot.LEFT), item("minecraft:stone", Spot.MID), item("minecraft:iron_door", Spot.RIGHT)),
                     step("A siege tower takes you over.", "Hold the winch for 10 seconds.", you(Spot.LEFT), item("minecraft:ladder", Spot.MID), item("minecraft:iron_door", Spot.RIGHT)),
                     step("Knocked out vehicles come home.", "Mend them at the Workshop.", item("primordia:vehicle_workshop", Spot.LEFT), you(Spot.MID), item("minecraft:iron_ingot", Spot.ABOVE_MID)))),
             new Scene("last_stand", List.of(

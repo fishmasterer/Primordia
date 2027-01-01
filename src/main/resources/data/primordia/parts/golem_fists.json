@@ -1,5 +1,8 @@
 {
  "model": "primordia:parts/golem_fists",
+ "abilities": [
+  "primordia:ram"
+ ],
  "slot": "arm",
  "blunt": true,
  "socket": "side",

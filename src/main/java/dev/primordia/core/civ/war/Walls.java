@@ -148,8 +148,8 @@ public abstract sealed class Walls {
         return AssaultRules.breach(gate, ring, side);
     }
 
-    public Optional<AssaultRules.NoLadder> ladderAt(int dx, int dz, boolean stone) {
-        return AssaultRules.ladderAt(dx, dz, ring, stone);
+    public Optional<AssaultRules.NoClimb> climbAt(int dx, int dz, boolean stone) {
+        return AssaultRules.climbAt(dx, dz, ring, stone);
     }
 
     /** The side of the wall a siege tower here is docked against. */
@@ -254,8 +254,8 @@ public abstract sealed class Walls {
         }
 
         @Override
-        public Optional<AssaultRules.NoLadder> ladderAt(int dx, int dz, boolean stone) {
-            return AssaultRules.ladderAt(size, dx, dz, ring, stone);
+        public Optional<AssaultRules.NoClimb> climbAt(int dx, int dz, boolean stone) {
+            return AssaultRules.climbAt(size, dx, dz, ring, stone);
         }
 
         @Override
@@ -397,14 +397,14 @@ public abstract sealed class Walls {
         }
 
         @Override
-        public Optional<AssaultRules.NoLadder> ladderAt(int dx, int dz, boolean stone) {
+        public Optional<AssaultRules.NoClimb> climbAt(int dx, int dz, boolean stone) {
             int[] p = plan(dx, dz);
             double out = out(dx, dz);
-            if (out < 1 || out > AssaultRules.LADDER_OUT) return Optional.of(AssaultRules.NoLadder.NOT_THE_WALL);
-            if (!before(p, out)) return Optional.of(AssaultRules.NoLadder.OTHER_SIDE);
-            if (Math.abs(p[0] - shape.gateX) <= AssaultRules.GATEHOUSE) return Optional.of(AssaultRules.NoLadder.GATE);
+            if (out < 1 || out > AssaultRules.CLIMB_OUT) return Optional.of(AssaultRules.NoClimb.NOT_THE_WALL);
+            if (!before(p, out)) return Optional.of(AssaultRules.NoClimb.OTHER_SIDE);
+            if (Math.abs(p[0] - shape.gateX) <= AssaultRules.GATEHOUSE) return Optional.of(AssaultRules.NoClimb.GATE);
             for (int[] t : BigCityBuilder.towers(shape, open))
-                if (t[1] >= ring - IN && Math.abs(p[0] - t[0]) <= AssaultRules.TOWER) return Optional.of(AssaultRules.NoLadder.TOWER);
+                if (t[1] >= ring - IN && Math.abs(p[0] - t[0]) <= AssaultRules.TOWER) return Optional.of(AssaultRules.NoClimb.TOWER);
             return Optional.empty();
         }
 

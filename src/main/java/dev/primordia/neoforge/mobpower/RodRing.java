@@ -14,7 +14,7 @@ import java.util.List;
 
 /** Blaze rods: four of them circle you and burn whoever is near, and each press throws one. Nothing is set alight. */
 final class RodRing extends MobPowers.Run {
-    private final MobPowers.Done done = new MobPowers.Done();
+    private final MobPowers.Done done = new MobPowers.Done(tier);
     private int rods = MobPower.RODS, thrown = -MobPower.ROD_APART;
 
     private RodRing(ServerPlayer p) { super(p, MobPower.ROD_RING); }
@@ -24,9 +24,10 @@ final class RodRing extends MobPowers.Run {
             MobPowers.refuse(p, "under_water", MobPowers.name(MobPower.ROD_RING));
             return null;
         }
-        MobPowers.spend(p, MobPower.ROD_RING, MobPower.RING_TELL + MobPower.RING_LASTS + MobPower.ROD_RING.rests);
+        RodRing ring = new RodRing(p);
+        MobPowers.spend(p, MobPower.ROD_RING, MobPower.RING_TELL + MobPower.RING_LASTS + ring.rest());
         ApexPowers.cry(p, SoundEvents.BLAZE_AMBIENT, 0.9f, 0.9f);
-        return new RodRing(p);
+        return ring;
     }
 
     @Override
@@ -72,5 +73,5 @@ final class RodRing extends MobPowers.Run {
 
     /** The bare back lasts as long as the wait does. */
     @Override
-    void end() { MobPowers.spend(p, power, power.rests); }
+    void end() { MobPowers.spend(p, power, rest()); }
 }

@@ -120,6 +120,19 @@ public final class ArmourRenderer {
         return new BardingPainter.Colours(tones, edge == null ? tones : edge, beads);
     }
 
+    private static final Map<Key, dev.primordia.core.body.BodyBar.Plate> PLATES = new java.util.HashMap<>();
+
+    /** A piece as it lies on the body over the hotbar ({@link BodyHud}): worked as it is on the creature, and in the same colours. Null for what is no armour. */
+    @Nullable
+    static dev.primordia.core.body.BodyBar.Plate plate(ItemStack stack, boolean worn) {
+        if (!(stack.getItem() instanceof ArmorItem a)) return null;
+        ArmorMaterial material = a.getMaterial().value();
+        boolean dyed = !material.layers().isEmpty() && material.layers().getFirst().dyeable();
+        Key key = new Key(null, a.getEquipmentSlot() == EquipmentSlot.LEGS ? ArmourSlot.LEGS : ArmourSlot.CHEST, material, dyed ? DyedItemColor.getOrDefault(stack, LEATHER) & 0xFFFFFF : 0xFFFFFF, null);
+        var made = PLATES.computeIfAbsent(key, k -> new dev.primordia.core.body.BodyBar.Plate(style(material, dyed), colours(material, k.slot, k).tones(), false));
+        return worn ? new dev.primordia.core.body.BodyBar.Plate(made.style(), made.tones(), true) : made;
+    }
+
     /** The colours of a trim, a shade darker on armour of its own metal, as Minecraft has it. */
     private static ResourceLocation palette(ArmorTrim trim, ArmorItem on) {
         var m = trim.material().value();
@@ -157,5 +170,6 @@ public final class ArmourRenderer {
     public static void clear() {
         MADE.values().forEach(ArmourRenderer::release);
         MADE.clear();
+        PLATES.clear();
     }
 }

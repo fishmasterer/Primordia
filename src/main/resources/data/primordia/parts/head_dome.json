@@ -1,5 +1,8 @@
 {
  "model": "primordia:parts/head_dome",
+ "abilities": [
+  "primordia:ram"
+ ],
  "slot": "detail",
  "blunt": true,
  "family": "horn",

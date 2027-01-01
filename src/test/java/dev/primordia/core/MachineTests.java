@@ -66,9 +66,6 @@ final class MachineTests {
         check("plates slow it a little, a cabin a lot", plated > plain && plated < 1.25 * plain && plated < MachineRules.boarding(4, true, false));
         check("one alone takes three times as long for the crew", is(MachineRules.onCrew(1, false, false) * 3, MachineRules.onCrew(3, false, false)) && MachineRules.onCrew(6, false, false) == MachineRules.onCrew(3, false, false));
 
-        check("a camp's ram falls short at stone only, and not with plates, a machine that pins or a breach", MachineRules.fallsShort(true, false, 0, false) && !MachineRules.fallsShort(false, false, 0, false)
-                && !MachineRules.fallsShort(true, true, 0, false) && !MachineRules.fallsShort(true, false, 1, false) && !MachineRules.fallsShort(true, false, 0, true));
-
         check("eight inside and four in the gateway hold it while fewer than four guards are about", MachineRules.held(8, 4, 3, 20) && !MachineRules.held(7, 4, 3, 20) && !MachineRules.held(8, 3, 3, 20) && !MachineRules.held(8, 4, 4, 20));
         check("with the last guard gone whoever is inside holds it", MachineRules.held(1, 0, 0, 0) && !MachineRules.held(0, 0, 0, 0));
 

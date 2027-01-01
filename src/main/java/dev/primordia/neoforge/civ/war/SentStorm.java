@@ -51,21 +51,20 @@ public final class SentStorm {
         List<Squad> home = CityTroops.defenders(server, c, Integer.MAX_VALUE);
         int militia = GuardRules.militia(home.size()), defend = home.size() + militia;
         double inside = (home.stream().mapToDouble(x -> x.rank().strength()).sum() + 0.5 * militia) * Meetings.worth(body);
-        return Optional.of(new Sides(own, home, own.count(), SentTroops.strength(server, own) / own.count(), defend, inside / Math.max(1, defend), advantage(p.serverLevel(), s, c)));
+        return Optional.of(new Sides(own, home, own.count(), SentTroops.strength(server, own) / own.count(), defend, inside / Math.max(1, defend), advantage(p.serverLevel(), s, c, SentTroops.parties(own))));
     }
 
-    private static double advantage(ServerLevel level, Sieges.Siege s, RivalCity c) {
+    private static double advantage(ServerLevel level, Sieges.Siege s, RivalCity c, List<Party> parties) {
         Sieges.Geo g = Sieges.Geo.of(level.getServer(), c);
         if (!g.walled()) return LordSiegeRules.OPEN;
         boolean broken = s.walls >= 1;
         for (SiegeRules.Gate gate : g.gates()) broken |= s.gates[gate.ordinal()] >= 1;
-        int rams = 0, towers = 0, catapults = 0;
+        int towers = 0, catapults = 0;
         for (UUID id : s.party) if (level.getEntity(id) instanceof VehicleEntity v && !v.knockedOut()) {
-            if (v.stats().ram()) rams++;
-            else if (v.stats().siegeTower()) towers++;
+            if (v.stats().siegeTower()) towers++;
             else if (v.stats().catapult()) catapults++;
         }
-        return LordSiegeRules.advantage(g.wall() == RivalCityLayout.Wall.STONE ? 2 : 1, broken, rams, towers, catapults);
+        return LordSiegeRules.advantage(g.wall() == RivalCityLayout.Wall.STONE ? 2 : 1, broken, Limbs.of(level.getServer(), parties), towers, catapults);
     }
 
     /** How it would go for a player's party, or empty if they have nobody to send. */

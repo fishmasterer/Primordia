@@ -93,6 +93,9 @@ public final class Nests {
         e.setCopyOriginalSpawnPosition(true);
     }
 
+    /** Whether one of the player's own Nests is at or just round a place. */
+    public static boolean ownNear(net.minecraft.server.level.ServerLevel level, ServerPlayer p, net.minecraft.core.BlockPos at) { return nestNear(level, p, at) != null; }
+
     /** The player's own Nest at or just round {@code at} (the respawn spot sits on top of it, or beside its Totem). */
     @Nullable
     static NestBlockEntity nestNear(net.minecraft.server.level.ServerLevel level, ServerPlayer p, net.minecraft.core.BlockPos at) {

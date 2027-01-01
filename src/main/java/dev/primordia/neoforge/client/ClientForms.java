@@ -66,7 +66,7 @@ public final class ClientForms {
             lacks = bare;
             java.util.Set<String> gone = new java.util.HashSet<>();
             for (var m : dev.primordia.core.companion.MobPower.values()) if ((bare & 1 << m.ordinal()) != 0) gone.add(m.part);
-            return without = Shown.of(genome.withParts(genome.parts().stream().filter(x -> !gone.contains(x.partId())).toList()), weapon);
+            return without = Shown.of(genome.withParts(genome.parts().stream().filter(x -> !gone.contains(dev.primordia.core.part.PartTiers.baseOf(x.partId()))).toList()), weapon);
         }
 
         public CreatureRig rig() {
@@ -227,6 +227,7 @@ public final class ClientForms {
                 var does = f.uses.now(p, f);
                 f.does = does != null;
                 f.animator.does(does);
+                f.animator.dies(p.deathTime > 0 ? p.deathTime : -1, false); // its legs go and it tips onto its side, as any creature's
                 var move = ApexMoveClient.borrow(p, f.animator);
                 f.animator.tick(f.rig().plan(), f.genome.spineLength(), new RigAnimator.Move(
                         p.getX() - p.xo, p.getZ() - p.zo, p.getY() - p.yo, p.onGround() || p.getVehicle() instanceof dev.primordia.neoforge.civ.vehicle.VehicleEntity v && v.walks(p), Mth.wrapDegrees(p.yBodyRot - p.yBodyRotO),

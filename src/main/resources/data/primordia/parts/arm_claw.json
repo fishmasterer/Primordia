@@ -14,6 +14,7 @@
   "biome_tag": "minecraft:is_taiga"
  },
  "abilities": [
+  "primordia:climb",
   "primordia:dig",
   "primordia:earth_throw"
  ],
