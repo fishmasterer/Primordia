@@ -151,6 +151,12 @@ public final class MobParts {
     /** The part that mending this mob teaches a player who lacks it, or null. */
     public static String mended(String entityId) { return MENDED.get(entityId); }
 
+    public static final String VILLAGER = "minecraft:villager";
+    private static final Map<String, String> ALLIED = Map.of(VILLAGER, p("arm_grasper"));
+
+    /** The part that being Allied with those of this kind teaches a player who lacks it, or null. */
+    public static String allied(String entityId) { return ALLIED.get(entityId); }
+
     /** The part that breeding two of this mob teaches a player who lacks it, or null. */
     public static String bred(String entityId) { return BRED.get(entityId); }
 
@@ -160,7 +166,7 @@ public final class MobParts {
             String mob = e.getKey().substring(e.getKey().indexOf(':') + 1).replace('_', ' ');
             return "Breed two " + mob + (mob.equals("sheep") ? "" : mob.endsWith("x") ? "es" : "s") + ". " + part.unlock().hint();
         }
-        return (MENDED.containsValue(part.id()) ? "Mend a hurt iron golem with an iron ingot. " : "") + part.unlock().hint();
+        return (MENDED.containsValue(part.id()) ? "Mend a hurt iron golem with an iron ingot. " : ALLIED.containsValue(part.id()) ? "Be Allied with villagers. " : "") + part.unlock().hint();
     }
 
     /** Of the parts a player lacks, the ones to draw from: a mob's own part goes before the ones it shares with others, until the player has it. */

@@ -956,7 +956,12 @@ public final class JournalScenes {
                     step("A small body slips by.", "Monsters notice it later.", you(Spot.LEFT), item("minecraft:zombie_head", Spot.RIGHT)),
                     step("One holds back from a big body.", "It waits until two more come.", you(Spot.LEFT), bar(1, Spot.ABOVE_LEFT), item("minecraft:zombie_head", Spot.RIGHT)),
                     step("Each kind has a fear.", "Creepers keep off a body with Pounce.", you(Spot.LEFT), item("minecraft:creeper_head", Spot.RIGHT)),
-                    step("Flare at a living one.", "It backs off for 5 seconds.", you(Spot.LEFT), glyph("display_flare", Spot.ABOVE_LEFT), item("minecraft:spider_eye", Spot.RIGHT)))));
+                    step("Flare at a living one.", "It backs off for 5 seconds.", you(Spot.LEFT), glyph("display_flare", Spot.ABOVE_LEFT), item("minecraft:spider_eye", Spot.RIGHT)))),
+            new Scene("villagers", List.of(
+                    step("Villagers fear a big hunter.", "They run, and a golem steps in.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), item("minecraft:emerald", Spot.RIGHT)),
+                    step("Stand your ground.", "Right-click the golem, empty hand.", you(Spot.LEFT), key("evade", Spot.ABOVE_LEFT), item("minecraft:iron_block", Spot.MID)),
+                    step("Or bring their food.", "Sneak and right-click one.", you(Spot.LEFT), key("sneak", Spot.ABOVE_LEFT), item("minecraft:bread", Spot.MID), item("minecraft:emerald", Spot.RIGHT)),
+                    step("Allied, they teach you.", "You learn the Grasping arms.", you(Spot.LEFT), item("minecraft:emerald", Spot.RIGHT), bar(1, Spot.ABOVE_RIGHT)))));
 
     public static Optional<Scene> forPage(String pageId) {
         for (Scene s : SCENES) if (s.page().equals(pageId)) return Optional.of(s);
