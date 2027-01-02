@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.client;
 
+import dev.primordia.core.anim.FirstLook;
 import dev.primordia.core.anim.LabelSpot;
 import dev.primordia.core.anim.LookFocus;
 import dev.primordia.core.companion.StatusBoard;
@@ -31,7 +32,8 @@ import java.util.Locale;
  * The label over what the crosshair rests on, in the thin style ({@link Fine}, no panel): a creature's name, its health as one thin line, and
  * one line of what matters most about it. A second line comes only when something is wrong or it is a boss. Hold Shift and the rest opens
  * beside it. Mod blocks get their name, and a Nest how it stands. It hangs over the head of what it names ({@link LabelSpot}), fades in after
- * a short look and lingers a moment after looking away ({@link LookFocus}), so sweeping the view across a herd doesn't flicker.
+ * a short look and lingers a moment after looking away ({@link LookFocus}), so sweeping the view across a herd doesn't flicker. Over a boss
+ * whose bar is up it shows once, as you meet it, and then only with Shift ({@link FirstLook}).
  *
  * <p>What only the server knows (its tribe and job, its owner's name) is asked for when the label opens and now and then while it stays
  * ({@link dev.primordia.neoforge.network.LookQueryPayload}, {@link LookNest}), so it reaches only the player looking. The narrator reads it
@@ -41,6 +43,7 @@ public final class LookCard {
     private LookCard() {}
 
     private static final LookFocus focus = new LookFocus();
+    private static final FirstLook met = new FirstLook();
     /** The block whose card shows (blocks have no id to look up again once the crosshair leaves). */
     private static BlockPos block;
     private static long blockKey = LookFocus.NOTHING;
@@ -164,6 +167,10 @@ public final class LookCard {
             creature = c;
             named = c.getId();
             namedAt = now;
+            if (BossBars.of(c) && !PadKeys.details()) { // its bar says the rest, so this is told once; Shift brings it back
+                alpha *= infoFor(c) == null ? met.left(c.getUUID()) : met.look(c.getUUID(), now);
+                if (alpha < 0.05f) return;
+            }
             ask(c, now);
             words = creature(c, mc, infoFor(c));
             head = c.getPosition(part).add(0, c.getBbHeight() + 0.3, 0);

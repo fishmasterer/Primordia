@@ -93,6 +93,7 @@ final class EarlyGuides {
             new Guide("apex", "The apex", BODY, NEXT, "The boss at the end of the Creature stage.",
                     "You at evolution level 5 with three companions, and the badlands apex in front of you.",
                     List.of(step("Look at it.", "It has a health bar and a stagger bar, and you see how you and your pack compare."),
+                            step("Keep looking at it for five seconds, look away and back, then hold Shift.", "How you compare fades out and stays gone. Shift brings it back."),
                             step("Dodge a big move, then hit it while it pants.", "Its hide stops most of a hit, but not while it pants with its head down."),
                             step("Fight on until it roars.", "Everyone is thrown back, the stagger bar empties, and it fights differently from then on."),
                             step("Beat it.", "You get DNA and two part samples, and a message says the Creature stage is done.")),
