@@ -350,6 +350,10 @@ public final class ClientPayloadHandlers {
         });
     }
 
+    public static void heavyOnBlock(dev.primordia.neoforge.network.HeavyOnBlockPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> Moves.onBlock = msg.kind());
+    }
+
     public static void fieldGroups(dev.primordia.neoforge.network.FieldGroupsPayload msg) {
         BattleOrdersClient.accept(msg);
         BattleHud.accept(msg);

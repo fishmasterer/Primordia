@@ -250,6 +250,12 @@ public class BodyWorkGameTests {
         PlayerHeavy.resetForTest(p);
     }
 
+    /** The move the HUD names for the Heavy key as this player looks at the block. */
+    private static dev.primordia.core.companion.MoveRules.Kind names(GameTestHelper helper, ServerPlayer p) {
+        look(helper, p, 1);
+        return PlayerHeavy.atBlock(p);
+    }
+
     private static boolean lunge(GameTestHelper helper, ServerPlayer p, int up) {
         ActiveAbilities.resetForTest(p);
         look(helper, p, up);
@@ -372,7 +378,12 @@ public class BodyWorkGameTests {
         // Blades come first in a fight, but a body does to stone what its horns can.
         ServerPlayer both = player(helper, "arm_scythe", "horns_ram");
         helper.assertTrue(PlayerHeavy.moveFor(both) == dev.primordia.core.companion.MoveRules.Kind.DOUBLE_SWIPE, "Its usual Heavy move is the blades'");
+        helper.assertTrue(names(helper, both) == null, "With no block for it, the HUD names the usual move");
         for (int z = -1; z <= 1; z++) for (int y = 0; y < 3; y++) put(helper, 0, y, z, Blocks.STONE.defaultBlockState());
+        helper.assertTrue(names(helper, both) == dev.primordia.core.companion.MoveRules.Kind.CHARGE, "The HUD names the charge that cracks the stone: " + names(helper, both));
+        hold(both, Items.WOODEN_PICKAXE);
+        helper.assertTrue(names(helper, both) == null, "And not with a tool in hand");
+        both.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         heavy(helper, both, 1);
         got = lies(helper);
         helper.assertTrue(got.equals("cobblestone 3"), "The horns crack the stone: " + got);

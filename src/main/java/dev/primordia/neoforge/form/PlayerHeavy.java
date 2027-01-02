@@ -100,7 +100,11 @@ public final class PlayerHeavy {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> tick(e));
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> forget(e.getEntity().getUUID()));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
+            forget(e.getEntity().getUUID());
+            told.get().remove(e.getEntity().getUUID());
+        });
+        dev.primordia.neoforge.clock.WorldClock.everyPlayer(4, PlayerHeavy::tellBlock);
     }
 
     /** The heavy move for this player now (a tail slam when something is behind them), or null. */
@@ -114,6 +118,24 @@ public final class PlayerHeavy {
         if (at == null || usual == null || !dev.primordia.neoforge.apexmove.ApexPowers.calm(p) || WorkStrikes.fits(p, usual, at)) return usual;
         var body = Forms.fight(p);
         return HeavyMoves.ORDER.stream().filter(k -> body.has(k) && WorkStrikes.fits(p, k, at)).findFirst().orElse(usual);
+    }
+
+    /** The move the key would make at the block this player looks at, if that works on it; else null. */
+    @org.jetbrains.annotations.Nullable
+    public static Kind atBlock(ServerPlayer p) {
+        if (!Forms.isEvolved(p) || Forms.isDowned(p)) return null;
+        var at = WorkStrikes.aim(p);
+        Kind k = at == null ? null : onBlock(p, moveFor(p), at);
+        return k != null && WorkStrikes.fits(p, k, at) ? k : null;
+    }
+
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Kind>> told = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: what their HUD shows
+
+    /** Their HUD names the move the key would make at the block they look at. */
+    private static void tellBlock(ServerPlayer p) {
+        Kind k = atBlock(p);
+        if (k == (k == null ? told.get().remove(p.getUUID()) : told.get().put(p.getUUID(), k))) return;
+        Net.send(p, dev.primordia.neoforge.network.HeavyOnBlockPayload.of(k));
     }
 
     /** The parts that give this player the move; as with a pair of tier I when none of theirs does. */

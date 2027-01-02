@@ -67,6 +67,7 @@ public final class Moves {
         out = MoveKeys.FIGHT;
         held = -1;
         styleUntil = 0;
+        onBlock = null;
     }
 
     static void styleRests(long until) { styleUntil = until; }
@@ -217,6 +218,10 @@ public final class Moves {
     private static MoveRules.Kind heavy() {
         return ClientForms.self().map(f -> HeavyMoves.of(MoveRules.Body.of(f.genome, PartDataLoader.INSTANCE), false, false, ClientSkills.sheet().talents().contains(Talent.SKID_SLAM))).orElse(null);
     }
+
+    /** The move the Heavy key makes at the block they look at, as the server told it; null while it works on none. */
+    @Nullable
+    static MoveRules.Kind onBlock;
 
     /** Whether the player can do it with the body and the gear they have now. */
     static boolean has(String m) {
@@ -370,7 +375,9 @@ public final class Moves {
             case MoveKeys.STYLE -> (int) Math.max(0, styleUntil - now);
             default -> GearClient.helperLeft();
         };
-        return new Hud.Power(glyph(m), key, Math.min(1, left / (double) Math.max(1, all)), (left + 19) / 20, true, lit, -1, KeyLearning.showing(lesson(m), now) ? name(m) : "", name(m));
+        boolean block = m.equals(MoveKeys.HEAVY) && onBlock != null; // named while it isn't the usual one, learnt or not
+        String name = block ? Tidepool.tr("moves.heavy." + id(onBlock)) : name(m);
+        return new Hud.Power(glyph(m), key, Math.min(1, left / (double) Math.max(1, all)), (left + 19) / 20, true, lit, -1, block && onBlock != heavy() || KeyLearning.showing(lesson(m), now) ? name : "", name);
     }
 
     /** What is on the keys of the set that is out, for a fight or for everything else. */
