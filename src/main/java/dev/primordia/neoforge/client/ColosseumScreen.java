@@ -8,6 +8,7 @@ import dev.primordia.core.genome.Genome;
 import dev.primordia.neoforge.client.editor.WeaponDrawing;
 import dev.primordia.neoforge.client.ui.Hide;
 import dev.primordia.neoforge.client.ui.Tidepool;
+import dev.primordia.neoforge.contest.Trials;
 import dev.primordia.neoforge.network.ColosseumActionPayload;
 import dev.primordia.neoforge.network.ColosseumPayload;
 import net.minecraft.client.gui.GuiGraphics;
@@ -24,7 +25,7 @@ import java.util.Locale;
  * is open it says where one is and offers a practice fight.
  */
 public final class ColosseumScreen extends Screen {
-    private static final int W = 420, H = 232, FOOT = 50, LIST = 52, BUTTON = 92;
+    private static final int W = 420, H = 244, FOOT = 50, LIST = 52, BUTTON = 92;
 
     private final ColosseumPayload is;
     private final Championship contest;
@@ -136,6 +137,7 @@ public final class ColosseumScreen extends Screen {
         int round = is.standing().round();
         var match = contest.round(round, is.standing().in()).stream().filter(m -> m.side(Championship.YOU) >= 0).findFirst().orElse(null);
         g.drawString(font, Tidepool.fit(font, round == Championship.ROUNDS - 1 ? tr("last") : tr("round", round + 1, Championship.ROUNDS), w), x, y, Hide.GOLD, true);
+        y = lines(g, tr("contest", Trials.name(contest.contest()), Trials.tests(contest.contest())), x, y + 11, w, Hide.CREAM) - 10;
         if (match == null) return;
         List<List<Integer>> sides = new java.util.ArrayList<>(match.sides());
         sides.add(0, sides.remove(match.side(Championship.YOU)));

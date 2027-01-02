@@ -15,6 +15,7 @@ import dev.primordia.core.civ.war.CaptiveRules;
 import dev.primordia.core.civ.war.Captives;
 import dev.primordia.core.civ.war.Roster;
 import dev.primordia.core.civ.war.Squad;
+import dev.primordia.core.contest.TrialTuning;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.skill.Sheet;
@@ -57,19 +58,21 @@ public final class WonOver {
     /**
      * @param asked the day each lord, by their own id, last said no
      * @param lords the lord each hero was, by the hero's id: one of them never leads anything again
+     * @param duels the lords who were challenged at their people's contest not long ago, by their own id
      */
-    public record Kept(Map<UUID, Long> asked, Map<UUID, UUID> lords) {
-        static final Kept NONE = new Kept(Map.of(), Map.of());
+    public record Kept(Map<UUID, Long> asked, Map<UUID, UUID> lords, Map<UUID, Duelled> duels) {
+        static final Kept NONE = new Kept(Map.of(), Map.of(), Map.of());
 
         public Kept {
             asked = Map.copyOf(asked);
             lords = Map.copyOf(lords);
+            duels = Map.copyOf(duels);
         }
 
         Kept asked(UUID lord, long day) {
             Map<UUID, Long> m = new LinkedHashMap<>(asked);
             m.put(lord, day);
-            return new Kept(m, lords);
+            return new Kept(m, lords, duels);
         }
 
         Kept won(UUID hero, UUID lord) {
@@ -77,15 +80,32 @@ public final class WonOver {
             m.put(hero, lord);
             Map<UUID, Long> a = new LinkedHashMap<>(asked);
             a.remove(lord);
-            return new Kept(a, m);
+            return new Kept(a, m, WorldCodecs.without(duels, lord));
         }
+
+        Kept duelled(UUID lord, Duelled d) { return new Kept(asked, lords, WorldCodecs.with(duels, lord, d)); }
+    }
+
+    /**
+     * A lord who was challenged ({@code civ.field.LordDuels}).
+     *
+     * @param day   the day of it
+     * @param peace the town his party leaves alone because he lost, until the day {@code until}
+     */
+    public record Duelled(long day, Optional<UUID> peace, long until) {
+        private static final Codec<Duelled> CODEC = RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.field(Codec.LONG, "Day", 0L).forGetter(Duelled::day),
+                WorldCodecs.UUID.lenientOptionalFieldOf("Peace").forGetter(Duelled::peace),
+                WorldCodecs.field(Codec.LONG, "Until", 0L).forGetter(Duelled::until)
+        ).apply(i, Duelled::new));
     }
 
     public static final class Data extends WorldStore<Kept> {
         public static final String NAME = "primordia_won_over";
         static final Codec<Kept> CODEC = RecordCodecBuilder.create(i -> i.group(
                 WorldCodecs.field(Codec.unboundedMap(WorldCodecs.UUID_TEXT, Codec.LONG), "Asked", Map.<UUID, Long>of()).forGetter(Kept::asked),
-                WorldCodecs.field(Codec.unboundedMap(WorldCodecs.UUID_TEXT, WorldCodecs.UUID), "Lords", Map.<UUID, UUID>of()).forGetter(Kept::lords)
+                WorldCodecs.field(Codec.unboundedMap(WorldCodecs.UUID_TEXT, WorldCodecs.UUID), "Lords", Map.<UUID, UUID>of()).forGetter(Kept::lords),
+                WorldCodecs.unless(Codec.unboundedMap(WorldCodecs.UUID_TEXT, Duelled.CODEC), "Duels", Map.<UUID, Duelled>of()).forGetter(Kept::duels)
         ).apply(i, Kept::new));
         public static final Kind<Kept, Data> KIND = WorldStore.kind(NAME, SaveFormats.WON_OVER, CODEC, () -> Kept.NONE, Data::new);
         public static final Factory<Data> FACTORY = KIND.factory();
@@ -100,13 +120,46 @@ public final class WonOver {
     }
 
     /** What asking a lord would come to. */
-    public record Offer(Leader lord, int price, double chance, boolean peace, Optional<Component> no) {}
+    public record Offer(Leader lord, int price, double chance, boolean peace, boolean beaten, Optional<Component> no) {}
 
     private static boolean busy(Roamer r) {
         return switch (r.purpose().goal()) {
             case BESIEGE, MUSTER, FOLLOW, FLEE -> true;
             default -> false;
         };
+    }
+
+    /** Whether a lord has other things to do than to speak of himself: a siege, an army, his way home after he was beaten, or hiding, or he is held. */
+    public static boolean taken(MinecraftServer server, Roamer r) {
+        return busy(r) || Leaders.of(server, r.city()).filter(Leader::hiding).isPresent() || LordCaptives.captive(server, r.city());
+    }
+
+    /** The day a lord was last challenged, if it was not long ago; else -1. */
+    public static long challenged(MinecraftServer server, UUID lord) {
+        Duelled d = Data.get(server).get().duels().get(lord);
+        return d == null ? -1 : d.day();
+    }
+
+    public static void challenge(MinecraftServer server, UUID lord) {
+        Data.get(server).update(k -> k.duelled(lord, new Duelled(WorldClock.day(server), Optional.empty(), 0)));
+    }
+
+    /** His party leaves a town's alone until a day. */
+    public static void peace(MinecraftServer server, UUID lord, UUID town, long until) {
+        Data.get(server).update(k -> k.duelled(lord, new Duelled(WorldClock.day(server), Optional.of(town), until)));
+    }
+
+    /** Whether a lord's party leaves a town's parties alone, because he lost to one of its people. */
+    public static boolean spares(MinecraftServer server, Roamer r, UUID town) {
+        Map<UUID, Duelled> duels = Data.get(server).get().duels();
+        if (duels.isEmpty() || !r.lord()) return false;
+        Duelled d = Leaders.of(server, r.city()).map(l -> duels.get(l.id())).orElse(null);
+        return d != null && d.peace().filter(town::equals).isPresent() && WorldClock.day(server) < d.until();
+    }
+
+    /** The town attacked him: he owes it nothing any more. */
+    public static void attacked(MinecraftServer server, Roamer r, UUID town) {
+        if (spares(server, r, town)) Leaders.of(server, r.city()).ifPresent(l -> Data.get(server).update(k -> k.duelled(l.id(), new Duelled(k.duels().get(l.id()).day(), Optional.empty(), 0))));
     }
 
     /** What a player's town would have to give a lord's party to win its lord over, and why it can't now. Empty for anybody who is no lord with a name of their own. */
@@ -120,10 +173,11 @@ public final class WonOver {
         boolean war = TownSides.enabled() && TownSides.war(server, c, t).isPresent();
         Long asked = Data.get(server).get().asked().get(l.id());
         Optional<Component> no = !t.leader().equals(p.getUUID()) ? Optional.of(Notify.text("civ.town_war.leader", t.name()))
-                : WinOverRules.refusal(Civilizations.isSeat(server, r.city()), l.since() <= 0 ? Long.MAX_VALUE : day - l.since(), /* a city's first has always led it */ asked == null ? -1 : day - asked, busy(r) || l.hiding() || LordCaptives.captive(server, r.city()),
+                : WinOverRules.refusal(Civilizations.isSeat(server, r.city()), l.since() <= 0 ? Long.MAX_VALUE : day - l.since(), /* a city's first has always led it */ asked == null ? -1 : day - asked, taken(server, r),
                         !r.pack().captives().isEmpty(), Heroes.room(server, p.getUUID(), Hero.Kind.COMPANION) > 0, Money.fund(server, t.id()), price)
                 .map(x -> Notify.text("civ.won_over.no." + x.name().toLowerCase(Locale.ROOT), l.name(), WinOverRules.NEW, WinOverRules.ASK_AGAIN, Money.number(price)));
-        return Optional.of(new Offer(l, price, WinOverRules.chance(RivalCities.relation(server, c, t), war, l.trait()), !war, no));
+        boolean beaten = dev.primordia.neoforge.contest.Champions.hasBeaten(server, p.getUUID(), l.id());
+        return Optional.of(new Offer(l, price, WinOverRules.chance(RivalCities.relation(server, c, t), war, l.trait(), beaten), !war, beaten, no));
     }
 
     /**
@@ -180,7 +234,7 @@ public final class WonOver {
     /** A dawn: who is no hero any more is forgotten, and no lord who was won over leads anything, whatever a save that was cut short says. */
     static void newDay(MinecraftServer server) {
         Kept k = Data.get(server).get();
-        if (k.asked().isEmpty() && k.lords().isEmpty()) return;
+        if (k.equals(Kept.NONE)) return;
         long day = WorldClock.day(server);
         Map<UUID, Long> asked = new LinkedHashMap<>(k.asked());
         asked.values().removeIf(d -> day - d >= WinOverRules.ASK_AGAIN);
@@ -189,7 +243,9 @@ public final class WonOver {
         for (UUID lord : lords.values())
             for (Leader l : Leaders.all(server))
                 if (l.id().equals(lord)) Clans.home(server, l.city()).ifPresent(c -> Leaders.leaves(server, c, l, "a town"));
-        Kept now = new Kept(asked, lords);
+        Map<UUID, Duelled> duels = new LinkedHashMap<>(k.duels());
+        duels.values().removeIf(d -> day - d.day() >= TrialTuning.now().of(TrialTuning.Key.LORD_RESTS) && day >= d.until());
+        Kept now = new Kept(asked, lords, duels);
         if (!now.equals(k)) Data.get(server).update(x -> now);
     }
 

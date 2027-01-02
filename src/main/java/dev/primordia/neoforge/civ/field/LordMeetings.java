@@ -8,6 +8,7 @@ import dev.primordia.core.civ.roam.Roamer;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.Troop;
+import dev.primordia.core.contest.TrialTuning;
 import dev.primordia.core.field.MeetingRules;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.neoforge.civ.rival.Civilizations;
@@ -24,6 +25,7 @@ import dev.primordia.neoforge.civ.war.Ransoms;
 import dev.primordia.neoforge.civ.war.Roamers;
 import dev.primordia.neoforge.civ.war.TownSides;
 import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.contest.ColosseumFights;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.network.CityTalkPayload;
 import dev.primordia.neoforge.network.Net;
@@ -54,7 +56,7 @@ public final class LordMeetings {
     private LordMeetings() {}
 
     private static final String ABOUT = "lord:about", BACK = "lord:back", FIGHT = "lord:fight" + CityTalkPayload.CLOSES, SEND = "lord:send" + CityTalkPayload.CLOSES, YIELD = "lord:yield" + CityTalkPayload.CLOSES,
-            PART = "lord:part" + CityTalkPayload.CLOSES, PASSAGE = "lord:passage" + CityTalkPayload.CLOSES, BARGAIN = "lord:bargain", RANSOM = "lord:ransom", WIN = "lord:win", WIN_YES = "lord:win:yes" + CityTalkPayload.CLOSES,
+            PART = "lord:part" + CityTalkPayload.CLOSES, PASSAGE = "lord:passage" + CityTalkPayload.CLOSES, BARGAIN = "lord:bargain", RANSOM = "lord:ransom", WIN = "lord:win", WIN_YES = "lord:win:yes" + CityTalkPayload.CLOSES, DUEL = "lord:duel", DUEL_YES = "lord:duel:yes" + CityTalkPayload.CLOSES,
             GIVE_UP = "lord:give_up" + CityTalkPayload.CLOSES, BRIBE = "lord:bribe";
     /** How long a party waits for the next word, and at the most for a fight to end, in ticks. */
     static final int WAITS = 30 * 20, FIGHTS = 20 * 60 * 20;
@@ -66,7 +68,11 @@ public final class LordMeetings {
     /** A player and a party who speak, or fight. */
     private static final class Met {
         final UUID party;
-        final int speaker;
+        /** The entity that speaks for the party: another one after the player was away. */
+        int speaker;
+        /** The player is away to meet the lord at their contest ({@link LordDuels}); and when they came out of it, for the talk to go on once they are back, or 0. */
+        boolean duel;
+        long back;
         boolean fighting, formed, fought;
         /** The lord came after the player: they attack if no answer comes, and turning away is not for the asking. */
         boolean caught;
@@ -221,6 +227,7 @@ public final class LordMeetings {
         m.beside = Roamers.beside(server, enemy).stream().map(Roamer::id).toList();
         m.ally = ally.id();
         m.allies = Roamers.beside(server, ally).stream().map(Roamer::id).toList();
+        RivalCities.townOf(server, p.getUUID()).ifPresent(t -> dev.primordia.neoforge.civ.war.WonOver.attacked(server, enemy, t.id()));
         RivalCities.townOf(server, p.getUUID()).ifPresent(t -> m.with.put(t.id(), own.strength() <= 0 ? 0 : mine.strength() / own.strength()));
         met.get().put(p.getUUID(), m);
         long until = WorldClock.now(server) + FIGHTS;
@@ -240,6 +247,9 @@ public final class LordMeetings {
             return Roamers.get(server, m.party.equals(party) ? m.ally : m.party).map(Roamer::city).orElse(null);
         return null;
     }
+
+    /** Whether somebody is away to meet this party's lord at their contest. */
+    static boolean duels(UUID party) { return met.get().values().stream().anyMatch(m -> m.duel && m.party.equals(party)); }
 
     /** Whether a player is fighting a lord's party. */
     public static boolean fights(UUID player) {
@@ -361,6 +371,8 @@ public final class LordMeetings {
             notes.add(Notify.text("civ.join.note", Roamers.who(server, faced), Roamers.number(server, faced)));
             acts.add(act(JOIN, "join", s != null, s != null ? "" : "_no"));
         }
+        LordDuels.offer(p, r).ifPresent(o -> acts.add(new CityTalkPayload.Action(DUEL, Notify.text("civ.lord_talk.act.duel", dev.primordia.neoforge.contest.Trials.name(o.how())).getString(),
+                Notify.text(o.no().map(n -> "civ.lord_talk.duel.no." + n).orElse("civ.lord_talk.duel.says." + o.answer().id()), o.lord().name(), (int) TrialTuning.now().of(TrialTuning.Key.LORD_RESTS)).getString(), o.no().isEmpty())));
         if (t != null && !caught) {
             if (Ransoms.has(p)) acts.add(act(RANSOM, "ransom", true, ""));
             if (!war && dev.primordia.neoforge.civ.rival.Bargains.open(p, c, t)) acts.add(act(BARGAIN, "bargain", true, ""));
@@ -374,6 +386,7 @@ public final class LordMeetings {
             WarTalk.war(p, c, t).ifPresent(acts::add);
         } else if (war) notes.add(Notify.text("civ.lord_talk.not_ruler", Civilizations.label(server, c)));
         if (acts.size() > CityTalkPayload.MAX_ACTIONS && acts.getFirst().id().equals(ABOUT)) acts.removeFirst(); // small talk makes room
+        if (acts.size() > CityTalkPayload.MAX_ACTIONS) acts.removeIf(a -> a.id().equals(DUEL));
         Net.send(p, new CityTalkPayload(speaker, c.id().toString(), Roamers.who(server, r), said, notes, acts));
     }
 
@@ -404,7 +417,7 @@ public final class LordMeetings {
         Roamer r = Roamers.get(server, m.party).orElse(null);
         RivalCity c = r == null ? null : Clans.home(server, r.city()).orElse(null);
         CreatureEntity bearer = Roamers.bearer(m.party).orElse(null);
-        if (m.fighting) return true;
+        if (m.fighting || m.duel) return true;
         if (r != null && (r.band() || r.caravan())) {
             if (bearer == null || bearer.distanceTo(p) > (m.caught ? MeetingRules.AWAY : HEARS)) end(server, p.getUUID(), m);
             else if (r.band()) bandAct(p, r, m, action);
@@ -439,6 +452,26 @@ public final class LordMeetings {
                 Roamer[] s = faced == null ? null : sides(p, r, faced);
                 if (s != null && s[0].id().equals(r.id())) join(p, r, faced);
             }
+            case DUEL -> {
+                LordDuels.Offer o = LordDuels.offer(p, r).filter(x -> x.no().isEmpty()).orElse(null);
+                if (o == null) return true;
+                if (!m.caught) listen(server, r.id());
+                Net.send(p, new CityTalkPayload(entity, c.id().toString(), Roamers.who(server, r), Notify.text("civ.lord_talk.said.duel." + (o.answer().yes() ? "yes" : "no")), LordDuels.notes(o), List.of(
+                        new CityTalkPayload.Action(DUEL_YES, Notify.text("civ.lord_talk.act.duel_yes").getString(), Notify.text("civ.lord_talk.duel.says." + o.answer().id(), o.lord().name(), (int) TrialTuning.now().of(TrialTuning.Key.LORD_RESTS)).getString(), o.open()),
+                        new CityTalkPayload.Action(BACK, Notify.text("civ.lord_talk.act.back").getString(), "", true))));
+            }
+            case DUEL_YES -> {
+                LordDuels.Offer o = LordDuels.offer(p, r).filter(LordDuels.Offer::open).orElse(null);
+                if (o == null) return true;
+                String no = LordDuels.begin(p, r, o, how -> came(server, p.getUUID(), m, how));
+                if (no.isEmpty()) {
+                    m.duel = true;
+                    Roamers.hold(r.id(), WorldClock.now(server) + FIGHTS);
+                } else {
+                    Notify.bar(p, Notify.Tone.NOTE, "contest.no." + no);
+                    page(p, r, c, entity, Notify.text("civ.lord_talk.said.back"));
+                }
+            }
             case ABOUT -> page(p, r, c, entity, Notify.text("civ.lord_talk.said.about", Roamers.doing(server, r)));
             case BACK -> page(p, r, c, entity, Notify.text("civ.lord_talk.said.back"));
             case FIGHT, Meetings.OWN -> {
@@ -465,6 +498,7 @@ public final class LordMeetings {
                 listen(server, r.id());
                 List<Component> notes = new ArrayList<>();
                 notes.add(Notify.text("civ.lord_talk.win.odds." + dev.primordia.core.civ.roam.WinOverRules.odds(o.chance())));
+                if (o.beaten()) notes.add(Notify.text("civ.lord_talk.win.beaten", (int) TrialTuning.now().of(TrialTuning.Key.LORD_LIKES)));
                 notes.add(Notify.text("civ.lord_talk.win.yes", o.lord().name(), dev.primordia.neoforge.money.Money.number(o.price()), dev.primordia.core.civ.roam.WinOverRules.TAKEN));
                 notes.add(Notify.text(o.peace() ? "civ.lord_talk.win.no_peace" : "civ.lord_talk.win.no", dev.primordia.core.civ.roam.WinOverRules.ASK_AGAIN, dev.primordia.core.civ.roam.WinOverRules.ASKED));
                 Net.send(p, new CityTalkPayload(entity, c.id().toString(), Roamers.who(server, r), Notify.text("civ.lord_talk.said.win"), notes, List.of(
@@ -517,6 +551,37 @@ public final class LordMeetings {
         }
         return true;
     }
+
+    /** The player is out of a contest with the lord. One who won has settled it; otherwise the talk goes on where it was once they are back. */
+    private static void came(MinecraftServer server, UUID player, Met m, ColosseumFights.Outcome how) {
+        if (met.get().get(player) != m) return;
+        if (how == ColosseumFights.Outcome.WON) {
+            m.duel = false;
+            end(server, player, m);
+        } else m.back = WorldClock.now(server);
+    }
+
+    /** Waits for somebody who is out of a contest to be home, and for the lord's bearer to be there again. */
+    private static void home(MinecraftServer server, UUID player, Met m, @Nullable ServerPlayer p, long now) {
+        if (m.back == 0) return;
+        Roamer r = Roamers.get(server, m.party).orElse(null);
+        RivalCity c = r == null ? null : Clans.home(server, r.city()).orElse(null);
+        if (p == null || c == null || now - m.back > RETURNS) {
+            end(server, player, m);
+            return;
+        }
+        CreatureEntity bearer = Roamers.bearer(m.party).filter(b -> b.level() == p.level() && b.distanceTo(p) <= HEARS).orElse(null);
+        if (bearer == null || dev.primordia.neoforge.arena.Scenes.of(p) != null) return;
+        m.duel = false;
+        m.back = 0;
+        m.speaker = bearer.getId();
+        m.since = now;
+        if (m.caught) Roamers.hold(r.id(), now + MeetingRules.ANSWER + 2 * SmallFight.LOOK);
+        page(p, r, c, m.speaker, Notify.text("civ.lord_talk.said.duel.over"));
+    }
+
+    /** Ticks somebody has to be back with the lord after a contest. */
+    private static final int RETURNS = 60 * 20;
 
     // ---- robbers ------------------------------------------------------------------------------------------------------
 
@@ -724,6 +789,7 @@ public final class LordMeetings {
     /** They fight, and whoever was in danger from them is written down before anybody has gone on. */
     private static void begins(MinecraftServer server, Met m, Roamer r) {
         m.fighting = true;
+        met.get().entrySet().stream().filter(e -> e.getValue() == m).findFirst().flatMap(e -> RivalCities.townOf(server, e.getKey())).ifPresent(t -> dev.primordia.neoforge.civ.war.WonOver.attacked(server, r, t.id()));
         m.saves = with(server, r).stream().flatMap(o -> Roamers.threatens(server, o).stream()).distinct().toList();
     }
 
@@ -861,7 +927,8 @@ public final class LordMeetings {
         for (var e : List.copyOf(met.get().entrySet())) {
             Met m = e.getValue();
             ServerPlayer p = server.getPlayerList().getPlayer(e.getKey());
-            if (m.fighting) fighting(server, e.getKey(), m, p);
+            if (m.duel) home(server, e.getKey(), m, p, now);
+            else if (m.fighting) fighting(server, e.getKey(), m, p);
             else if (p == null || Roamers.bearer(m.party).filter(b -> b.level() == p.level() && b.distanceTo(p) <= (m.caught ? MeetingRules.AWAY : HEARS)).isEmpty()) {
                 if (p != null && m.caught) p.closeContainer();
                 end(server, e.getKey(), m);
@@ -933,7 +1000,7 @@ public final class LordMeetings {
         for (Roamer r : Roamers.all(server)) {
             if (!r.lord() || !r.dim().equals(dim) || r.inside(now) || r.from(p.getX(), p.getZ()) > MeetingRules.CALL || !r.purpose().same(Roamer.Goal.HUNT, own.id()) || Roamers.leaderless(server, r)) continue;
             RivalCity c = Clans.home(server, r.city()).orElse(null);
-            if (c == null || !atWar(server, c, t) || parted.get().containsKey(new Pair(p.getUUID(), r.id())) || parted.get().containsKey(new Pair(p.getUUID(), RealmWars.side(server, c.id())))) continue;
+            if (c == null || !atWar(server, c, t) || leaves(server, p.getUUID(), r)) continue;
             if (met.get().values().stream().anyMatch(m -> m.party.equals(r.id())) || dev.primordia.neoforge.civ.war.TownRaids.lordAt(t.id(), r.id())) continue;
             CreatureEntity bearer = Roamers.bearer(r.id()).orElse(null);
             if (bearer == null || foes(server, r).isEmpty()) continue;
@@ -980,7 +1047,7 @@ public final class LordMeetings {
 
     /** Whether a lord leaves a player alone for now: they parted not long ago, or the player paid that lord's side. */
     public static boolean leaves(MinecraftServer server, UUID player, Roamer r) {
-        return parted.get().containsKey(new Pair(player, r.id())) || parted.get().containsKey(new Pair(player, RealmWars.side(server, r.city())));
+        return RivalCities.townOf(server, player).filter(t -> dev.primordia.neoforge.civ.war.WonOver.spares(server, r, t.id())).isPresent() || parted.get().containsKey(new Pair(player, r.id())) || parted.get().containsKey(new Pair(player, RealmWars.side(server, r.city())));
     }
 
     /** No answer came: they attack. */

@@ -159,6 +159,8 @@ final class WarTests {
         check("one at war with the town is harder", about(dev.primordia.core.civ.roam.WinOverRules.chance(40, true, dev.primordia.core.civ.rival.RivalTrait.BUILDER), plain - 0.2));
         check("a Martial one holds to his word, a Merchant can be bought", dev.primordia.core.civ.roam.WinOverRules.chance(40, false, dev.primordia.core.civ.rival.RivalTrait.MARTIAL) < plain
                 && dev.primordia.core.civ.roam.WinOverRules.chance(40, false, dev.primordia.core.civ.rival.RivalTrait.MERCHANT) > plain);
+        check("one beaten at their own contest listens: ten in a hundred more, and never more than the most", about(dev.primordia.core.civ.roam.WinOverRules.chance(40, false, dev.primordia.core.civ.rival.RivalTrait.BUILDER, true), plain + 0.1)
+                && dev.primordia.core.civ.roam.WinOverRules.chance(100, false, dev.primordia.core.civ.rival.RivalTrait.MERCHANT, true) == dev.primordia.core.civ.roam.WinOverRules.MOST && dev.primordia.core.civ.roam.WinOverRules.chance(-1, false, dev.primordia.core.civ.rival.RivalTrait.BUILDER, true) == 0);
         check("it is never certain and, for one who thinks no ill, never hopeless", dev.primordia.core.civ.roam.WinOverRules.chance(100, false, dev.primordia.core.civ.rival.RivalTrait.MERCHANT) == dev.primordia.core.civ.roam.WinOverRules.MOST
                 && dev.primordia.core.civ.roam.WinOverRules.chance(0, true, dev.primordia.core.civ.rival.RivalTrait.MARTIAL) == dev.primordia.core.civ.roam.WinOverRules.LEAST);
         check("the player is told slim, fair or good", dev.primordia.core.civ.roam.WinOverRules.odds(0.1) == 1 && dev.primordia.core.civ.roam.WinOverRules.odds(0.4) == 2 && dev.primordia.core.civ.roam.WinOverRules.odds(0.7) == 3);

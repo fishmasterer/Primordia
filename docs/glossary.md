@@ -159,6 +159,9 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Standing (with a rival tribe) | How much a rival tribe likes yours. At 90 it offers to join, and you accept at its Totem with an empty hand | warmth, friendship points, reputation, progress |
 | Best fighter (of a rival tribe) | The one a proud rival sends out to meet your best kin. Nobody dies | champion (that is a struck chief) |
 | Trail | The path that shows between your camp and a rival's once you have been there twice. Your tribe goes faster on it | road (that is a town's), track |
+| Contest (of a people) | What a city's people hold their championship at: the fight, the stand, the long bout, the air course or the sea race | discipline, event, game mode |
+| The stand; the ring | The herds' contest: each second in the marked ring is a point | king of the hill, capture point |
+| Gate (of a race) | One of the eight rings round the sand a racer passes in order. Passing under one in the air costs 3 seconds | checkpoint, waypoint |
 | Bout | One fight between two in the last round of a championship, or between your best kin and a rival tribe's best fighter. It ends when one yields, or on points | match, round, duel |
 | Shot | What a ranged part looses: spit, quills or acid, and from Space a beam, a rail spike, a stun bolt or shock sparks. A body uses the first one it wears; a creature that has one is a Shooter | projectile, missile, bullet |
 | Guard | A citizen on guard duty, ordered with the whistle | soldier |

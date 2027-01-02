@@ -79,6 +79,7 @@ doesn't send it, and a line says that it isn't known yet.
 - **What a city asks for**: a people asks for what its home, senses and way of life keep it from doing itself (`docs/city-missions.md`, "What its own people can't do").
 - **What a planet's camp asks for**: the same rule, read off the body of the people who live there (`docs/planet-peoples.md`, "What its own people can't do").
 - **Villagers**: Minecraft's villagers are a people of their own, a herd that judges a body by the food chain, and asks for what hands alone can't do ([villagers.md](villagers.md)).
+- **Championships**: a city holds its championship at the contest its people respect, and a lord met on the road can be challenged at it ([championships.md](championships.md#the-contest)).
 - **The food chain**: what two peoples are to each other moves what they think of each other ([below](#the-food-chain)).
 - **War and peace**: who begins a war, with whom, and how long it is fought ([wars.md](wars.md#by-way-of-life)).
 - **A talk** opens with what your body says, by what they like and dislike ([city-dealings.md](city-dealings.md#before-a-talk)).

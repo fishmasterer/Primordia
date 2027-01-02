@@ -44,8 +44,18 @@ public final class ContestTests {
         sides();
         bets();
         cityBalance();
+        TrialTests.run();
         System.out.println("Contest tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    static String lang() {
+        try {
+            return java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+        } catch (java.io.IOException e) {
+            check(false, "the texts can't be read: " + e);
+            return "";
+        }
     }
 
     private static Contest contest(long seed) { return ContestRules.tribe(GUESTS, Set.of(), WeaponBook.EMPTY.known(), seed); }
@@ -302,7 +312,7 @@ public final class ContestTests {
         check(few[2] > .6, "the best mostly win: " + few[2]);
     }
 
-    private static void check(boolean ok, String what) {
+    static void check(boolean ok, String what) {
         if (ok) passed++;
         else {
             failed++;

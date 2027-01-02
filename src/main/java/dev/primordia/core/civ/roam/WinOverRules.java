@@ -31,9 +31,12 @@ public final class WinOverRules {
      * @param thinks what his city thinks of the town, -100 to 100
      * @param war    whether his side and the town are at war
      */
-    public static double chance(int thinks, boolean war, RivalTrait trait) {
+    public static double chance(int thinks, boolean war, RivalTrait trait) { return chance(thinks, war, trait, false); }
+
+    /** @param beaten whether the one who asks has beaten him at his people's own contest (docs/roaming-parties.md) */
+    public static double chance(int thinks, boolean war, RivalTrait trait, boolean beaten) {
         if (thinks < 0) return 0;
-        double c = 0.1 + thinks / 100.0 * 0.7 - (war ? 0.2 : 0) + (trait == RivalTrait.MARTIAL ? -0.1 : trait == RivalTrait.MERCHANT ? 0.1 : 0);
+        double c = 0.1 + thinks / 100.0 * 0.7 - (war ? 0.2 : 0) + (trait == RivalTrait.MARTIAL ? -0.1 : trait == RivalTrait.MERCHANT ? 0.1 : 0) + (beaten ? dev.primordia.core.contest.TrialTuning.now().of(dev.primordia.core.contest.TrialTuning.Key.LORD_LIKES) / 100 : 0);
         return Math.max(LEAST, Math.min(MOST, c));
     }
 

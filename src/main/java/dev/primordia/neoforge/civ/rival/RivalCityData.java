@@ -294,6 +294,9 @@ public final class RivalCityData extends SavedData {
         return out;
     }
 
+    /** Whether any town has come so far with any city: what is kept of one player goes by the player's id in its key, whichever town they were of. */
+    public boolean progressed(String route, String key) { return standings.values().stream().anyMatch(s -> s.progress(route, key) > 0); }
+
     /** Crates more of a good than the city usually has today, or fewer below 0. */
     public int over(RivalCity c, String item, long today) {
         Shelf s = shelves.getOrDefault(c.id(), Map.of()).get(item);
