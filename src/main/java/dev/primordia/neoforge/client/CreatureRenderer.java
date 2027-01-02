@@ -197,6 +197,11 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
      * Draws a creature body at the pose stack's origin. Shared by creature entities and by players who play as
      * their creature.
      */
+    /** The marks of use on a body: only players, who learn by doing, have any. */
+    private static int marks(net.minecraft.world.entity.Entity entity) {
+        return entity instanceof net.minecraft.world.entity.player.Player p ? ClientForms.get(p).map(ClientForms.Form::marks).orElse(0) : 0;
+    }
+
     /** The ground feet stand on while {@link #renderStill} or {@link #renderOn} draws, not the world's own; or null. */
     private static CreatureRig.GroundHeight given;
     private static final CreatureRig.Motion STANDING = new CreatureRig.Motion(0, 0, 0, 0);
@@ -369,7 +374,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             if ((species == null || seated != null) && tier == MeshLod.Tier.KEYFRAME) tier = MeshLod.Tier.REDUCED;
             if (!downed) bodyYaw += (float) CreatureRig.spin(motion); // a troop that whirls round with its club, or turns its flank
             double attack = entity instanceof net.minecraft.world.entity.LivingEntity l ? l.getAttackAnim(pt) : 0;
-            look = species != null ? species.look() : dev.primordia.neoforge.client.look.CreatureLooks.get(genome, rig);
+            look = species != null ? species.look() : dev.primordia.neoforge.client.look.CreatureLooks.get(genome, rig, marks(entity));
             MeshLod.Posed posed = null;
             if (tier == MeshLod.Tier.KEYFRAME) {
                 posed = species.keyframes.get(motion);

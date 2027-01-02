@@ -415,11 +415,11 @@ public final class WeaponGameTests {
     /** What others are told of a body arrives as it was sent: the element born to and the weapon are both text. */
     @GameTest(template = "floor", batch = "weapon_wear")
     public static void othersAreToldTheWeapon(GameTestHelper helper) {
-        var msg = new dev.primordia.neoforge.network.SyncFormPayload(7, Optional.of(armed()), false, Stage.TRIBE, 0, "water", Design.FIRST.code());
+        var msg = new dev.primordia.neoforge.network.SyncFormPayload(7, Optional.of(armed()), false, Stage.TRIBE, 0, "water", Design.FIRST.code(), 0x1234);
         var buf = io.netty.buffer.Unpooled.buffer();
         dev.primordia.neoforge.network.SyncFormPayload.STREAM_CODEC.encode(buf, msg);
         var back = dev.primordia.neoforge.network.SyncFormPayload.STREAM_CODEC.decode(buf);
-        helper.assertTrue(back.born().equals("water") && back.weapon().equals(Design.FIRST.code()) && buf.readableBytes() == 0, "Each in its own place");
+        helper.assertTrue(back.born().equals("water") && back.weapon().equals(Design.FIRST.code()) && back.bearing() == 0x1234 && buf.readableBytes() == 0, "Each in its own place");
         helper.succeed();
     }
 

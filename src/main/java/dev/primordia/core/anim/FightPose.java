@@ -71,7 +71,14 @@ public record FightPose(double[] of, int key) {
         /** How roused it is against a foe, with its free arms up: 0 to 1. */
         ROUSED,
         /** How far that is a thing a pincer takes between its two tips, as it does all but handles ({@link dev.primordia.core.look.ItemHold#pinched}): 0 to 1. Other hands don't mind it. */
-        PINCH, PINCH_LEFT
+        PINCH, PINCH_LEFT,
+        /**
+         * How much wider than any body's its own movements are, as a share; tighter below 0 ({@link Poise}): the tail as it sways and trails, the jaws
+         * in a bite, the rise and fall of its steps, its weight shifting as it stands, and how deep a landing presses it.
+         */
+        LOOSE, BITE, BOB, FIDGET, WEIGHT,
+        /** How much lower than any body it runs, as a share of how low that is. */
+        STOOP
     }
 
     private static final int N = Ch.values().length;

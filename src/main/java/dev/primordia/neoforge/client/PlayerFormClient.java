@@ -180,7 +180,7 @@ public final class PlayerFormClient {
             Minecraft mc = Minecraft.getInstance();
             boolean right = mc.player.getMainArm() == HumanoidArm.RIGHT;
             var shown = self.shown(MobPowerClient.bare(mc.player));
-            FirstPersonBody.render(shown.genome(), shown.rig(), e.getSwingProgress(), e.getEquipProgress(), right,
+            FirstPersonBody.render(shown.genome(), shown.rig(), e.getSwingProgress(), e.getEquipProgress(), right, self.marks(),
                     e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight());
         }
 
