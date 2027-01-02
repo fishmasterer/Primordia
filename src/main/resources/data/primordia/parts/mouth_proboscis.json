@@ -6,7 +6,7 @@
  "cost": 40, "tiers": 3,
  "reach": 0.35,
  "stats": {
-  "health": 2,
+  "health": 3,
   "perception": 2
  },
  "diet": "herbivore",

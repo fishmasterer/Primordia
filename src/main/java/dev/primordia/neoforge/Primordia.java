@@ -632,7 +632,7 @@ public final class Primordia {
     }
 
     private static void payloads(RegisterPayloadHandlersEvent e) {
-        var r = e.registrar("18");
+        var r = e.registrar("19");
         r.playToServer(dev.primordia.neoforge.network.EditorClosedPayload.TYPE, dev.primordia.neoforge.network.EditorClosedPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.EditorClosedPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.EditorStatusPayload.TYPE, dev.primordia.neoforge.network.EditorStatusPayload.STREAM_CODEC,
@@ -1046,6 +1046,8 @@ public final class Primordia {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ground.ApexFxClient.told(msg)));
         r.playToClient(dev.primordia.neoforge.network.CombatFeedbackPayload.TYPE, dev.primordia.neoforge.network.CombatFeedbackPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.combatFeedback(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.HeavyOnBlockPayload.TYPE, dev.primordia.neoforge.network.HeavyOnBlockPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.heavyOnBlock(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.RhythmCallPayload.TYPE, dev.primordia.neoforge.network.RhythmCallPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.rhythmCall(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.RhythmEndPayload.TYPE, dev.primordia.neoforge.network.RhythmEndPayload.STREAM_CODEC,

@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.test;
 
+import dev.primordia.core.skill.Skill;
+import dev.primordia.core.skill.Talent;
 import dev.primordia.neoforge.form.OwnHands;
 import dev.primordia.neoforge.network.HandsPayloads;
 import dev.primordia.neoforge.entity.Presets;
@@ -17,8 +19,12 @@ import dev.primordia.neoforge.civ.field.FieldForce;
 import dev.primordia.neoforge.civ.field.FieldLevel;
 import dev.primordia.neoforge.civ.field.FieldTrip;
 import dev.primordia.neoforge.civ.field.FieldWorlds;
+import dev.primordia.neoforge.civ.field.FieldLessons;
 import dev.primordia.neoforge.civ.field.Fields;
 import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.skill.Skills;
+import dev.primordia.neoforge.skill.Talents;
+import dev.primordia.neoforge.skill.Techniques;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -462,6 +468,49 @@ public final class FieldGameTests {
             helper.assertTrue(!c.hurt(c.damageSources().playerAttack(p), 1) && c.getHealth() == had, "and strikes nobody any more");
             helper.assertTrue(Fields.leave(p), "They may leave");
         }).thenWaitUntil(() -> helper.assertTrue(p.level() == helper.getLevel(), "and go home")).thenSucceed();
+    }
+
+    /** What a player taught their own works in a battle, and nothing of it without (docs/skills.md, "On a battlefield"). */
+    @GameTest(template = "floor", batch = "battlefields_taught", timeoutTicks = PATIENCE)
+    public static void whatTroopsWereTaughtWorksInTheBattle(GameTestHelper helper) {
+        ServerPlayer p = visitor(helper);
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(Presets.ALL.get("biped").apply(p.getUUID())));
+        TestPlayers.ready(p);
+        var own = new java.util.ArrayList<CreatureEntity>();
+        var foes = new java.util.ArrayList<CreatureEntity>();
+        helper.assertTrue(Fields.fight(p, FieldLand.DESERT, army("starter", 16), army("starter", 16)) == Fields.Answer.COMING, "They may go");
+        helper.startSequence().thenWaitUntil(() -> there(helper, p)).thenExecuteAfter(30, () -> Fields.soundHorn(p)).thenExecuteAfter(5, () -> {
+            for (var e : ((FieldLevel) p.level()).getAllEntities()) if (e instanceof CreatureEntity c) (Fields.foes(p, c).orElse(false) ? foes : own).add(c);
+            helper.assertTrue(own.size() == 16 && foes.size() == 16, "Two armies: " + own.size() + " and " + foes.size());
+            CreatureEntity a = own.get(0), b = own.get(1);
+            java.util.List<CreatureEntity> met = foes.stream().filter(c -> !FieldLessons.forTestsAt(c).shooter()).toList();
+            for (CreatureEntity c : java.util.List.of(a, b)) c.setPos(p.getX() + 1, p.getY(), p.getZ());
+            bites(a, met.get(0));
+            bites(b, met.get(0));
+            helper.assertTrue(Techniques.theirs(p).contains(a) && !Techniques.theirs(p).contains(met.get(0)), "Their troops are theirs here, and the others aren't");
+            helper.assertTrue(!FieldLessons.forTestsAt(met.get(0)).held(), "Two bites by themselves hold nobody");
+
+            for (Skill s : new Skill[] {Skill.CLAWS, Skill.SHOOTING, Skill.TAIL}) Skills.set(p.server, p.getUUID(), s, Skill.TOP);
+            for (Talent t : new Talent[] {Talent.JOIN_IN, Talent.KIN_HOLD, Talent.FINISH_IT, Talent.PIN_DOWN}) helper.assertTrue(Talents.choose(p, t), "They learn " + t);
+            bites(a, met.get(1));
+            helper.assertTrue(FieldLessons.forTestsAt(met.get(1)).held(), "A troop that was taught the grip holds with its bite");
+            met.get(2).setPos(p.getX() + 2, p.getY(), p.getZ());
+            met.get(2).invulnerableTime = 0;
+            helper.assertTrue(FieldLessons.trips(met.get(2), 30) && FieldLessons.forTestsAt(met.get(2)).down() && met.get(2).isOpen(), "One goes down in the battle as it is seen to");
+            dev.primordia.neoforge.skill.ClawTechniques.down(p, met.get(2));
+            helper.assertTrue(FieldLessons.forTestsAt(b).foe() == met.get(2), "and theirs turn on it");
+            foes.stream().filter(c -> FieldLessons.forTestsAt(c).shooter()).findFirst().ifPresentOrElse(c -> {
+                FieldLessons.holdFire(c);
+                helper.assertTrue(FieldLessons.forTestsAt(c).quiet(), "One that shoots can't for a while");
+            }, () -> helper.fail("Somebody shoots there"));
+            Fields.leave(p);
+        }).thenWaitUntil(() -> helper.assertTrue(p.level() == helper.getLevel(), "and go home")).thenSucceed();
+    }
+
+    /** One troop's plain blow at another, as the battle deals it. */
+    private static void bites(CreatureEntity by, CreatureEntity to) {
+        to.invulnerableTime = 0;
+        to.hurt(by.damageSources().mobAttack(by), 0.1f);
     }
 
     /** The one who leads tells their groups where to stand, and they stand there and not where their captain would have them. */

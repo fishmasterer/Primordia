@@ -6,6 +6,7 @@
  "cost": 40, "tiers": 3,
  "reach": 0.3,
  "stats": {
+  "health": 1,
   "attack": 2,
   "perception": 1
  },

@@ -15,6 +15,8 @@ public final class TrialTuning {
         STAND_RADIUS(6, 3, 15), STAND_SECONDS(90, 20, 600),
         /** What a blow's push in the ring is multiplied by, at the least and the most, and the size of a body it does nothing to. */
         PUSH_LEAST(0.6, 0.1, 1), PUSH_MOST(1.5, 1, 5), PUSH_SIZE(1.45, 0.5, 5),
+        /** How much its health beside a middling one counts against a push too, within the same least and most: at 0 not at all, at 1 in full. */
+        PUSH_HEALTH(1, 0, 3),
         /** A body in the ring braces by its defence: a blow's push is multiplied by {@code BRACE / (BRACE + defence)}, and by {@code BRACE_LEAST} at the least. */
         BRACE(12, 1, 1000), BRACE_LEAST(0.5, 0.1, 1),
         /** The health, attack and defence of a middling rival species: half of those drawn have less. {@code TrialTests} measures them. Half have less than 5 defence; 4.7 keeps the strength of a grade what it was on average. */

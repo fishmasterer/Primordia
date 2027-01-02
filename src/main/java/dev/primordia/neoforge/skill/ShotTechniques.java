@@ -3,6 +3,7 @@ package dev.primordia.neoforge.skill;
 import dev.primordia.core.companion.WeaponRules;
 import dev.primordia.core.skill.Talent;
 import dev.primordia.core.skill.TechniqueRules;
+import dev.primordia.neoforge.civ.field.FieldLessons;
 import dev.primordia.neoforge.civ.hero.Heroes;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.Stuns;
@@ -100,6 +101,10 @@ public final class ShotTechniques {
 
     /** One that shoots can't for a moment: as often as somebody can be slowed, and no boss. */
     private static void pinDown(LivingEntity hit) {
+        if (FieldLessons.fights(hit)) {
+            FieldLessons.holdFire(hit);
+            return;
+        }
         if (!(hit instanceof CreatureEntity c) || !c.shoots() || c.isBattling() || Stuns.boss(c)) return;
         long now = c.level().getGameTime();
         PINNED.get().values().removeIf(at -> now - at >= WeaponRules.SLOW_EVERY_TICKS);
@@ -111,6 +116,10 @@ public final class ShotTechniques {
     /** A shot of a player's left: theirs who shoot and have somebody in sight shoot with it. Only one at a time may wind up a shot at the same one, so the others follow as soon as they can. */
     public static void volley(ServerPlayer p) {
         if (!Techniques.taught(p, Talent.VOLLEY)) return;
+        if (FieldLessons.fights(p)) {
+            FieldLessons.volley(p);
+            return;
+        }
         Techniques.theirs(p).stream().filter(c -> c.shoots() && !c.isDowned() && !c.isBattling() && !c.midMove() && c.getTarget() != null && c.getTarget().isAlive() && c.canAttack(c.getTarget())
                 && c.getSensing().hasLineOfSight(c.getTarget())).limit(TechniqueRules.TAUGHT_MOST).forEach(c -> c.shootNow(c.getTarget()));
     }

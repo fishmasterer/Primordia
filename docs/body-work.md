@@ -47,6 +47,8 @@ cost are the same. The block is chosen as the key is pressed and worked on as th
 - **Which Heavy move.** A body has one Heavy move at a time, and the first in `HeavyMoves.ORDER` is often not the one for the block: stout legs stomp
   before horns charge. So out of a fight (`ApexPowers.calm`, 5 seconds after a blow), a block is worked on by the first of the body's Heavy moves whose
   part is for it. In a fight, or at any other block, the move is the usual one.
+  The HUD names that move over its key while they look at the block (`PlayerHeavy.atBlock`, five times a second, `HeavyOnBlockPayload`): the server
+  tells it, so that the name is always the move that comes.
 - **A Lunge that fells** ends at the tree and has its whole wait. A miss gives half of it back, and felling is no miss.
 - **Every block** is broken as by hand (`BareWork.take`): `BlockEvent.BreakEvent` is asked for each, so claims hold, and it drops what a bare body gets. Each
   costs 0.02 exhaustion on top of Minecraft's 0.005, crops too. If the block that was hit may not go, none do.

@@ -6,7 +6,7 @@
  "cost": 50,
  "reach": 0.3,
  "stats": {
-  "health": 2,
+  "health": 3,
   "perception": 3
  },
  "diet": "herbivore",

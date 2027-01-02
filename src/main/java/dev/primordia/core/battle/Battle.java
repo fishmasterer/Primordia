@@ -673,6 +673,13 @@ public final class Battle {
         }
     }
 
+    /** What the players of both sides have taught their own, as it works here. */
+    public Lessons lessons() {
+        return lessons;
+    }
+
+    private final Lessons lessons = new Lessons(this);
+
     // ---- orders ------------------------------------------------------------------------------------------------
 
     /** A player's order. It holds until {@link Order.Kind#YOUR_CALL}. Whoever ran hears nothing. */

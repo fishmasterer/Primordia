@@ -7,6 +7,7 @@
  "cost": 50,
  "reach": 0.25,
  "stats": {
+  "health": 1,
   "attack": 2,
   "defence": 1
  },

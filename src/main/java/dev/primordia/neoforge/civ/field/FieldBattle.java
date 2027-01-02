@@ -12,6 +12,7 @@ import dev.primordia.core.battle.Ground;
 import dev.primordia.core.battle.Group;
 import dev.primordia.core.battle.Hour;
 import dev.primordia.core.battle.Impact;
+import dev.primordia.core.battle.Lessons;
 import dev.primordia.core.battle.Order;
 import dev.primordia.core.battle.Shape;
 import dev.primordia.core.battle.Side;
@@ -25,6 +26,7 @@ import dev.primordia.core.companion.EvadeRules;
 import dev.primordia.core.companion.MoveRules.HitKind;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
+import dev.primordia.core.companion.WeaponRules;
 import dev.primordia.core.field.FieldCommand;
 import dev.primordia.core.field.FieldFeed;
 import dev.primordia.core.field.FieldMap;
@@ -39,6 +41,8 @@ import dev.primordia.core.field.GroupMood;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.ownership.Owner;
 import dev.primordia.core.skill.Boon;
+import dev.primordia.core.skill.Talent;
+import dev.primordia.core.skill.TechniqueRules;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.hero.HeroFights;
 import dev.primordia.neoforge.civ.war.Armies.Outcome;
@@ -47,6 +51,7 @@ import dev.primordia.neoforge.civ.war.Captured;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.entity.BattleBodies;
 import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.entity.Stuns;
 import dev.primordia.neoforge.form.Evade;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.form.OwnHands;
@@ -61,7 +66,10 @@ import dev.primordia.neoforge.network.FieldSidesPayload;
 import dev.primordia.neoforge.network.FieldTallyPayload;
 import dev.primordia.neoforge.network.HandsPayloads;
 import dev.primordia.neoforge.network.Net;
+import dev.primordia.neoforge.skill.ClawTechniques;
 import dev.primordia.neoforge.skill.PartySkills;
+import dev.primordia.neoforge.skill.Techniques;
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.tribe.ThrownSpear;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -575,7 +583,8 @@ final class FieldBattle {
         else if (!drawn.containsKey(f) && now >= ready.getOrDefault(f, 0) - DRAW) drawn.put(f, now + DRAW);
         show(f, by, now);
         if (f.thrownX != 0 || f.thrownZ != 0) { // shoved: it slides so far and comes to rest
-            by.setDeltaMovement(by.getDeltaMovement().add(f.thrownX * FightBodies.SLIDES, 0, f.thrownZ * FightBodies.SLIDES));
+            double moves = leapt.remove(f) ? 1 : 1 - Techniques.stands(by); // but for a leap of its own
+            by.setDeltaMovement(by.getDeltaMovement().add(f.thrownX * FightBodies.SLIDES * moves, 0, f.thrownZ * FightBodies.SLIDES * moves));
             f.thrownX = f.thrownZ = 0;
         }
         if (!fights) return;
@@ -1037,6 +1046,7 @@ final class FieldBattle {
                 if (!blow.knocks()) return;
                 down(to, c, now + KNOCKED);
                 beside(by, to);
+                if (player instanceof ServerPlayer p) ClawTechniques.down(p, c);
             }
         }
     }
@@ -1071,8 +1081,92 @@ final class FieldBattle {
         if (by != null && by.army != to.army) {
             boolean shot = e.getSource().getDirectEntity() instanceof Projectile;
             battle.struck(by, to, e.getNewDamage(), shot);
+            if (!by.played && to.up() && to.health > 0 && e.getEntity() instanceof CreatureEntity c && !Stuns.isMove(e.getSource())) lessons(by, to, c, shot);
             felt(by, to, shot ? Impact.Kind.SHOT : lands == Impact.Kind.HIT && to.broken(battle.now()) ? Impact.Kind.BROKEN : lands, e.getNewDamage());
         }
+    }
+
+    // ---- what players have taught their own (core/battle/Lessons) -----------------------------------------------------
+
+    /** Who last hurt each, and when; when each was last kept from shooting; and who leaps by itself this tick. */
+    private record Hurt(Fighter by, UUID of, int at) {}
+    private final Map<Fighter, Hurt> lastHurt = new HashMap<>();
+    private final Map<Fighter, Integer> keptFrom = new HashMap<>();
+    private final Set<Fighter> leapt = new HashSet<>();
+
+    /** The player a troop or a hero is led by. */
+    Optional<UUID> leaderOf(Entity e) {
+        Fighter f = fighters.get(e.getUUID());
+        if (f == null || f.leader() || soldiers.get(f) == null) return Optional.empty();
+        if (soldiers.get(f).hero() != null && soldiers.get(f).hero().leads() == null) return Optional.of(soldiers.get(f).hero().owner());
+        Group g = f.group();
+        return whose.containsKey(g) ? Optional.of(whose.get(g)).filter(id -> !lords.contains(id)) : Optional.ofNullable(g.army.leader()).map(bodies::get).filter(ServerPlayer.class::isInstance).map(Entity::getUUID);
+    }
+
+    private java.util.function.Predicate<Fighter> theirs(ServerPlayer p) {
+        return f -> bodies.get(f) instanceof CreatureEntity c && c.isAlive() && leaderOf(c).filter(p.getUUID()::equals).isPresent();
+    }
+
+    /** A troop hurt one of the other side: what it was taught comes to. */
+    private void lessons(Fighter by, Fighter to, CreatureEntity hit, boolean shot) {
+        if (!(bodies.get(by) instanceof CreatureEntity c)) return;
+        Set<Talent> knows = Techniques.onField(c);
+        if (shot) {
+            if (knows.contains(Talent.PIN_DOWN)) holdFire(hit);
+            return;
+        }
+        UUID of = leaderOf(c).orElse(null);
+        int now = battle.now();
+        Hurt was = of == null ? null : lastHurt.put(to, new Hurt(by, of, now));
+        if (knows.isEmpty()) return;
+        Fighter other = was != null && was.of.equals(of) && now - was.at <= TechniqueRules.PIN_WITHIN_TICKS ? was.by : null;
+        if (battle.lessons().landed(by, to, other, knows) == Lessons.Came.DOWN) down(to, hit, to.downUntil);
+    }
+
+    boolean trips(LivingEntity e, int ticks) {
+        Fighter f = fighters.get(e.getUUID());
+        if (f == null || !(e instanceof CreatureEntity c) || !battle.lessons().trips(f, ticks)) return false;
+        down(f, c, f.downUntil);
+        return true;
+    }
+
+    void grips(LivingEntity e, int ticks) {
+        if (fighters.get(e.getUUID()) instanceof Fighter f) battle.lessons().grips(f, ticks);
+    }
+
+    void sends(ServerPlayer p, LivingEntity at, boolean busy) {
+        if (fighting && fighters.get(at.getUUID()) instanceof Fighter to) battle.lessons().sends(fighters.get(p.getUUID()), to, theirs(p), busy);
+    }
+
+    void leaps(ServerPlayer p, LivingEntity at) {
+        if (!fighting || !(fighters.get(at.getUUID()) instanceof Fighter to)) return;
+        for (Fighter f : battle.lessons().leaps(fighters.get(p.getUUID()), to, theirs(p))) if ((f.thrownX != 0 || f.thrownZ != 0) && bodies.get(f) instanceof CreatureEntity c) {
+            leapt.add(f);
+            c.setDeltaMovement(c.getDeltaMovement().add(0, TechniqueRules.FOLLOW_UP, 0));
+            c.playSound(PrimordiaSounds.LEAP.get(), 0.8f, 1.1f);
+        }
+    }
+
+    void drawsOff(ServerPlayer p) {
+        if (fighting) battle.lessons().drawsOff(fighters.get(p.getUUID()), theirs(p));
+    }
+
+    /** They draw back at once and let fly with the player. Only those who have waited half the time between two shots: a player shoots oftener than they can. */
+    void volley(ServerPlayer p) {
+        if (!fighting) return;
+        Fighter at = fighters.get(p.getUUID());
+        int now = battle.now();
+        at.army.fighters().stream().filter(f -> f.up() && f.shoots && f.foe != null && !drawn.containsKey(f) && ready.getOrDefault(f, 0) - now <= SHOT / 2 && Math.hypot(f.x - at.x, f.z - at.z) <= TechniqueRules.TAUGHT_NEAR && theirs(p).test(f))
+                .sorted(java.util.Comparator.comparingDouble(f -> Math.hypot(f.x - at.x, f.z - at.z))).limit(TechniqueRules.TAUGHT_MOST).forEach(f -> ready.put(f, now));
+    }
+
+    void holdFire(LivingEntity e) {
+        Fighter f = fighters.get(e.getUUID());
+        int now = battle.now();
+        if (f == null || f.leader() || f.range() <= 0 || now < keptFrom.getOrDefault(f, Integer.MIN_VALUE / 2) + WeaponRules.SLOW_EVERY_TICKS) return;
+        keptFrom.put(f, now);
+        drawn.remove(f);
+        ready.put(f, Math.max(ready.getOrDefault(f, 0), now + TechniqueRules.PIN_DOWN_TICKS));
     }
 
     /** A troop or a player is down. What fells a troop decides whether it lives (docs/knock-outs.md). */
@@ -1274,6 +1368,13 @@ final class FieldBattle {
     }
 
     /** Has the battle take a player to stand so far in front of a foe, or behind it. False for anyone else. */
+    /** What one is at: whom it goes for, and whether it is held, down, or kept from shooting. */
+    FieldLessons.At forTestsAt(Entity e) {
+        Fighter f = fighters.get(e.getUUID());
+        int now = battle.now();
+        return new FieldLessons.At(f.foe == null ? null : bodies.get(f.foe), f.held(now), now < f.downUntil, now < keptFrom.getOrDefault(f, Integer.MIN_VALUE / 2) + TechniqueRules.PIN_DOWN_TICKS, f.range() > 0);
+    }
+
     boolean forTestsStand(ServerPlayer p, CreatureEntity foe, double ahead) {
         if (!foes(p, foe).orElse(false)) return false;
         Fighter f = fighters.get(p.getUUID()), o = fighters.get(foe.getUUID());

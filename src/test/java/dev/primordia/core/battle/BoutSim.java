@@ -106,7 +106,7 @@ public final class BoutSim {
         if (d <= near + 0.8 && f.own.side() == null && at.nextDouble() < CLICKS && f.own.draw(Side.values()[at.nextInt(4)], how.rate, bout.now())) f.own.loose();
     }
 
-    private double push(Fighter f) { return TrialRules.inRing(f.x, f.z) ? TrialRules.pushed(stand.get(f).size(), stand.get(f).defence()) : 1; }
+    private double push(Fighter f) { return TrialRules.inRing(f.x, f.z) ? TrialRules.pushed(stand.get(f)) : 1; }
 
     private void takes(Fighter by, Fighter to, double damage) {
         to.health -= damage;

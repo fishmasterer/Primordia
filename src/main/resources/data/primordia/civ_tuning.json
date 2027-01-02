@@ -617,6 +617,7 @@
     "push_least": 0.6,
     "push_most": 1.5,
     "push_size": 1.45,
+    "push_health": 1,
     "brace": 12,
     "brace_least": 0.5,
     "usual_health": 14,

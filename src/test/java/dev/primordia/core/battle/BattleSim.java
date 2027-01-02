@@ -62,6 +62,12 @@ public final class BattleSim {
         }
     }
 
+    /** Who was taught what a player can teach troops, and who last hurt each. */
+    java.util.function.Predicate<Fighter> taught = f -> false;
+    private record Hurt(Fighter by, int at) {}
+    private final java.util.Map<Fighter, Hurt> lastHurt = new java.util.HashMap<>();
+    private static final java.util.Set<dev.primordia.core.skill.Talent> LESSONS = java.util.EnumSet.of(dev.primordia.core.skill.Talent.KIN_TRIP, dev.primordia.core.skill.Talent.KIN_HOLD, dev.primordia.core.skill.Talent.TWO_PIN);
+
     /** Chargers that ran onto stakes. */
     public int staked;
 
@@ -145,6 +151,10 @@ public final class BattleSim {
         hitAt.put(to, battle.now());
         if (by.group != null) dealt.merge(by.army.id + " " + by.group.type + (shot ? " shots" : ""), damage, Double::sum);
         battle.struck(by, to, damage, shot);
+        if (!shot && to.health > 0 && taught.test(by)) {
+            Hurt was = lastHurt.put(to, new Hurt(by, battle.now()));
+            battle.lessons().landed(by, to, was != null && battle.now() - was.at <= dev.primordia.core.skill.TechniqueRules.PIN_WITHIN_TICKS ? was.by : null, LESSONS);
+        }
         if (to.health <= 0) battle.fell(to, luck.nextDouble() < 0.5);
     }
 }

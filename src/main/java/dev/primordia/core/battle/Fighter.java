@@ -113,6 +113,11 @@ public final class Fighter {
     /** A player's: whom they struck last, and when. Their troops go for that one. */
     Fighter marks;
     int markedAt = -10_000;
+    /** Whom it was sent at by the player who leads it, or turned on by them, and until when. */
+    Fighter sent;
+    int sentUntil;
+    /** Kept by {@link Lessons}: held fast by what its foes were taught until then, and from when on they may do that to it again. */
+    int stuckUntil, sparedUntil;
     /** How far along its group's way for newcomers it is. */
     int comeAt;
     /** Who struck or shot it last. */
@@ -191,12 +196,12 @@ public final class Fighter {
 
     /** Whether it is held fast, or holds somebody: either way it can do nothing else. */
     public boolean pinned(int now) {
-        return now < holdUntil && (holds != null || heldBy != null);
+        return now < stuckUntil || now < holdUntil && (holds != null || heldBy != null);
     }
 
     /** Whether somebody holds it fast. */
     public boolean held(int now) {
-        return heldBy != null && now < holdUntil;
+        return now < stuckUntil || heldBy != null && now < holdUntil;
     }
 
     /** Whether it holds somebody fast. */

@@ -100,7 +100,7 @@ public final class RingFight {
     double pushed(LivingEntity e) {
         if (stand == null || !inRing(e)) return 1;
         Build b = stand.apply(e);
-        return TrialRules.pushed(b.size(), b.defence());
+        return TrialRules.pushed(b);
     }
 
     boolean inRing(LivingEntity e) { return TrialRules.inRing(e.getX() - middle.x, e.getZ() - middle.z); }
