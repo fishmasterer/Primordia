@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.test;
 
+import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.rival.CitySafety;
 import dev.primordia.core.civ.rival.CityTroubles;
@@ -1723,6 +1724,7 @@ public final class RoamGameTests {
         ServerPlayer p = TestPlayers.mock(helper);
         Land at = land(helper, p, AWAY, 6);
         Set<UUID> both = Set.of(at.a.id(), at.b.id());
+        PrimordiaConfig.LEADERS_FALL.set(false); // now and then the winner dies of it, and the troops go home without a raid
         try {
             RealmWars.forTestsWar(at.server, at.a.id(), at.b.id());
             Roamer strong = Roamers.forTestsLord(at.server, at.a.id(), at.a.x() + 150, at.a.z());
@@ -1764,6 +1766,7 @@ public final class RoamGameTests {
             Roamers.forTestsLook(at.server);
             helper.assertTrue(at.out(other) && at.get(other).roster().size() == other.roster().size() && at.get(other).purpose().goal() != Goal.FLEE, "At peace lords leave each other be");
         } finally {
+            PrimordiaConfig.LEADERS_FALL.set(true);
             RealmWars.forTestsForget(at.server, both);
             at.leave();
         }
