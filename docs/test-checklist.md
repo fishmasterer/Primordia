@@ -52,22 +52,22 @@ Fell a tree, crack stone and reap with your moves, dig as a tall body, and eat g
 - [ ] Press Tall body below and break the lower of two stone blocks by hand.
   - **Should happen:** The one above it goes too, and no more.
 
-### Your body over the hotbar
+### Hearts and the last scene
 
-Your own creature shows your health, hunger and armour, and dying is a scene of its own.
+The hearts a hit takes are clawed down to bone, and dying is a scene of its own.
 
 **Set it up:** A Nest, armour to put on and something to eat. Play in survival.
 
-- [ ] Get hurt, and heal again.
-  - **Should happen:** The hide goes back from the tail, raw for a moment, with bones behind it. Then it grows back.
-- [ ] Put the armour on, and hold the food.
-  - **Should happen:** Plates lie along its back. Pale morsels show what the food would do.
+- [ ] Get hurt a few times.
+  - **Should happen:** The hearts you lose turn to white bone with claw marks for a second, then empty.
+- [ ] Put the armour on, and eat.
+  - **Should happen:** The icons are Minecraft's own: coral hearts, bone armour, and dark brown where they are empty.
 - [ ] Be killed by a monster or a creature.
-  - **Should happen:** The view rises round your body, the land turns grey, the hide blows away and the bones stay under your name.
+  - **Should happen:** The view rises round your body, the land turns grey, the hide blows away, and your hearts go out one by one under your name.
 - [ ] Press the button to hatch.
   - **Should happen:** A shell breaks before your eyes, and you are at your Nest.
 - [ ] Earn one of Minecraft's advancements.
-  - **Should happen:** It comes at the right on a scrap of hide, and its name writes itself.
+  - **Should happen:** It comes at the right in a frame of bone, and its name writes itself.
 
 ### How monsters see you
 

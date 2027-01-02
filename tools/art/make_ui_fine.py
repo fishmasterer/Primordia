@@ -386,63 +386,36 @@ def drop(full):
     return im
 
 
-HIDE = ["2a1a10", "4a301e", "6e4b31", "8f6a45", "b08a5e", "cfae80"]
-
-
 def entry(rank):
-    """The scrap of stretched hide an entry's picture is pinned on, 30 fine pixels across: tied, held by bone pins, or by gilt claws."""
-    z, f = 60, Fine(60, 60)
-    m, r = (z - 1) / 2, random.Random(rank)
-    wob = [r.uniform(-1.2, 1.2) for _ in range(80)]
-    for y in range(z):
-        for x in range(z):
-            u, v = (x - m) / 23, (y - m) / 23
-            if abs(u) > 1.2 or abs(v) > 1.2:
+    """The frame an entry's picture lies in, at Minecraft's own dot, two of these: bone for a task, with knobs for a goal, gilt with claws for a challenge."""
+    f, ramp = Fine(30, 30), RAMP["gold" if rank == "challenge" else "bone"]
+    for y in range(4, 26):
+        for x in range(4, 26):
+            rim = min(x - 4, y - 4, 25 - x, 25 - y)
+            if (x in (4, 25)) and (y in (4, 25)):
                 continue
-            # It is pulled out at its corners and hangs in between them.
-            side = 1.0 - 0.17 * (1 - min(1, abs(v)) ** 2) + wob[rnd(y / 3) % 80] / 46
-            head = 1.0 - 0.17 * (1 - min(1, abs(u)) ** 2) + wob[40 + rnd(x / 3) % 40] / 46
-            if abs(u) > side or abs(v) > head or abs(u) + abs(v) > 1.9:
-                continue
-            rim = min(side - abs(u), head - abs(v)) * 23
-            lit = 3.2 - 1.1 * v - 0.5 * u + r.uniform(-.45, .45) + .5 * math.sin(x * .5 + 2 * math.sin(y * .23))
-            if rim < 2.2:
-                lit = 3.1 - 1.7 * v - .5 * u
-            elif rim < 4:
-                lit -= .9
-            if math.hypot(u, v) < .62:
-                lit = lit * .55 + .35  # darker in the middle, so that what lies there stands out
-            f.dot(x, y, HIDE[max(0, min(5, rnd(lit)))])
-    f.edge()
-    gold, bone = RAMP["gold"], RAMP["bone"]
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            cx, cy = m + sx * 21, m + sy * 21
-            if rank == "task":  # a thong through a hole
-                for i in range(-3, 4):
-                    f.dot(cx + i * sx - sx, cy + i * sy, LINE)
-                    f.dot(cx + i * sx + sx, cy + i * sy, bone[2])
-                    f.dot(cx + i * sx, cy + i * sy, bone[3] if i % 2 else bone[2])
-                    f.dot(cx + i * sx, cy + i * sy + 1, bone[0])
-            elif rank == "goal":  # a knob of bone
-                for y in range(-4, 5):
-                    for x in range(-4, 5):
-                        d = math.hypot(x, y)
-                        if d < 4.4:
-                            f.dot(cx + x, cy + y, LINE if d > 3.3 else bone[max(1, min(4, rnd(3 - .45 * (x + y) / 1.4)))])
-            else:  # a gilt claw that hooks in from the corner
-                for i in range(15):
-                    t = i / 14
-                    px, py = cx + sx * (4 - 15 * t ** 1.7), cy + sy * (4.5 - 11 * t)
-                    wide = 2.5 * (1 - t ** 1.6) + .3
-                    for y in range(-4, 5):
-                        for x in range(-4, 5):
-                            d = math.hypot(x, y)
-                            if d <= wide + 1 and d > wide and f.im.getpixel((max(0, min(59, rnd(px + x))), max(0, min(59, rnd(py + y)))))[:3] not in map(rgb, gold):
-                                f.dot(px + x, py + y, LINE)
-                            elif d <= wide:
-                                f.dot(px + x, py + y, gold[max(1, min(4, rnd(2.6 - (x + y) * .5 + t)))])
-    return f
+            if rim == 0:
+                c = LINE
+            elif rim == 1:
+                c = ramp[3] if y == 5 or x == 5 else ramp[1]
+            elif rim == 2:
+                c = ramp[2]
+            else:
+                c = RAMP["off"][1] if y == 7 or x == 7 else RAMP["off"][3]
+            f.dot(x, y, c)
+    KNOB = [".###.", "#hm##", "#mmd#", "##dd#", ".###."]
+    CLAW = ["###....", "#hm##..", "##hmm#.", ".##hm#.", "..#md#.", "...##..", "......."]
+    shape = {"goal": KNOB, "challenge": CLAW}.get(rank, [])
+    for j, row in enumerate(shape):
+        for i, c in enumerate(row):
+            if c != ".":
+                for right in (0, 1):
+                    for low in (0, 1):
+                        x, y = (29 - i - 1 if right else i + 1), (29 - j - 1 if low else j + 1)
+                        f.dot(x + (0 if rank == "challenge" else 1 - 2 * right), y + (0 if rank == "challenge" else 1 - 2 * low), LINE if c == "#" else ramp[{"h": 4, "m": 3, "d": 2}[c]])
+    big = Fine(60, 60)
+    big.im.paste(f.im.resize((60, 60), Image.NEAREST), (0, 0))
+    return big
 
 
 def run():

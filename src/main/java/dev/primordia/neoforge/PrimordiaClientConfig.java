@@ -16,8 +16,8 @@ public final class PrimordiaClientConfig {
     public static final ModConfigSpec.ConfigValue<String> BOX_SORT;
     public static final ModConfigSpec.BooleanValue BOX_BUNCHED;
     public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> MOMENTS_SEEN;
-    /** Your own body over the hotbar in place of hearts, hunger and armour ({@code BodyHud}). */
-    public static final ModConfigSpec.BooleanValue BODY_BAR;
+    /** Minecraft's hearts, hunger and armour in Primordia's colours ({@code HeartsHud}). */
+    public static final ModConfigSpec.BooleanValue OWN_HEARTS;
     public static final ModConfigSpec.BooleanValue INSTINCT_PROMPTS;
     public static final ModConfigSpec.BooleanValue SHIP_OUTLOOK;
     /** Which empires' ships may call this pilot. */
@@ -102,8 +102,8 @@ public final class PrimordiaClientConfig {
         FIRST_PERSON_LIMB = b.comment("Show your forelimb or jaw in first person instead of an empty view.").define("firstPersonLimb", true);
         SCREEN_SHAKE = b.comment("Shake the camera a little when your lunge lands or a roar goes off. Also scaled by vanilla's Damage Tilt setting.")
                 .define("screenShake", true);
-        BODY_BAR = b.comment("As a creature, see your health, hunger and armour on a drawing of your own body over the hotbar: hide, belly and plates.",
-                "Off: Minecraft's hearts, food and armour, as other mods expect. It changes at once.").define("bodyBar", true);
+        OWN_HEARTS = b.comment("Show hearts, hunger and armour in Primordia's colours, with the hearts a hit just took clawed down to bone for a moment.",
+                "Off: Minecraft's own, for a resource pack that changes them. It changes at once.").define("ownHearts", true);
         INSTINCT_PROMPTS = b.comment("Show short instinct prompts above the hotbar when you seem stuck. Each stops for good once you have done the thing.")
                 .define("instinctPrompts", true);
         SHIP_OUTLOOK = b.comment("Show the land and other ships outside the windows of a ship you are inside. Off, there is only sky and haze, and the server sends less.")
