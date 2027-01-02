@@ -219,6 +219,14 @@ public final class BreedingGameTests {
     @GameTest(template = "floor", batch = "breeding_calling", timeoutTicks = 700)
     public static void aBellCallsAGuard(GameTestHelper helper) {
         var level = helper.getLevel();
+        // Towns that earlier batches left standing go on laying their walls, and one laid through here takes the bell down.
+        // This batch runs alone, so nobody is using them.
+        var server = level.getServer();
+        for (var t : java.util.List.copyOf(dev.primordia.neoforge.civ.TownSavedData.get(server).all())) {
+            var tribe = dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(t.id());
+            if (tribe.isPresent()) TownGameTests.forget(server, tribe.get());
+            else dev.primordia.neoforge.civ.TownSavedData.get(server).remove(t.id());
+        }
         BlockPos rel = new BlockPos(1, 2, 2), pos = helper.absolutePos(rel), bellRel = new BlockPos(5, 2, 2), bell = helper.absolutePos(bellRel);
         for (int x = 0; x < 7; x++) for (int z = 0; z < 5; z++) helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
         helper.setBlock(bellRel, Blocks.BELL);

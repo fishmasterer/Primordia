@@ -3,16 +3,10 @@ package dev.primordia.core.skill;
 /** Something that talents add to, and for some of them the points of a skill too, with the most they ever add together (docs/skills.md, "Talents"). */
 public enum Boon {
     // ---- the body of whoever has it ----
-    /** Their own blows, points and talents together. A talent of a player's counts only for blows of the skill it is of, as its points do. */
+    /** Their own blows, and the most that practice ever adds to one. No talent does. */
     DAMAGE(0.75, Reach.BODY),
-    /** Their own blows at something with less than half of its health left. */
-    FINISH(0.20, Reach.BODY),
-    /** Their own blows while they have less than half of their own health left. */
-    CORNERED(0.25, Reach.BODY),
     /** Their own health. */
     HEALTH(0.40, Reach.BODY),
-    /** Off the damage of all that is shot or thrown at them. */
-    SHELL(0.20, Reach.BODY),
     /** Their own blows while their troops are beside them. */
     EDGE(0.25, Reach.BODY),
     /** Off the damage they take while their troops are beside them. */
@@ -21,16 +15,6 @@ public enum Boon {
     HEAL(0.50, Reach.BODY),
     /** More learnt from all they do. */
     LESSONS(0.25, Reach.BODY),
-    /** How much faster a player walks and runs: with the points of Running under what Speed I does. */
-    SPEED(0.04, Reach.BODY),
-    /** Off the hunger of a player's running. */
-    TIRELESS(0.50, Reach.BODY),
-    /** How much more of a push a player stands up to. */
-    FOOTING(0.15, Reach.BODY),
-    /** Off the stamina of a player's sidesteps and braces, on top of what points do. */
-    EVADE(0.25, Reach.BODY),
-    /** More stamina back from a parry of a player's. */
-    PARRY(0.75, Reach.BODY),
     /** A player's own plain blows with a weapon of made pieces. */
     BLADE(0.05, Reach.BODY),
     /** How much surer a player's hand is at carving ({@code CarvingRules.hand}). */
@@ -68,12 +52,8 @@ public enum Boon {
     WORKS(0.50, Reach.PARTY),
     /** More from a player's caravans. */
     CARAVAN(0.50, Reach.PARTY),
-
-    /** The blows of a player's own creatures near them. */
-    PACK(0.20, Reach.PARTY),
     /** Off the damage that a player's own creatures near them take. */
     COVER(0.20, Reach.PARTY),
-
     /** How much faster a player's own creatures grow fond of them. */
     BOND(0.50, Reach.PARTY),
     /** More standing from what pleases others. */
@@ -110,8 +90,6 @@ public enum Boon {
     FOOD(0.50, Reach.PARTY),
     /** More carried by pack animals, and by those with a Hauler's body. */
     BAGS(0.20, Reach.PARTY),
-    /** Off what too much of a load costs the party's pace. */
-    LIGHT(0.20, Reach.PARTY),
     /** The chance that a captive offers to serve grows by this share of itself. */
     WILLING(1, Reach.PARTY),
     /** The share of the hurt who mend each dawn on the road, on top of what always does. */

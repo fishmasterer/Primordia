@@ -1,0 +1,10 @@
+{
+    DataVersion: 4,
+    Adopted: 1b,
+    Sheets: {
+        "00000015-0000-0016-0000-001700000018": {
+            Skills: {claws: 160.0d, evading: 210.0d, leading: 60.0d, running: 255.5d, shooting: 300.0d, tail: 120.5d},
+            Talents: ["daily_drill", "duck", "easy_steps", "hold_on", "light_feet", "long_wind", "never_misses", "rake", "soft_landing", "sweep_and_gore", "target_practice", "trip", "watch_out", "weak_points"]
+        }
+    }
+}

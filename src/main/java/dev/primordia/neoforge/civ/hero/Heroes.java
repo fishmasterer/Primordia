@@ -421,7 +421,7 @@ public final class Heroes {
         Data.get(server).update(b -> b.with(taught));
         Hero now = grow(server, taught);
         ServerPlayer p = server.getPlayerList().getPlayer(h.owner());
-        if (p != null && TalentRules.opens(skill, h.level(skill), now.level(skill)))
+        if (p != null && TalentRules.opens(skill, h.level(skill), now.level(skill), true))
             Notify.event(p, "town", Talent.techniques(skill) ? "civ.heroes.choice.technique" : "civ.heroes.choice", h.name(), Notify.text("civ.heroes.skill." + skill.id()), now.level(skill));
         if (p != null && now.sheet().growth().byHand() && now.sheet().growth().level() > h.sheet().growth().level())
             Notify.event(p, "town", "civ.heroes.level", h.name(), now.sheet().growth().level());
@@ -619,7 +619,7 @@ public final class Heroes {
 
     private static void strikes(LivingIncomingDamageEvent e) {
         if (e.getEntity().level().isClientSide || !(e.getSource().getEntity() instanceof CreatureEntity c) || c == e.getEntity()) return;
-        known(c).ifPresent(h -> e.setAmount((float) (e.getAmount() * (1 + HeroRules.damage(HeroRules.gives(h, Boon.DAMAGE) + Talents.edge(c, e.getEntity()), players(e.getEntity()) && !PrimordiaConfig.townWar())))));
+        known(c).ifPresent(h -> e.setAmount((float) (e.getAmount() * (1 + HeroRules.damage(HeroRules.gives(h, Boon.DAMAGE) + Talents.edge(c), players(e.getEntity()) && !PrimordiaConfig.townWar())))));
     }
 
     /** A blow teaches to fight if it was struck at something that fights: nobody learns from cattle. */

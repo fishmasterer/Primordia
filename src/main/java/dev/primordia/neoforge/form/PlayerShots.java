@@ -9,11 +9,15 @@ import dev.primordia.core.companion.Strain;
 import dev.primordia.core.companion.EarthThrow;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.core.skill.SkillRules;
+import dev.primordia.core.skill.Talent;
+import dev.primordia.core.skill.TechniqueRules;
 import dev.primordia.core.weapon.Piece;
 import dev.primordia.core.weapon.Weapon;
 import dev.primordia.neoforge.network.ShotFeedbackPayload;
 import dev.primordia.neoforge.network.StrainPayload;
 import dev.primordia.neoforge.skill.BodySkills;
+import dev.primordia.neoforge.skill.ShotTechniques;
+import dev.primordia.neoforge.skill.Techniques;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.util.Notify;
@@ -58,6 +62,8 @@ public final class PlayerShots {
         long ready, early = -1, full = -1;
         /** What is being charged. */
         Shot shot;
+        /** This pull is a link ({@code Talent.STEP_AND_SHOOT}): it waits for nothing and changes no wait. */
+        boolean link;
     }
 
     private static final ServerScoped<Map<UUID, Trigger>> triggers = ServerScoped.perPlayer(HashMap::new); // memory-only: a finger on a button
@@ -83,7 +89,7 @@ public final class PlayerShots {
     }
 
     /** Whether they have shot lately: the part is still warm. */
-    static boolean shooting(ServerPlayer p) { return strain(p).at(p.level().getGameTime()) > 0; }
+    public static boolean shooting(ServerPlayer p) { return strain(p).at(p.level().getGameTime()) > 0; }
 
     /** What a crafted tail's slam costs someone who shoots: this much of full heat. */
     static final double SLAM_HEAT = .25;
@@ -145,7 +151,16 @@ public final class PlayerShots {
     public static boolean busy(ServerPlayer p) {
         if (dev.primordia.neoforge.mobpower.MobPowers.takesAll(p)) return true;
         Trigger t = triggers.get().get(p.getUUID());
-        return t != null && (t.full >= 0 || t.ready > p.level().getGameTime());
+        return t != null && (t.full >= 0 || !t.link && t.ready > p.level().getGameTime());
+    }
+
+    /** Only waiting for the next shot, and not winding one up or taken up by a mob's power. */
+    static boolean between(ServerPlayer p) { return busy(p) && !charging(p) && !dev.primordia.neoforge.mobpower.MobPowers.takesAll(p); }
+
+    /** Winding up a shot, or aiming one. */
+    public static boolean readies(ServerPlayer p) {
+        Trigger t = triggers.get().get(p.getUUID());
+        return t != null && (t.full >= 0 || t.aiming);
     }
 
     /** Winding up a shot. */
@@ -161,8 +176,10 @@ public final class PlayerShots {
         t.held = held;
         t.aiming = aiming;
         if (!pulled) return;
-        if (t.full < 0 && t.ready > now) t.early = now; // a click a moment too soon still counts
+        t.link = t.full < 0 && ShotTechniques.linked(p, now);
+        if (t.full < 0 && !t.link && t.ready > now) t.early = now; // a click a moment too soon still counts
         else ActiveAbilities.use(p, ActiveAbility.SPIT.key);
+        t.link = false;
     }
 
     /** The crafted shooter on the part a player shoots from. */
@@ -170,6 +187,9 @@ public final class PlayerShots {
 
     /** How a player's shot fires: as the crafted shooter on it does, or as the part itself. */
     private static FireRule rule(ServerPlayer p, Shot s) { return made(p).map(w -> w.shooter().rule()).orElseGet(() -> FireRule.of(s)); }
+
+    /** What practice leaves of a shot's wind-up and of the wait for the next. */
+    private static double sooner(ServerPlayer p) { return SkillRules.reload(BodySkills.value(p, Skill.SHOOTING)); }
 
     /** One pull of the trigger, allowed and cool enough: it fires, or starts to wind up. */
     static void pull(ServerPlayer p, long now) {
@@ -181,12 +201,12 @@ public final class PlayerShots {
         FireRule rule = rule(p, s);
         Trigger t = trigger(p);
         t.early = -1;
-        if (rule.charge() == 0) {
+        if (rule.charge() == 0 || t.link) {
             fire(p, s, now);
             return;
         }
         t.shot = s;
-        t.full = now + rule.charge();
+        t.full = now + Math.round(rule.charge() * sooner(p));
         heat(p, strain(p).wind(now));
         p.level().playSound(null, p.getX(), p.getEyeY(), p.getZ(), SpitGlob.charge(s), SoundSource.PLAYERS, 0.7f, 1);
         Net.send(p, new ShotFeedbackPayload(ShotFeedbackPayload.CHARGE, s.ordinal()));
@@ -231,12 +251,15 @@ public final class PlayerShots {
     private static void fire(ServerPlayer p, Shot s, long now) {
         Weapon made = made(p).orElse(null);
         FireRule rule = made == null ? FireRule.of(s) : made.shooter().rule();
-        trigger(p).ready = now + rule.every();
-        double attack = p.getAttributeValue(Attributes.ATTACK_DAMAGE); // a better part cools faster (heated); hitting harder too would beat biting, from afar
-        if (made == null) SpitGlob.launch(p, s, aim(p, s, true), attack, rule);
-        else SpitGlob.launch(p, made, aim(p, s, true), Math.max(LEAST_ATTACK, attack) * rule.damage(), rule);
+        Trigger t = trigger(p);
+        if (t.link) ShotTechniques.stepped(p, Long.MIN_VALUE);
+        else t.ready = now + Math.round(rule.every() * sooner(p));
+        double eye = eye(p), attack = p.getAttributeValue(Attributes.ATTACK_DAMAGE); // a better part cools faster (heated); hitting harder too would beat biting, from afar
+        if (made == null) SpitGlob.launch(p, s, aim(p, s, true), attack, rule, eye);
+        else SpitGlob.launch(p, made, aim(p, s, true), Math.max(LEAST_ATTACK, attack) * rule.damage(), rule, eye);
         Net.send(p, new ShotFeedbackPayload(ShotFeedbackPayload.FIRED, s.ordinal()));
         heated(p, rule, now);
+        ShotTechniques.volley(p);
         boolean rapid = rule.mode() == FireRule.Mode.AUTO;
         if (!rapid) p.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
         p.level().playSound(null, p.getX(), p.getEyeY(), p.getZ(), SpitGlob.sound(s), SoundSource.PLAYERS, rapid ? 0.6f : 1.0f,
@@ -267,9 +290,12 @@ public final class PlayerShots {
      * player looks. Not aiming, it strays ({@code stray}).
      */
     private static Vec3 aim(ServerPlayer p, Shot s, boolean stray) {
-        FireRule rule = rule(p, s);
+        FireRule rule = rule(p, s).further(eye(p));
         return aimAt(p, rule.mode() == FireRule.Mode.LOB || made(p).isPresent() ? null : s, rule, rule.mode() == FireRule.Mode.LOB, stray);
     }
+
+    /** How many times as fast and as far a shot of theirs flies now. */
+    private static double eye(ServerPlayer p) { return trigger(p).aiming && Techniques.has(p, Talent.LONG_EYE) ? TechniqueRules.LONG_EYE : 1; }
 
     /** Where a lob comes down: on the target nearest the middle of the view, else on what you look at, within reach. */
     private static Vec3 aimAt(ServerPlayer p, FireRule rule) {
@@ -298,7 +324,7 @@ public final class PlayerShots {
             if (hit != null && hit.getType() != HitResult.Type.MISS) to = hit.getLocation();
         }
         if (best != null && s == Shot.SPIT) to = to.add(0, rule.drop(to.subtract(eye).horizontalDistance()), 0);
-        if (!stray || aiming || rule.spread() <= 0) return to;
+        if (!stray || aiming || rule.spread() <= 0 || ShotTechniques.steady(p)) return to;
         double off = Math.tan(Math.toRadians(rule.spread() * SkillRules.spread(BodySkills.value(p, Skill.SHOOTING)) * (dev.primordia.neoforge.dwell.PlayerElements.sense(p) == dev.primordia.core.dwell.Elements.Sense.CLEAR
                 ? 1 : dev.primordia.core.dwell.Elements.BLIND_SPREAD))) * to.distanceTo(eye);
         var r = p.getRandom();

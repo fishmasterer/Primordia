@@ -50,12 +50,12 @@ public final class CarryRules {
         return left <= 0 ? 0 : left / weight(1, stack);
     }
 
-    /** What is left of a party's pace with this load, 1 being all of it. {@code eased} is what a talent takes off what too much costs. */
-    public static double pace(long load, long capacity, double eased) {
+    /** What is left of a party's pace with this load, 1 being all of it. */
+    public static double pace(long load, long capacity) {
         if (load <= 0) return 1;
         if (capacity <= 0) return SLOWEST;
         double share = (double) load / capacity;
-        return Math.max(SLOWEST, 1 - FULL * Math.min(1, share) - OVER * Math.max(0, share - 1) * (1 - Math.clamp(eased, 0, 1)));
+        return Math.max(SLOWEST, 1 - FULL * Math.min(1, share) - OVER * Math.max(0, share - 1));
     }
 
     /** What is left of it with this many animals to look after. */

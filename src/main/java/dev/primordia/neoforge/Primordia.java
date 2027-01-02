@@ -1008,6 +1008,8 @@ public final class Primordia {
                 dev.primordia.neoforge.network.PhoneHerePayload::handle);
         r.playToServer(dev.primordia.neoforge.network.PushShellPayload.TYPE, dev.primordia.neoforge.network.PushShellPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.PushShellPayload::handle);
+        r.playToServer(dev.primordia.neoforge.network.CaughtWallPayload.TYPE, dev.primordia.neoforge.network.CaughtWallPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.CaughtWallPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.SleepPayload.TYPE, dev.primordia.neoforge.network.SleepPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.SleepClient.told(msg)));
         r.playToClient(dev.primordia.neoforge.network.WatchPayload.TYPE, dev.primordia.neoforge.network.WatchPayload.STREAM_CODEC,

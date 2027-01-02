@@ -16,11 +16,11 @@ changing what anybody knows. Beside it is what the day played has taught, for th
 
 | Skill | What counts on it now |
 | --- | --- |
-| Claws and jaws (player) | 0.15% more damage and 0.07% faster plain blows a point |
-| Tail and horns (player) | Heavy moves of tail, horns and tusks that wind up 0.06% faster and are ready again 0.175% faster (`SkillRules.rest`: two thirds of the wait at 300), and techniques. No damage: every blow of theirs does 15% more, whatever is known (`SkillRules.PRACTISED`) |
-| Shooting (player) | 0.11% more damage and 0.09% less stray |
-| Running (player) | 0.05% faster on foot, and 0.05% of a push stood up to |
-| Evading (player) | A step, hop or brace costs 0.1% less stamina |
+| Claws and jaws (player) | Plain blows that come 0.07% faster a point (`SkillRules.blows`), a Lunge and every Heavy move but those of tail, horns and tusks ready again 0.21% faster (`SkillRules.rest`), and techniques. No damage: every blow of theirs does 9% more, whatever is known (`SkillRules.PRACTISED`) |
+| Tail and horns (player) | Heavy moves of tail, horns and tusks that wind up 0.06% faster and are ready again 0.21% faster (`SkillRules.rest`: three fifths of the wait at 300), and techniques. No damage: every blow of theirs does 9% more, whatever is known (`SkillRules.PRACTISED`) |
+| Shooting (player) | Shots that stray 0.09% less a point (`SkillRules.spread`), that wind up and are ready again 0.08% faster (`SkillRules.reload`: at 300 the wait is 19% shorter), though heat is what it was; and techniques. No damage: every shot does 9% more, whatever is known (`SkillRules.PRACTISED`) |
+| Running (player) | 0.05% faster on foot, 0.05% of a push stood up to, and techniques |
+| Evading (player) | A step, hop or brace costs 0.1% less stamina, and techniques |
 | Befriending | 0.5% more standing from each deed that pleases a species, a tribe or a city |
 | Leading | 0.1 morale a point, and one more troop for each 4 points, 170 at most |
 | Scouting | Their party sees 0.48 blocks and hears 0.24 blocks further a point, finds tracks by eye or by nose and reads more from them, sooner with the sense for it. How far it sees to begin with, and what it hears and smells, comes from the bodies in it ([scouting](scouting.md)) |
@@ -72,8 +72,8 @@ that was built on teaches once a day, ore taken home with silk touch nothing, an
 **What is no lesson** (`BodySkills.teaches`): cattle and all else that doesn't fight back, whatever a spawner made, an arrow, and any player with
 everything of theirs, so that friends can't train on each other. The last does count in the Colosseum and in a siege between their two towns.
 
-**At bosses** (`Learnt`): skills, talents, Prowess and the books on a weapon together add 60% at most against a rival chief, a giant or an apex. The 15% that every blow of Tail and horns has counts in it;
-techniques add nothing, and a trip fills 15% of a boss's stagger bar.
+**At bosses** (`Learnt`): skills, talents, Prowess and the books on a weapon together add 60% at most against a rival chief, a giant or an apex. The 9% that every blow and shot has counts in it;
+techniques add nothing. A trip fills 15% of a boss's stagger bar, and so does a wrench or a shot that meets a move it winds up (Spoil).
 
 **Against other players**, their packs, heroes, tribes and troops, a skill adds at most 20% damage, and 40% while their towns are at war (`TownWars.between`).
 
@@ -113,10 +113,9 @@ Scouting for Civilization. Up to 0.43.0 the middle path gave Cunning, which has 
 `Boon` and one number, and never code of its own; `Boon` has the most each may ever add up to. They are kept on the sheet, so a player and a hero have the same. Numbers follow Bannerlord's where a talent has
 its like there; names and the rest are ours, and none has been playtested.
 
-- **In the game**: eleven for each of the fifteen skills, 165 in all. Those of Tail and horns are techniques (below), and no numbers.
-- **Ways of fighting**: more damage counts only for blows of the skill it is a talent of; all the rest counts whole. A hero has one way where a player has three, so what they chose of one way
-  stands for another when their body changes (`TalentRules.chosen`).
-- **Your own creatures** (`PACK`, `COVER`): those that follow you, within 64 blocks. They hit no harder at another player or what is theirs.
+- **In the game**: eleven for each of the fifteen skills, 165 in all. Those of the five skills of the body are techniques (below), and no numbers.
+- **Ways of fighting**: a hero has one way where a player has three, so what they chose of one way stands for another when their body changes (`TalentRules.chosen`).
+- **Your own creatures** (`COVER`): those that follow you, within 64 blocks.
 - **Whom it counts for** (`Boon.Reach`): `BODY` only whoever has it; `PARTY` the player and their party, the best of the player and the heroes beside them and never the sum, so a hero with Green fingers helps with your harvest;
   `LED` the tribe or town its leader leads; `GOVERNED` the place a hero governs. A town given to nobody is its leader's own to govern, so it still has one Providing and no more. A held city needs somebody there.
 - **Where it acts**: each boon is asked for in one place, mostly where the skill of the same thing is, by `PartySkills.gift`. Those of a player's own body and hands are in `neoforge/skill/Talents`.
@@ -127,12 +126,12 @@ its like there; names and the rest are ours, and none has been playtested.
 ## Techniques
 
 What a skill of the body offers in place of talents. Parts come in tiers and kinds already, so a skill that made them stronger would only say the same again. A technique is something the
-creature has learnt to do with the part it has: it changes what a move does and **never how hard it hits**. Tail and horns has them so far; Claws and jaws, Shooting, Running and Evading follow.
+creature has learnt to do with the part it has: it changes what a move does and **never how hard it hits**. All five skills of the body have them: Claws and jaws, Tail and horns, Shooting, Running and Evading.
 
 - They are rows of `Talent` with a `Talent.Kind` and no number, so they are chosen, kept, shown and sent just as talents are: two at 50, 100, 150, 200 and 250, and one at 300. The first of two is for
   whoever takes it, the second is taught to their creatures. `Talent.techniques` says whether a skill has them, and every text goes by that.
-- What they do without the game is `core/skill/TechniqueRules`, with all numbers. What they do in it is `neoforge/skill/Techniques` (trips, bracing, and all that is taught) and
-  `neoforge/form/PlayerHeavy` (the player's own Heavy move). All numbers are ours, and none has been playtested.
+- What they do without the game is `core/skill/TechniqueRules`, with all numbers. What they do in it is `neoforge/skill/Techniques` (trips, bracing, and all that Tail and horns teaches),
+  `neoforge/skill/ClawTechniques` (Claws and jaws), `ShotTechniques`, `RunTechniques` and `EvadeTechniques` beside it, `neoforge/form/PlayerHeavy` (the player's own Heavy move) and `neoforge/form/WallCatches` with `client/WallFeel`. What a player's own game does of Running is `client/PounceFeel` and `client/LeapFeel`. All numbers are ours, and none has been playtested.
 - **To add one**: a row in `Talent`, its name and `.does` in the lang file with no full stop at the end, and what it does where its move is made. `TechniqueTests` checks the rows.
 
 | Kind | What it is |
@@ -142,6 +141,17 @@ creature has learnt to do with the part it has: it changes what a move does and 
 | Habit | Happens by itself in the right place |
 | You teach (`TAUGHT`) | The player's own creatures near them do it |
 | Mastery (`LAST`) | The last of a skill, at 300 |
+
+**Claws and jaws**
+
+| At | For you | Kind | You teach |
+| --- | --- | --- | --- |
+| 50 | **Hold on**: a Lunge that lands keeps its grip for 1.5 seconds. What falls by size is held where it is; anything else, bosses too, carries you along | Twist | **Join in**: the first time in a fight that a blow of yours hurts somebody, those who are after nobody, or after somebody who isn't hurt yet, go for the same one |
+| 100 | **Rake**: after a double swipe that hit, the Lunge key works at once, whatever its wait | Link | **Teach the grip**: their bites hold what falls by their own size for a second |
+| 150 | **Wall catch**: in the air, your claws catch a wall for 3 seconds at most. Jump leaps off it, Sneak drops | Habit | **Pin it**: when two of them hurt the same foe within a second, it is pinned for 2 seconds if it falls by the size of the bigger one |
+| 200 | **Drop bite**: a plain bite or a Lunge out of a fall of 1.5 blocks trips, and so does a plain bite out of a pounce | Link | **Follow me in**: when your Lunge or a bite out of a fall lands, they leap at the same foe |
+| 250 | **Shake**: the first plain bite within 1.5 seconds on whom your Lunge hit wrenches it. What falls by size is thrown, and one with a stagger bar gets 15% of it filled | Twist | **Finish it**: when somebody goes down by your doing, they turn on them, whatever they were at |
+| 300 | **Old hunter**: every link of yours, those of Tail and horns too, has 45 ticks to follow and not 25 | Mastery | |
 
 **Tail and horns**
 
@@ -154,7 +164,65 @@ creature has learnt to do with the part it has: it changes what a move does and 
 | 250 | **Skid slam**: Heavy charges while nothing is behind you, and during the charge or just after it Heavy slams your tail across what is in front | Link | **Stomp with me**: when your tail slam hits, each stomps, 2.5 blocks round it, for half its own blow |
 | 300 | **Ground shaker**: tail slams and stomps reach 1.5 blocks further, and slow for 1.5 seconds whoever they reach only by that | Mastery | |
 
-- **Links.** The second move may come until 25 ticks after the first has hit, or after a charge has ended, and all the while it runs. It winds up for 3 ticks instead of 12 and comes though Heavy is still
+**Shooting**
+
+| At | For you | Kind | You teach |
+| --- | --- | --- | --- |
+| 50 | **Steady breath**: a shot that leaves while you stand still or sneak doesn't stray | Twist | **Point**: the first time in a fight that a shot of yours hurts somebody, those who are after nobody, or after somebody who isn't hurt yet, go for the same one |
+| 100 | **Step and shoot**: after a sidestep, one pull of the trigger fires at once: no wind-up, and whatever the wait | Link | **Volley**: when a shot of yours leaves, those who shoot and have a foe in sight shoot too |
+| 150 | **Mark**: what a shot of yours hurts glows for 5 seconds | Habit | **Cover me**: while you aim or wind up a shot, they draw off whoever is after you |
+| 200 | **Follow the shot**: after a shot that hurt somebody, the Lunge key works at once, whatever its wait | Link | **Heads down**: while your part is warm, they take 0.7 of anything shot or thrown at them |
+| 250 | **Spoil**: a shot that hurts a creature winding up a move spoils the move if it falls by size. One with a stagger bar gets 15% of it filled, once a move | Twist | **Pin down**: a creature that shoots can't for 2 seconds after a shot of yours or theirs hurt it, once in 10 seconds |
+| 300 | **Long eye**: an aimed shot flies half again as far and faster, and hits no harder | Mastery | |
+
+**Running**
+
+| At | For you | Kind | You teach |
+| --- | --- | --- | --- |
+| 50 | **Long slide**: a slide goes half again as far | Habit | **Keep up**: while you sprint, those who follow you are 30% faster |
+| 100 | **Running leap**: a jump out of a sprint of a second or more gets a push along of 0.25 blocks a tick | Habit | **Over the ledge**: they step a block higher |
+| 150 | **Roll**: if you land sprinting, or faster than a walk, 4 blocks of the fall don't count | Habit | **Soft feet**: falls of up to 6 blocks don't hurt them |
+| 200 | **Shoulder**: after a second of sprinting, whoever is in your way and falls by size is put aside, unhurt | Twist | **Make way**: you and they walk through each other |
+| 250 | **Slide spring**: a pounce out of a slide goes 1.3 times as far | Link | **Swim with me**: they move in water as fast as on land |
+| 300 | **Second wind**: running costs no food while nothing is after you | Mastery | |
+
+**Evading**
+
+| At | For you | Kind | You teach |
+| --- | --- | --- | --- |
+| 50 | **Riposte**: after a parry, a plain bite on whoever you parried trips them | Link | **Scatter**: when you sidestep a wide move, those within its reach hop away from it |
+| 100 | **Step in**: after a blow went through your sidestep, a Heavy move winds up as a link does | Link | **Watch my back**: a blow from behind is taken by one of them within 3 blocks of you, each once in 5 seconds |
+| 150 | **Moving brace**: a brace no longer slows you beyond what sneaking does | Twist | **Turn aside**: a shot at one of them misses, each once in 5 seconds |
+| 200 | **Shove back**: after a brace that met a blow, a plain bite on whoever dealt it shoves them | Link | **Back me up**: while you are winded, they draw off whoever is after you |
+| 250 | **Slip behind**: a sidestep toward a foe within 3 blocks ends a block behind it | Twist | **Stand over me**: while you are down, they come to you and draw off whoever is after you |
+| 300 | **Send it back**: a shot you parry flies back at whoever shot it | Mastery | |
+
+- **Hold on.** The grip ends with its time, with whoever it is on dying, going down or being more than 6 blocks off, with a sidestep, another Lunge, a ride or going down yourself, and at a wall, for nobody is pulled through one. Who is carried is kept
+  within a bite and may move about there. Its one limit is the Lunge's own wait, while a creature's grip holds the same foe once in 10 seconds (`Stuns.hold`).
+- **Rake.** Once for each double swipe, whichever of its two blows lands. That Lunge starts no wait of its own, and the one that runs goes on as it did. Other Heavy moves open nothing for it.
+- **Drop bite.** The fall counts from its highest point and the speed is that of your last step (0.45 blocks a tick, which a pounce has and walking hasn't; the first moment of a leap out of a sprint may have it too). Both are
+  what your own game tells the server, so they are right to about a tick. Not in water, on a ladder, riding, gliding or flying. A Lunge is always that fast, so for it only the fall counts, with what you had fallen before it.
+- **Wall catch** (`core/companion/WallCatch`). Your own game does it, and the server only ends the fall, if there is a wall (`CaughtWallPayload`). It has to be solid from your feet to your head; you catch it on your way down, so a jump onto a ledge stays one, and never when you
+  fall faster than 0.9 blocks a tick, about six blocks. Once in the air, and again after a leap. `wallCatch` in `primordia-client.toml` turns it off. More in [movement](movement.md).
+- **Bites of your creatures** are their plain blow and the moves `TechniqueRules.BITES`. Pin it asks for no bite: any blow of theirs counts. A creature that is pinned can't turn or walk, anything else is held, and nobody is pinned again before it is over.
+- **Whom they go for.** Join in, Follow me in and Finish it send only who follows you and may fight (`PackPlan.sends`): nobody told to stay or to attack one foe, and nobody who falls back. A creature goes for what you strike by itself too, a moment later;
+  Join in makes it at once, and has those turn whose own foe isn't hurt yet. Follow me in is for the six nearest who stand on the ground and aren't in the middle of a move, and no leap goes over an edge.
+- **Step and shoot, Follow the shot.** Once for each sidestep and each shot that landed. The shot leaves the wait that runs as it was and starts none, but it heats the part, and one that is too hot stays shut. Follow the shot is to a Lunge what Rake is.
+- **Point** does for shots what Join in does for every blow, so whoever has Join in gets nothing more from it.
+- **Volley.** Only one creature at a time winds up a shot at the same foe (`Shot.TOKENS`). So one shoots now, and the others have their wait cleared and follow as soon as they can. Six at most.
+- **Pin down** works on the mod's own creatures, and not on skeletons and other mobs, nor on a boss. A shot that was being wound up is lost. Your own shots never hit your creatures at all, with Heads down or without (`SpitGlob.mayHit`).
+- **Long eye.** Nothing flies faster than 3.89 blocks a tick, which Minecraft can send: the Beam organ and the Rail spine gain reach and next to no speed. A lob only goes further. How much a shot has lost on its way goes by the old reach.
+- **Drawing off** (`Techniques.drawOff`: Cover me, Back me up, Stand over me). Twice a second, whoever is after you within 12 blocks is turned on the nearest of yours that may fight, and keeps to it for 4 seconds. Never a boss, and never a player.
+- **Running leap.** Once a jump, in the first moment off the ground. Not out of a pounce, with wings spread, in water or flying. More of it, the slide and the spring in [movement](movement.md): your own game does all three.
+- **Shoulder** puts each aside once a second at most, by 0.6 blocks a tick and to the side they are already on. Nobody's own creatures, and other players only where a blow of yours could hit them.
+- **Make way.** Your creatures pass through each other only while one of them walks; two that stand still push apart as ever. The server decides this and your own game doesn't know it, so you may still feel a push from troops and kin. Your pack and you already passed through each other.
+- **Second wind** asks that no mob within 24 blocks has you for a target. Swimming costs what it did.
+- **Riposte, Shove back.** They answer the one you parried or braced against, with one plain bite. Shove back trips too what falls by size. A brace that broke opens nothing. **Step in** opens on any blow that a sidestep dodged.
+- **Slip behind** works with a hop and a dash and not with a Blink, from the ground only, and where there is a clear way and room to stand; otherwise it is the sidestep it was.
+- **Send it back.** What creatures spit and shoot goes back, and so do arrows and tridents, which could only be braced against up to now. Ice from an Earth throw goes back for everybody, as before. Spears are only stopped, and fireballs and other players' shots are met by no brace.
+- **Watch my back** is for blows and shots and not for explosions. The creature takes what the blow would have done to you before any armour. **Turn aside** and it count each creature's 5 seconds on their own.
+- **Keep up, Over the ledge, Swim with me** are lent: gone half a second after the creature is out of reach, or you have logged out.
+- **Links.** The second move of a Heavy may come until 25 ticks after the first has hit, or after a charge has ended, and all the while it runs. It winds up for 3 ticks instead of 12 and comes though Heavy is still
   recharging; it starts no recharge of its own. No move comes twice in a chain, so it is two moves: slam and gore, slam and charge, or charge and slam. A linked slam that hits nobody ends the chain, and so does any other move.
 - **Size** (`TechniqueRules.yields`). A body's size is its width squared times its height. Whoever is at most 1.1 times as big as the one who trips them goes down; a bigger one stands. One with a stagger bar,
   of any size and bosses too, gets 15% of it filled instead, and a boss without a bar isn't moved. A tame creature is dazed and not stunned.
@@ -163,16 +231,16 @@ creature has learnt to do with the part it has: it changes what a move does and 
 - **Who taught it**: one that is taught counts if the player knows it, whatever body they are in, or a hero who is with them. All others need the part, as the skill does.
 - **Which move Heavy makes.** Turning charge and Wedge need the key to give a charge, and a charge comes last (`HeavyMoves.ORDER`). That takes horns with no tusks, no claws that swipe, no weapon with a Heavy of its own, no stout legs and no tail weapon;
   or a charge through Sweep and gore; or Skid slam, which puts the charge before a slam or a stomp. Server, key and Moves page all ask `HeavyMoves.of`.
-- **Against other players.** A player's own techniques act on nobody their blow couldn't hit anyway, and trips go by size there too: a player who falls is slowed. Wedge and Stomp with me never hit players or what is
-  theirs unless `creaturePvp` is on.
-- **Heroes** choose them as they choose talents. Their own Trip, Ground shaker and Turning charge work in their own body, and so does Prop, always, for they don't brace. Sweep and gore and Skid slam do nothing
-  on a hero yet, for a companion has one signature move, and are offered all the same.
-- **On a battlefield** troops' blows in a field battle are plain hits and no moves, so Teach the trip and a hero's Trip don't act there yet, and a troop that was tripped may still strike.
+- **Against other players.** A player's own techniques act on nobody their blow couldn't hit anyway, and go by size there too: a player who falls is slowed. What is taught leaves players and what is theirs, pets too, alone unless `creaturePvp` is on.
+- **Heroes** choose them as they choose talents. Their own Trip, Ground shaker and Turning charge work in their own body, and so does Prop, always, for they don't brace. With Hold on a hero's bites
+  hold for 1.5 seconds as Teach the grip has them do for one, a hero's shots mark and spoil with Mark and Spoil, by the hero's own size, and with Shake a bite on somebody who is held or pinned throws or staggers them. What a hero has no use for (`Talent.NOT_FOR_HEROES`: Rake, Wall catch, Drop bite, Old hunter, Sweep and gore, Skid slam,
+  Steady breath, Step and shoot, Follow the shot, Long eye) is not offered to one, who has one technique at those levels, and none at 300 of Claws and jaws or of Shooting. They learn neither Running nor Evading.
+- **On a battlefield** troops' blows in a field battle are plain hits and no moves, so Teach the trip and a hero's Trip don't act there yet, and a troop that was tripped may still strike. Nothing that Claws and jaws teaches acts on troops in a battle either, nor do Volley and Pin down.
 
 ## With others
 
 - A sheet is one player's own and never adds to another's. Two friends side by side are two parties, and a town has only its governor's Providing and its leader's Building.
-- Skill and talents together: at most 20% more damage against another player and what is theirs, 40% in a declared war (`BodySkills.more`). The 15% of every tail blow counts in it, and techniques add none. A carved weapon's talent counts for nothing there.
+- Skill and talents together: at most 20% more damage against another player and what is theirs, 40% in a declared war (`BodySkills.more`). The 9% is for the body's own blows and shots from Creature on: not for the Tide Pool's bites, nor for a power or a ship's weapon. It counts in this most, and techniques add none. A carved weapon's talent counts for nothing there.
 - The team menu tells teammates somebody's level and three best skills, on hover (`TeamInfoPayload`). Nobody else sees any of a sheet.
 - `learningSpeed` in the server's settings makes everything teach faster or slower.
 
@@ -195,15 +263,48 @@ Pictures: `./gradlew runClient -Pshots=skills`.
 
 ## Worlds from before techniques
 
-`skills` v3 and `heroes` v7 let go of the eleven old talents of Tail and horns, for players and heroes. Points, and talents of all other skills, are as they were.
+`skills` v3 and `heroes` v7 let go of the eleven old talents of Tail and horns, `skills` v4 and `heroes` v8 of those of Claws and jaws, and `skills` v5 and `heroes` v9 of those of Shooting, Running and Evading, for players and heroes. Points, and talents of all other skills, are as they were.
 
 - Each old pick is open again, from the techniques, and a player is told so at the next login.
-- Every blow of tail, horns and tusks does 15% more than a bare one, for everybody. It was 0.16% a point, so above about 94 points one blow hits less hard than it did: at 300 that was 48%.
-- Nobody's points are worth less in a fight for it. The moves come oftener instead: the wait is 0.175% shorter a point where it was 0.06%, which at every level is at least as much
-  damage over a fight as before (`TechniqueTests`). At 300 a tier I move is ready every 5.2 seconds, not 6.8.
+
+**Tail and horns**
+
+- Every blow of tail, horns and tusks does 9% more than a bare one, for everybody: what 60 points of Claws and jaws gave, which the fights with the apexes were set for (`FightModel.grown`). It was 0.16% a point, so above about 56 points one blow hits less hard than it did: at 300 that was 48%.
+- Nobody's points are worth less in a fight for it. The moves come oftener instead: the wait is 0.21% shorter a point where it was 0.06%, which at every level is at least as much
+  damage over a fight as before (`TechniqueTests`). At 300 a tier I move is ready every 4.9 seconds, not 6.8.
 - The damage of Heavy tail and Bone crusher, up to 25%, is not made up by points. A link is: it is one more Heavy move in each wait.
 - Gone with the old talents are the health of Broad back, the damage of Follow through and Earthquake at foes below half health, and the 5% less damage of Hard to move. For their people: Big name (5 more troops), Close ranks, Ram the gate,
   All want to join, and the 5 morale of the old Ground shaker.
+
+**Claws and jaws**
+
+- Every blow of claws and jaws does 9% more, for everybody. It was 0.15% a point, so above 60 points one blow hits less hard than it did: at 300 that was 45%.
+- Plain blows come as much faster as they did, 0.07% a point. Making them come faster still can't make up for the damage: Minecraft lets a foe be hurt in full only twice a second, and a body
+  with no made weapon strikes faster than that already. **So a plain bite is the one thing that is worth less than it was above 60 points**: 5% less at 100, 11% at 150 and a quarter less at 300 (`SkillRules.blows`).
+- What points shorten instead is the wait of a Lunge and of the Heavy moves of claws, jaws and legs, which they didn't before: at 300 three fifths of it. Whoever fights with those and a link does more than before; whoever only bites does less.
+- Gone with the old talents are the damage of Hard hitter and Champion (25% together), of Clean kill and No escape at foes below half health (20%), and of Cornered and Last one up while you are below it (25%), and the health of Thick hide and Unbroken (25%). For their people:
+  the damage of Pack hunter and Lead the hunt (15%), and the 5% that troops learnt more from fights by Show them how.
+- A hero who fights with shots has what Shooting gives them. Before this they had what Claws and jaws gives, for the three ways count as one to a hero.
+
+**Shooting**
+
+- Every shot does 9% more, for everybody and at every level. It was 0.11% a point, so above 81 points one shot hits less hard than it did: at 300 that was 33%.
+- Shots come 0.08% oftener a point, so at 300 the wind-up and the wait for the next one are 19% shorter. By the rule that is at every level at least as much damage over a fight as before (`TechniqueTests`). Two things take from it. Heat is a shot's own
+  and is not less, so **whoever shoots until the part is too hot does less than before above 81 points**, up to 18% less at 300. And a wait is whole ticks, so the Beam organ, which fires every 4, comes faster only from about 180 points on.
+- Gone with the old talents are the damage of Hard shots and Piercing shots (25% together), of Weak points and Never misses at foes below half health (20%) and of From the back (8%), and the 8% less damage from shots of Shot for shot. For their people:
+  the 8 blocks of Lookout, the 5% that troops learnt more by Target practice, the 5 troops of Good company, the 5% less damage of Covering fire, and the 10% off recruits of Famous aim.
+
+**Running**
+
+- What the points give is what it was.
+- Gone with the old talents are the speed of Light feet and Like the wind (4% together), the hunger saved by Long wind and Never tired (half of it, now all of it with Second wind while nothing is after you), the 15% of a push of Firm step, and the 25% of a fall of Soft
+  landing. For their people: the 5% harder blows of Run together, the food of Small meals, the mending of Walk it away, the 5 troops of Worth following, and the lighter load of Light packs.
+
+**Evading**
+
+- What the points give is what it was.
+- Gone with the old talents are the stamina saved by Easy steps, Slippery and Hard to hit (25% together), what Second breath and Turn the blow gave back for a parry, and the 10% less damage from shots of Duck. For their people: the 15% less damage of Watch out and
+  Guardian, the troops spared by Keep your head and Stay low, and the 5 morale of Calm nerves.
 
 ## Worlds from before the sheet
 

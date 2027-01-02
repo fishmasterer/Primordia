@@ -9,6 +9,7 @@ import dev.primordia.core.companion.CombatRules;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.network.CombatFeedbackPayload;
 import dev.primordia.neoforge.network.Net;
+import dev.primordia.neoforge.skill.ClawTechniques;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -49,7 +50,7 @@ public final class ActiveAbilities {
      */
     private static final Map<String, java.util.function.BiConsumer<ServerPlayer, Long>> EFFECTS = new HashMap<>();
     static {
-        effect(ActiveAbility.LUNGE.effect, ActiveAbilities::lunge);
+        effect(ActiveAbility.LUNGE.effect, (p, now) -> lunge(p, now, false));
         effect(ActiveAbility.ROAR.effect, (p, now) -> roar(p));
         effect(ActiveAbility.DASH.effect, (p, now) -> Evade.dash(p));
         effect(ActiveAbility.SPIT.effect, PlayerShots::pull);
@@ -62,8 +63,11 @@ public final class ActiveAbilities {
     }
     /** The ability that started each player's current lunge, for its miss cooldown. */
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, ActiveAbility>> lastLunge = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: the current lunge
-    /** Players mid-lunge: the game tick their lunge stops being able to bite. */
-    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> lunging = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: the current lunge
+    /** A lunge under way: the game tick it stops being able to bite, whether it came as a link, which leaves the ability's wait alone, and how far they had fallen before it. */
+    private record Leap(long until, boolean linked, double fell) {}
+
+    /** Players mid-lunge. */
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Leap>> lunging = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: the current lunge
     /** True while a lunge deals its damage, so the bite passive doesn't roll on top of it. */
     static boolean lungeHitting;
 
@@ -79,8 +83,10 @@ public final class ActiveAbilities {
         // A Spawnling's keys work its water parts (spark gland, ink sac) instead of land abilities.
         if (dev.primordia.neoforge.stage.Stages.isSpawnling(p)) return dev.primordia.neoforge.tidepool.WaterPowers.use(p, slot);
         if (slot == PlayerHeavy.SLOT) return !PlayerShots.busy(p) && PlayerHeavy.use(p); // the Heavy key (plan C3)
-        if (PlayerShots.busy(p)) return false; // a shot being wound up commits you, and so does one that has just left
         var ability = ActiveAbility.slot(slot, Forms.abilities(p)).orElse(null);
+        boolean lunge = ability != null && ability.effect.equals(ActiveAbility.LUNGE.effect);
+        // A shot being wound up commits you, and so does one that has just left, unless you know how to follow it.
+        if (PlayerShots.busy(p) && !(lunge && PlayerShots.between(p) && dev.primordia.neoforge.skill.ShotTechniques.follows(p, p.level().getGameTime()))) return false;
         if (ability == null || !dev.primordia.neoforge.stage.Stages.allows(p, dev.primordia.core.stage.StageRules.Feature.ACTIVE_ABILITIES) || Forms.isDowned(p) || p.isSpectator()) return false;
         if (!ability.availableWith(Forms.abilities(p))) {
             p.displayClientMessage(Notify.text("form.active_abilities.needs_part_with", net.minecraft.network.chat.Component.keybind(slot == 3 ? "key.primordia.display4" : "key.primordia.ability" + (slot + 1)), ability.displayName, ability.requires.substring(ability.requires.indexOf(':') + 1)), true);
@@ -98,6 +104,13 @@ public final class ActiveAbilities {
         }
         Map<String, Long> used = lastUsed.get().computeIfAbsent(p.getUUID(), k -> new HashMap<>());
         int left = ability.cooldownLeft(used.getOrDefault(ability.id, -100000L), now);
+        if (lunge && (PlayerHeavy.raked(p, now) | dev.primordia.neoforge.skill.ShotTechniques.followed(p, now))) { // a link (Talent.RAKE, Talent.FOLLOW_THE_SHOT): it comes at once, and its own wait runs on as it did
+            Net.send(p, new CombatFeedbackPayload(0, slot, left)); // the key thought it was used
+            Stealth.reveal(p, dev.primordia.core.companion.StealthRules.Reveal.ABILITY);
+            lastLunge.get().put(p.getUUID(), ability);
+            lunge(p, now, true);
+            return true;
+        }
         if (left > 0) {
             Net.send(p, new CombatFeedbackPayload(0, slot, left)); // keep the HUD honest
             return false;
@@ -106,10 +119,11 @@ public final class ActiveAbilities {
         // A higher ability level (from a better tier of part, PartTiers) cools down faster, and a Stalker's lunge
         // does too (Lineage mark): start the cooldown part-way through.
         double share = dev.primordia.core.part.PartTiers.cooldownShare(level(p, ability));
-        if (ability.effect.equals(ActiveAbility.LUNGE.effect)) share *= dev.primordia.neoforge.stage.Lineage.lungeCooldown(p);
+        if (lunge) share *= dev.primordia.neoforge.stage.Lineage.lungeCooldown(p)
+                * dev.primordia.core.skill.SkillRules.rest(dev.primordia.neoforge.skill.BodySkills.value(p, dev.primordia.core.skill.Skill.CLAWS)); // a practised bite is ready sooner
         if (share < 1) used.put(ability.id, now - Math.round(ability.cooldownTicks * (1 - share)));
         Stealth.reveal(p, dev.primordia.core.companion.StealthRules.Reveal.ABILITY);
-        if (ability.effect.equals(ActiveAbility.LUNGE.effect)) lastLunge.get().put(p.getUUID(), ability);
+        if (lunge) lastLunge.get().put(p.getUUID(), ability);
         run.accept(p, now);
         return true;
     }
@@ -138,7 +152,8 @@ public final class ActiveAbilities {
 
     // ---- Lunge ---------------------------------------------------------------------------------------------
 
-    private static void lunge(ServerPlayer p, long now) {
+    private static void lunge(ServerPlayer p, long now, boolean linked) {
+        ClawTechniques.letsGo(p);
         var at = WorkStrikes.aim(p);
         Vec3 look = p.getLookAngle();
         Vec3 flat = new Vec3(look.x, 0, look.z);
@@ -146,8 +161,9 @@ public final class ActiveAbilities {
         double speed = CombatRules.lungeSpeed(p.getScale());
         p.setDeltaMovement(flat.x * speed, CombatRules.lungeLift(look.y), flat.z * speed);
         p.hurtMarked = true;
+        double fell = p.onGround() ? 0 : p.fallDistance;
         p.resetFallDistance();
-        lunging.get().put(p.getUUID(), now + CombatRules.LUNGE_WINDOW_TICKS);
+        lunging.get().put(p.getUUID(), new Leap(now + CombatRules.LUNGE_WINDOW_TICKS, linked, fell));
         p.level().playSound(null, p.getX(), p.getY(), p.getZ(), PrimordiaSounds.LEAP.get(), SoundSource.PLAYERS, 0.9f, 1.1f);
         // Bite at once if something is already in reach.
         lungeTick(p, now);
@@ -160,20 +176,22 @@ public final class ActiveAbilities {
     }
 
     private static void lungeTick(ServerPlayer p, long now) {
-        Long until = lunging.get().get(p.getUUID());
-        if (until == null) return;
+        Leap leap = lunging.get().get(p.getUUID());
+        if (leap == null) return;
+        long until = leap.until();
         double r = CombatRules.lungeHitRadius(p.getScale());
         LivingEntity target = p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(r),
                         e -> canLungeAt(p, e))
                 .stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(p))).orElse(null);
         if (target != null) {
             lunging.get().remove(p.getUUID());
-            lungeHit(p, target);
+            lungeHit(p, target, leap.fell());
             return;
         }
         boolean landed = p.onGround() && now > until - CombatRules.LUNGE_WINDOW_TICKS + 3;
         if (now >= until || landed || p.isInWater()) {
             lunging.get().remove(p.getUUID());
+            if (leap.linked()) return;
             // A whiff only costs part of the cooldown.
             // Whichever ability on this player's keys runs the lunge effect (the built-in Lunge, or a datapack one).
             Map<String, Long> used = lastUsed.get().computeIfAbsent(p.getUUID(), k -> new HashMap<>());
@@ -192,7 +210,8 @@ public final class ActiveAbilities {
         return p.hasLineOfSight(e);
     }
 
-    static void lungeHit(ServerPlayer p, LivingEntity target) {
+    /** @param fell how far they had fallen when they leapt */
+    private static void lungeHit(ServerPlayer p, LivingEntity target, double fell) {
         float damage = (float) (p.getAttributeValue(Attributes.ATTACK_DAMAGE) * CombatRules.LUNGE_DAMAGE * power(p, ActiveAbility.LUNGE.effect));
         boolean hurt;
         lungeHitting = true;
@@ -214,6 +233,7 @@ public final class ActiveAbilities {
         dev.primordia.neoforge.voice.Voices.say(p, dev.primordia.core.voice.Voice.Utterance.BITE);
         level.sendParticles(Motes.HIT.type(), target.getX(), target.getY(0.6), target.getZ(), 14, 0.3, 0.3, 0.3, 0.3);
         Net.send(p, CombatFeedbackPayload.shake(CombatRules.lungeShake(p.getScale())));
+        ClawTechniques.lunged(p, target, fell);
     }
 
     // ---- Roar ----------------------------------------------------------------------------------------------
