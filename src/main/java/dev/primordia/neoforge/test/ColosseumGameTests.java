@@ -57,7 +57,7 @@ public final class ColosseumGameTests {
         ServerPlayer p = TestPlayers.survival(helper);
         TestPlayers.ready(p);
         Forms.set(p, Optional.of(Presets.ALL.get("starter").apply(UUID.randomUUID())));
-        UUID species = dev.primordia.neoforge.species.SpeciesRegistry.get(p.server).all().stream().findFirst().orElseThrow().id();
+        UUID species = ContestKindGameTests.species(p.server, dev.primordia.core.people.WayOfLife.PACK); // a people that holds fights
         RivalCity c = RivalCityGameTests.city(helper, offset, species);
         RivalCityWorld.lay(p.serverLevel(), c);
         c = RivalCityData.get(p.server).get(c.id()).orElseThrow();
@@ -108,7 +108,7 @@ public final class ColosseumGameTests {
         RivalCityData data = RivalCityData.get(p.server);
         BlockPos at = helper.absolutePos(new BlockPos(3, 1, 3)).offset(0, 0, 54_000);
         var start = dev.primordia.core.civ.rival.RivalCityRules.start(4);
-        UUID id = UUID.randomUUID(), species = dev.primordia.neoforge.species.SpeciesRegistry.get(p.server).all().stream().findFirst().orElseThrow().id();
+        UUID id = UUID.randomUUID(), species = ContestKindGameTests.species(p.server, dev.primordia.core.people.WayOfLife.PACK);
         data.put(new RivalCity(id, "Ringham", species, 0, dev.primordia.core.civ.rival.RivalTrait.MARTIAL, level.dimension().location().toString(), at.getX(), RivalCity.UNPLACED, at.getZ(), 4, 4,
                 start.citizens(), start.buildings(), start.stock(), 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, 0, false)
                 .on(dev.primordia.core.civ.rival.CityGround.on(dev.primordia.core.civ.CityShape.HARBOUR_FORT, 1)));

@@ -4,8 +4,11 @@ import dev.primordia.core.galaxy.PlanetCharacter;
 import dev.primordia.core.galaxy.PlanetId;
 import dev.primordia.core.galaxy.PlanetRecipe;
 import dev.primordia.core.galaxy.people.Camp;
+import dev.primordia.core.civ.rival.CityNeeds;
+import dev.primordia.core.galaxy.people.Need;
 import dev.primordia.core.galaxy.people.PeopleMemory;
 import dev.primordia.core.galaxy.people.PeopleMood;
+import dev.primordia.core.galaxy.people.PeopleNeeds;
 import dev.primordia.core.galaxy.people.PeopleRules;
 import dev.primordia.core.galaxy.people.PlanetPeople;
 import dev.primordia.core.voyage.ShipPart;
@@ -16,6 +19,7 @@ import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.voyage.ShipEntity;
 import dev.primordia.neoforge.voyage.ShipTools;
 import dev.primordia.neoforge.voyage.Specimens;
+import dev.primordia.neoforge.voyage.people.CampAsks;
 import dev.primordia.neoforge.voyage.people.PeopleDeals;
 import dev.primordia.neoforge.voyage.people.PeopleMembers;
 import dev.primordia.neoforge.voyage.people.PeopleStars;
@@ -54,7 +58,11 @@ public final class PlanetPeopleGameTests {
 
     /** A wooded planet with a tribe of two camps, the first 200 blocks out from the pad. */
     private static PlanetRecipe tribeWorld(String star) {
-        PlanetRecipe bare = RuntimePlanetGameTests.look("Glow woods", star, 5, PlanetRecipe.Life.NONE);
+        return tribeWorld(star, PlanetRecipe.Life.NONE);
+    }
+
+    private static PlanetRecipe tribeWorld(String star, PlanetRecipe.Life life) {
+        PlanetRecipe bare = RuntimePlanetGameTests.look("Glow woods", star, 5, life);
         var pad = bare.script().pads().get(0);
         var people = new PlanetCharacter.People(77, "ape", 0, List.of(
                 new PlanetCharacter.Place(pad.x() + 200, pad.z(), 1, 16, 0),
@@ -343,6 +351,122 @@ public final class PlanetPeopleGameTests {
         home(helper, q);
         RuntimePlanets.drop(server, id);
         PlanetPeoples.forTestsForget(server, id.dimension());
+        helper.startSequence().thenWaitUntil(() -> assertClosed(helper, id)).thenSucceed();
+    }
+
+    private static void need(MinecraftServer server, PlanetRecipe r, Need.Kind k, long since, String item) {
+        PlanetPeoples.forTestsPut(server, PlanetPeoples.of(server, r.id().dimension()).orElseThrow().camp(0, x -> x.withNeed(Need.of(k, since, -1, item))));
+    }
+
+    private static void wear(ServerPlayer p, String... parts) {
+        var g = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID());
+        for (String part : parts) g = dev.primordia.core.genome.GenomeEdits.addPart(g, dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get("primordia:" + part).orElseThrow());
+        dev.primordia.neoforge.form.Forms.set(p, Optional.of(g));
+    }
+
+    /**
+     * What a camp's people can't do themselves is done as a city's asks are: a thing is gathered out in the dark and handed to the chief, a lost young
+     * one is found and brought home, and a beast is won over or frightened off. The first of each kind teaches the team, once.
+     */
+    @GameTest(template = "floor", batch = "planet_peoples", timeoutTicks = PATIENCE)
+    public static void aCampAsksForWhatItsOwnBodyCant(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        PlanetRecipe recipe = tribeWorld("people-gaps", new PlanetRecipe.Life("mycel", 3, false, 0, 0).at(List.of(0)));
+        PlanetId id = recipe.id();
+        String planet = id.dimension();
+        PlanetLevel level = make(helper, recipe);
+        Camp c = PeopleRules.found(recipe).orElseThrow().camps().get(0);
+        ServerPlayer p = TestPlayers.mock(helper), q = TestPlayers.mock(helper);
+        p.setGameMode(GameType.SURVIVAL);
+        q.setGameMode(GameType.SURVIVAL);
+        load(level, c.x(), c.z());
+        standAt(p, level, c.x() - 6, c.z());
+        PlanetPeoples.forTestsTick(server);
+        String team = PlanetPeoples.team(server, p.getUUID());
+        // What it may ask is a city's rule, read off this people's body.
+        var asks = CampAsks.forTestsGaps(level, PlanetPeoples.of(server, planet).orElseThrow(), 0);
+        var folk = CityNeeds.Folk.of(PeopleMembers.body(level).orElseThrow(), dev.primordia.neoforge.data.PartDataLoader.INSTANCE, dev.primordia.core.dwell.Dwelling.LAND);
+        helper.assertTrue(CityNeeds.asks(folk, true).containsAll(asks), "Only what its body lacks: " + asks);
+        helper.assertTrue(asks.stream().anyMatch(a -> a.kind() == dev.primordia.core.civ.rival.CityMissions.Kind.FIND) == CityNeeds.loses(folk), "A people with a nose loses nobody: " + asks);
+
+        // A thing from the dark: shown to who comes near, gathered, and handed over.
+        need(server, recipe, Need.Kind.FETCH, 3, "dark|minecraft:glow_berries");
+        BlockPos spot = CampAsks.forTestsSpot(level, PlanetPeoples.of(server, planet).orElseThrow(), 0);
+        helper.assertTrue(spot != null && !PlanetPeoples.near(level, spot, 16), "It lies somewhere clear of the camps: " + spot);
+        helper.assertTrue(CampAsks.forTestsThing(planet, 0).isEmpty(), "Nothing stands there with nobody near");
+        load(level, spot.getX(), spot.getZ());
+        q.teleportTo(level, spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, 0, 0);
+        PlanetPeoples.forTestsTick(server);
+        helper.assertTrue(CampAsks.forTestsThing(planet, 0).isPresent(), "Who comes near sees it");
+        for (int i = 0; i < CityNeeds.TAKES + 2; i++) {
+            BlockPos at = CampAsks.forTestsSpot(level, PlanetPeoples.of(server, planet).orElseThrow(), 0);
+            p.teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+            q.teleportTo(level, c.x() + 6.5, 100, c.z(), 0, 0);
+            PlanetPeoples.forTestsTick(server);
+        }
+        int slot = -1;
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (p.getInventory().getItem(i).is(net.minecraft.world.item.Items.GLOW_BERRIES)) slot = i;
+        helper.assertTrue(slot >= 0, "Gathered");
+        standAt(p, level, c.x() - 6, c.z());
+        PlanetPeoples.forTestsTick(server);
+        helper.assertTrue(CampAsks.forTestsThing(planet, 0).isEmpty(), "Put away when everybody left");
+        CreatureEntity chief = PeopleMembers.forTestsShown(level, planet, 0).stream().filter(m -> PeopleMembers.tagOf(m).orElseThrow().chief()).findFirst().orElseThrow();
+        PeopleDeals.forTestsUse(p, chief, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GLOW_BERRIES));
+        helper.assertTrue(camp(server, recipe, 0).need().open(), "Berries from elsewhere are a gift of food, not what it asked for");
+        PeopleDeals.forTestsUse(p, chief, p.getInventory().getItem(slot));
+        Camp met = camp(server, recipe, 0);
+        helper.assertTrue(met.need().paid().contains(team) && met.of(team).containsKey(PeopleMemory.NEED_MET) && p.getInventory().getItem(slot).isEmpty(), "Handed to the chief: " + met.need());
+        helper.assertTrue(!PeopleNeeds.teaches(met, team, Need.Kind.FETCH) && PeopleNeeds.teaches(met, team, Need.Kind.LOST), "It taught this once: " + met.taught());
+
+        // A lost young one: it stays where it is until it is found, then it is brought home.
+        need(server, recipe, Need.Kind.LOST, 4, "");
+        PlanetPeoples.forTestsTick(server);
+        CreatureEntity young = PeopleMembers.forTestsLost(level, PlanetPeoples.of(server, planet).orElseThrow(), 0);
+        helper.assertTrue(young != null && young.isInvulnerable(), "It is out there, and nothing takes it");
+        load(level, young.getBlockX(), young.getBlockZ());
+        p.teleportTo(level, young.getX() + 2, young.getY(), young.getZ(), 0, 0);
+        PeopleDeals.forTestsTick(level, 0);
+        helper.assertTrue(!young.isInvulnerable() && camp(server, recipe, 0).need().open(), "Found, it has still to come home");
+        BlockPos fire = fire(level, c);
+        young.teleportTo(fire.getX() + 2.5, fire.getY(), fire.getZ() + 0.5);
+        p.teleportTo(level, fire.getX() + 4.5, fire.getY(), fire.getZ() + 0.5, 0, 0);
+        PeopleDeals.forTestsTick(level, 0);
+        helper.assertTrue(young.isRemoved() && !camp(server, recipe, 0).need().open(), "Brought home");
+
+        // A beast: won over, it is nothing of the camp's any more.
+        need(server, recipe, Need.Kind.BEAST, 5, "");
+        CreatureEntity beast = PeopleMembers.forTestsBeast(level, PlanetPeoples.of(server, planet).orElseThrow(), 0);
+        helper.assertTrue(beast != null, "A living planet has a hunter");
+        beast.setNoAi(true);
+        beast.markImpressedBy(p.getUUID());
+        PeopleDeals.forTestsTick(level, 0);
+        helper.assertTrue(!camp(server, recipe, 0).need().open() && beast.isAlive() && !beast.isRemoved(), "Won over, and it lives");
+        beast.discard();
+        // Hurt, another runs from a roar.
+        need(server, recipe, Need.Kind.BEAST, 6, "");
+        CreatureEntity next = PeopleMembers.forTestsBeast(level, PlanetPeoples.of(server, planet).orElseThrow(), 0);
+        helper.assertTrue(next != null && next != beast, "Another comes");
+        next.setNoAi(true);
+        PeopleDeals.forTestsTick(level, 0);
+        next.discard(); // put away, as when everybody leaves
+        PeopleDeals.forTestsTick(level, 0);
+        helper.assertTrue(camp(server, recipe, 0).need().open(), "Put away is not driven off");
+        next = PeopleMembers.forTestsBeast(level, PlanetPeoples.of(server, planet).orElseThrow(), 0);
+        next.setNoAi(true);
+        PeopleDeals.forTestsTick(level, 0);
+        next.setHealth(next.getMaxHealth() * 0.2f);
+        p.teleportTo(level, next.getX() + 2, next.getY(), next.getZ(), 0, 0);
+        wear(p);
+        dev.primordia.neoforge.civ.rival.GapAsks.roared(p);
+        helper.assertTrue(camp(server, recipe, 0).need().open(), "Not from a body that frightens nobody");
+        wear(p, "detail_horns");
+        dev.primordia.neoforge.civ.rival.GapAsks.roared(p);
+        helper.assertTrue(!camp(server, recipe, 0).need().open() && next.isAlive(), "Hurt, it runs from a roar");
+        next.discard();
+        home(helper, p);
+        home(helper, q);
+        RuntimePlanets.drop(server, id);
+        PlanetPeoples.forTestsForget(server, planet);
         helper.startSequence().thenWaitUntil(() -> assertClosed(helper, id)).thenSucceed();
     }
 

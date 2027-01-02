@@ -8,9 +8,10 @@ Rules: `core/civ/rival/Pacts`, tested by `PactTests` in `./gradlew civTests`; wo
 
 Each dawn from day 5, a side without an ally looks at one neighbour by chance, 3 dawns in 10. A side has one ally at most.
 
-- **Threat**: how much of the border a neighbour is (1 to 1.7), plus 0.4, plus how many times as strong as us it is (up to 3). From 3 on it is one to be afraid of: with half the border, a tenth stronger than us.
+- **Threat**: how much of the border a neighbour is (1 to 1.7), plus 0.4, plus how many times as strong as us it is (up to 3). From 3 on it is one to be afraid of: with half the border, a tenth stronger than us. A people's hunter ([peoples.md](peoples.md#the-food-chain)) counts as 1.25 times as strong as it is.
 - Both must fear somebody, and neither the other.
 - **Worth** 41 or more: 6.9 for each step of both threats, 8 if it is the same neighbour, 8 for an enemy both are at war with, 4 for a trade agreement, 2 if both are at peace, and up to 16 more or less for what they think of each other.
+  The food chain counts in that: 20 worse of a hunter, 10 worse of prey or a rival, 10 better of who lives apart.
   Two species who mildly dislike each other (-30) ally against the same neighbour, and hardly ever otherwise.
 - Players' towns are feared like anybody else, unless they serve a ruler, but are never the ally. Those who are the reason are told so.
 - It lasts 10 dawns. If it is still worth it then, it goes on without a word. If not, it is over.

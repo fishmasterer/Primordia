@@ -38,11 +38,12 @@ import java.util.function.Consumer;
  * @param feared         teams that beat it in a raid and are feared until its mood climbs back to Neutral
  * @param crew           teams one of its members has joined as crew
  * @param rewarded       the best mood band each team has been rewarded for here ({@link PeopleMood.Band#ordinal})
+ * @param taught         which needs of its body have taught a team a step to a part, as {@code team|kind} ({@link PeopleNeeds#teaches})
  */
 public record Camp(int index, int x, int z, int turn, String name, Trait trait, int room, int population, int food, int huts, int tools,
                    long chiefDownUntil, boolean built, int hungry, int young, int harm, Need need, List<UUID> lifted,
                    Map<String, Meeting> met, List<String> seen, Map<String, Map<String, Memory>> memories, List<String> feared,
-                   List<String> crew, Map<String, Integer> rewarded) {
+                   List<String> crew, Map<String, Integer> rewarded, List<String> taught) {
     public Camp {
         lifted = List.copyOf(lifted);
         met = Collections.unmodifiableMap(new LinkedHashMap<>(met));
@@ -55,6 +56,7 @@ public record Camp(int index, int x, int z, int turn, String name, Trait trait, 
         feared = List.copyOf(feared);
         crew = List.copyOf(crew);
         rewarded = Collections.unmodifiableMap(new LinkedHashMap<>(rewarded));
+        taught = List.copyOf(taught);
         need = need == null ? Need.NONE : need;
         young = Math.max(0, Math.min(young, population));
     }
@@ -62,7 +64,7 @@ public record Camp(int index, int x, int z, int turn, String name, Trait trait, 
     /** A new camp: as P1 placed it, with nothing done to it yet. */
     public static Camp fresh(int index, int x, int z, int turn, String name, Trait trait, int population) {
         return new Camp(index, x, z, turn, name, trait, population, population, population * 2, PeopleRules.HUTS, PeopleRules.TOOLS,
-                0, false, 0, 0, 0, Need.NONE, List.of(), Map.of(), List.of(), Map.of(), List.of(), List.of(), Map.of());
+                0, false, 0, 0, 0, Need.NONE, List.of(), Map.of(), List.of(), Map.of(), List.of(), List.of(), Map.of(), List.of());
     }
 
     /** How a camp meets a team's first ship that comes down near it. */
@@ -89,7 +91,7 @@ public record Camp(int index, int x, int z, int turn, String name, Trait trait, 
         public Map<String, Meeting> met;
         public List<String> seen;
         public Map<String, Map<String, Memory>> memories;
-        public List<String> feared, crew;
+        public List<String> feared, crew, taught;
         public Map<String, Integer> rewarded;
         private final Camp from;
 
@@ -113,11 +115,12 @@ public record Camp(int index, int x, int z, int turn, String name, Trait trait, 
             feared = new ArrayList<>(c.feared);
             crew = new ArrayList<>(c.crew);
             rewarded = new LinkedHashMap<>(c.rewarded);
+            taught = new ArrayList<>(c.taught);
         }
 
         Camp done() {
             return new Camp(from.index, from.x, from.z, from.turn, from.name, from.trait, from.room, Math.max(0, population), Math.max(0, food),
-                    huts, tools, chiefDownUntil, built, hungry, young, Math.max(0, harm), need, lifted, met, seen, memories, feared, crew, rewarded);
+                    huts, tools, chiefDownUntil, built, hungry, young, Math.max(0, harm), need, lifted, met, seen, memories, feared, crew, rewarded, taught);
         }
     }
 

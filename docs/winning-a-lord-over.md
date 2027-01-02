@@ -21,7 +21,8 @@ leader, and never one who rules a side. Not:
 - **Price**: 150 and 100 for each level of their city (or of their family, if they have no city), times what an army costs in this
   world's money. Paid by the town's fund, and only if they say yes.
 - **Chance**: none if their city thinks ill of the town. Otherwise 10 in 100, and 7 more for every 10 it thinks of the town; 20 less if
-  their side is at war with the town, 10 less for a Martial lord, 10 more for a Merchant. Never under 5 or over 85 in 100. The page says
+  their side is at war with the town, 10 less for a Martial lord, 10 more for a Merchant, and 10 more if the
+  leader has beaten them at their people's contest ([roaming-parties.md](roaming-parties.md#challenging-a-lord)). Never under 5 or over 85 in 100. The page says
   slim, fair or good.
 
 ## Yes

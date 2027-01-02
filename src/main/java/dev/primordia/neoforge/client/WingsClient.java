@@ -72,6 +72,9 @@ public final class WingsClient {
         return Forms.has(p, Abilities.GLIDE) && (left > 0 || since < 3);
     }
 
+    /** Every wingbeat is there again. */
+    static void rested() { left = WingRules.FLAPS; }
+
     // ---- flying ------------------------------------------------------------------------------------------------
 
     /** Just after the keys or the stick are read and just before the body moves by them, so a wingbeat comes the moment Jump goes down. */

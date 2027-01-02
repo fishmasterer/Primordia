@@ -12,6 +12,13 @@ import dev.primordia.core.civ.war.LordRaidRules;
 import dev.primordia.core.civ.rival.WarPayment;
 import dev.primordia.core.civ.rival.Wars;
 
+import dev.primordia.core.dwell.Dwelling;
+import dev.primordia.core.people.Chain;
+import dev.primordia.core.people.People;
+import dev.primordia.core.people.WarWays;
+import dev.primordia.core.people.WayOfLife;
+import dev.primordia.core.wild.WildPool;
+
 import java.util.List;
 import java.util.Random;
 import java.util.UUID;
@@ -77,6 +84,8 @@ final class WarTests {
         heldTowns();
         lordRaids();
         dawns();
+        waysAtDawn();
+        dawnsOfPeoples();
     }
 
     private static final UUID A = new UUID(0, 1), B = new UUID(0, 2), C = new UUID(0, 3);
@@ -150,6 +159,8 @@ final class WarTests {
         check("one at war with the town is harder", about(dev.primordia.core.civ.roam.WinOverRules.chance(40, true, dev.primordia.core.civ.rival.RivalTrait.BUILDER), plain - 0.2));
         check("a Martial one holds to his word, a Merchant can be bought", dev.primordia.core.civ.roam.WinOverRules.chance(40, false, dev.primordia.core.civ.rival.RivalTrait.MARTIAL) < plain
                 && dev.primordia.core.civ.roam.WinOverRules.chance(40, false, dev.primordia.core.civ.rival.RivalTrait.MERCHANT) > plain);
+        check("one beaten at their own contest listens: ten in a hundred more, and never more than the most", about(dev.primordia.core.civ.roam.WinOverRules.chance(40, false, dev.primordia.core.civ.rival.RivalTrait.BUILDER, true), plain + 0.1)
+                && dev.primordia.core.civ.roam.WinOverRules.chance(100, false, dev.primordia.core.civ.rival.RivalTrait.MERCHANT, true) == dev.primordia.core.civ.roam.WinOverRules.MOST && dev.primordia.core.civ.roam.WinOverRules.chance(-1, false, dev.primordia.core.civ.rival.RivalTrait.BUILDER, true) == 0);
         check("it is never certain and, for one who thinks no ill, never hopeless", dev.primordia.core.civ.roam.WinOverRules.chance(100, false, dev.primordia.core.civ.rival.RivalTrait.MERCHANT) == dev.primordia.core.civ.roam.WinOverRules.MOST
                 && dev.primordia.core.civ.roam.WinOverRules.chance(0, true, dev.primordia.core.civ.rival.RivalTrait.MARTIAL) == dev.primordia.core.civ.roam.WinOverRules.LEAST);
         check("the player is told slim, fair or good", dev.primordia.core.civ.roam.WinOverRules.odds(0.1) == 1 && dev.primordia.core.civ.roam.WinOverRules.odds(0.4) == 2 && dev.primordia.core.civ.roam.WinOverRules.odds(0.7) == 3);
@@ -285,5 +296,139 @@ final class WarTests {
         check("a war counts what each side lost, took and raided", w.lostB() == 10 && w.tookA() == 1 && w.raidsA() == 2 && w.tally(A, 40, 1) > 500 && w.tally(B, 60, 3) == 0);
         Wars.State made = Wars.State.NONE.with(w).peace(A, B, 9);
         check("peace ends it and no new war may begin for five dawns", made.wars().isEmpty() && made.truce(B, A, 13) && !made.truce(A, B, 14));
+    }
+
+    /** Each way of life in a dawn of its own: A is the larger of three and would begin a war with either. */
+    private static void waysAtDawn() {
+        List<Wars.Realm> realms = List.of(new Wars.Realm(A, 3, 3, 60, 3, 0, 0), new Wars.Realm(B, 2, 2, 40, 2, 0, 0), new Wars.Realm(C, 2, 2, 40, 2, 0, 0));
+        check("as anybody, the larger begins it", begins(realms, WayOfLife.WING, Chain.Link.NONE, 0, false, () -> 0));
+        check("a tank doesn't, nor a scrounger", !begins(realms, WayOfLife.TANK, Chain.Link.NONE, 0, true, () -> 0) && !begins(realms, WayOfLife.SCAVENGER, Chain.Link.HUNTED, 90, true, () -> 0));
+        check("a herd does only when it was struck, or for its hunter", !begins(realms, WayOfLife.HERD, Chain.Link.NONE, 90, false, () -> 0) && begins(realms, WayOfLife.HERD, Chain.Link.NONE, 0, true, () -> 0)
+                && begins(realms, WayOfLife.HERD, Chain.Link.HUNTED, 41, false, () -> 0) && !begins(realms, WayOfLife.HERD, Chain.Link.HUNTED, 39, false, () -> 0));
+        check("a hidden hunter does half as often", begins(realms, WayOfLife.STALKER, Chain.Link.NONE, 0, false, () -> 0.42) && !begins(realms, WayOfLife.STALKER, Chain.Link.NONE, 0, false, () -> 0.43) && begins(realms, WayOfLife.PACK, Chain.Link.NONE, 0, false, () -> 0.43));
+        List<Wars.Realm> equal = List.of(new Wars.Realm(A, 2, 2, 60, 2, 0, 0), new Wars.Realm(B, 2, 2, 40, 2, 0, 0));
+        check("a pack begins one on its prey that it wouldn't on an equal", begins(equal, WayOfLife.PACK, Chain.Link.HUNTS, 0, false, () -> 0) && !begins(equal, WayOfLife.PACK, Chain.Link.NONE, 0, false, () -> 0) && !begins(equal, WayOfLife.WING, Chain.Link.HUNTS, 0, false, () -> 0));
+
+        // Three weak neighbours, one of them at war already: twice as likely for a pack.
+        UUID d = new UUID(0, 9);
+        List<Wars.Realm> many = List.of(new Wars.Realm(A, 5, 9, 60, 5, 0, 0), new Wars.Realm(B, 2, 2, 40, 2, 0, 0), new Wars.Realm(C, 2, 2, 40, 2, 0, 0), new Wars.Realm(d, 2, 2, 40, 2, 0, 0));
+        Wars.State busy = Wars.State.NONE.with(new Wars.War(C, d, 1, 80, 0, 0, 0, 0, 0, 0));
+        int[] on = new int[2];
+        for (WayOfLife w : List.of(WayOfLife.PACK, WayOfLife.WING)) for (int i = 0; i < 1000; i++) {
+            double at = (i + 0.5) / 1000;
+            int[] n = {0};
+            Wars.Dawn dawn = Wars.dawn(busy, many, (x, y) -> x.equals(A) ? 1 : 0, (x, y) -> 0, (x, y) -> 1, Wars.Towns.NONE, peoples(w, Chain.Link.NONE, false), 2, () -> n[0]++ == 1 ? at : 0);
+            if (dawn.events().stream().anyMatch(e -> e.kind() == Wars.Event.Kind.WAR && e.with().equals(B))) on[w == WayOfLife.PACK ? 0 : 1]++;
+        }
+        check("a pack goes for the quiet neighbour one time in five, others one in three", Math.abs(on[0] - 200) <= 1 && Math.abs(on[1] - 333) <= 1);
+
+        // A long and idle war: everybody else has had enough of it, a tank before its twentieth dawn has not.
+        List<Wars.Realm> even = List.of(new Wars.Realm(A, 2, 2, 40, 2, 0, 0), new Wars.Realm(B, 2, 2, 40, 2, 0, 0));
+        Wars.State war = Wars.State.NONE.with(new Wars.War(A, B, 1, 80, 0, 0, 0, 0, 0, 0));
+        check("others make peace in an idle war", peace(war, even, WayOfLife.WING, 18));
+        check("with a tank there is none before the twentieth dawn", !peace(war, even, WayOfLife.TANK, 20) && peace(war, even, WayOfLife.TANK, 21));
+        check("nor for players who ask it", !Wars.grants(war, even, war.wars().get(0), even.get(1), even.get(0), (x, y) -> 0.5, (x, y) -> 0, peoples(WayOfLife.TANK, Chain.Link.NONE, false), 20)
+                && Wars.grants(war, even, war.wars().get(0), even.get(1), even.get(0), (x, y) -> 0.5, (x, y) -> 0, peoples(WayOfLife.TANK, Chain.Link.NONE, false), 21));
+        Wars.War robbed = new Wars.War(A, B, 1, 80, 0, 0, 0, 1, 0, 0), robs = new Wars.War(A, B, 1, 80, 0, 0, 1, 0, 0, 0);
+        check("a herd that lost a city wants peace less than others would", Wars.peace(war, even, robbed, even.get(0), even.get(1), (x, y) -> 0.5, (x, y) -> 0, WayOfLife.HERD, 15) < Wars.peace(war, even, robbed, even.get(0), even.get(1), (x, y) -> 0.5, (x, y) -> 0, WayOfLife.WING, 15));
+        check("but not one that took one", Wars.peace(war, even, robs, even.get(0), even.get(1), (x, y) -> 0.5, (x, y) -> 0, WayOfLife.HERD, 15) == Wars.peace(war, even, robs, even.get(0), even.get(1), (x, y) -> 0.5, (x, y) -> 0, WayOfLife.WING, 15));
+    }
+
+    private static Wars.Peoples peoples(WayOfLife way, Chain.Link link, boolean struck) {
+        return new Wars.Peoples() {
+            @Override public WayOfLife way(UUID side) { return way; }
+            @Override public Chain.Link link(UUID us, UUID them) { return link; }
+            @Override public boolean struck(UUID us, UUID by) { return struck; }
+        };
+    }
+
+    private static boolean begins(List<Wars.Realm> realms, WayOfLife way, Chain.Link link, double dislike, boolean struck, java.util.function.DoubleSupplier luck) {
+        return Wars.dawn(Wars.State.NONE, realms, (x, y) -> x.equals(A) ? 0.5 : 0, (x, y) -> dislike, (x, y) -> 1, Wars.Towns.NONE, peoples(way, link, struck), 1, luck).events().stream().anyMatch(e -> e.kind() == Wars.Event.Kind.WAR && e.by().equals(A));
+    }
+
+    private static boolean peace(Wars.State war, List<Wars.Realm> realms, WayOfLife way, long day) {
+        return !Wars.dawn(war, realms, (x, y) -> 0.5, (x, y) -> 0, (x, y) -> 1, Wars.Towns.NONE, peoples(way, Chain.Link.NONE, false), day, () -> 0).events().isEmpty();
+    }
+
+    private static final class Tally {
+        final java.util.EnumMap<WayOfLife, Integer> sides = new java.util.EnumMap<>(WayOfLife.class), began = new java.util.EnumMap<>(WayOfLife.class);
+        int by10, by30, ended, most, quiet;
+
+        String line(String what, int worlds) {
+            return String.format(java.util.Locale.ROOT, "%s, %d worlds: %.2f wars begun by day 10, %.2f by day 30, %.2f ended by day 30, most at once %d, %.0f%% of worlds without one",
+                    what, worlds, by10 / (double) worlds, by30 / (double) worlds, ended / (double) worlds, most, 100.0 * quiet / worlds);
+        }
+    }
+
+    /** The same 400 worlds, each side a people drawn from a new world's 5,200: who picks a fight is then up to its body. */
+    private static void dawnsOfPeoples() {
+        List<Chain.Kin> all = new java.util.ArrayList<>();
+        for (long world = 1; world <= 100; world++) for (int row = 0; row < dev.primordia.core.WildSheet.BIOMES.length; row++) for (int i = 0; i < 4; i++)
+            all.add(Chain.Kin.of(People.Body.of(PeopleTests.people(world, row, i, WildPool.THIRD), RealParts.PARTS), Dwelling.LAND));
+        int worlds = 400;
+        Tally before = worlds(all, worlds, false, true), t = worlds(all, worlds, true, true), calm = worlds(all, worlds, true, false);
+        System.out.println(before.line("War dawns with the game's own dislike, 3/2/2 cities, no bodies", worlds));
+        System.out.println(t.line("War dawns of peoples", worlds));
+        System.out.println(calm.line("War dawns of peoples who never raid each other", worlds));
+        StringBuilder table = new StringBuilder("  Begun by way of life (share of sides, share of the wars begun):");
+        for (WayOfLife w : WayOfLife.values()) table.append(String.format(java.util.Locale.ROOT, " %s %.1f%% %.1f%%;", w.id(), 100.0 * t.sides.getOrDefault(w, 0) / (3 * worlds), 100.0 * t.began.getOrDefault(w, 0) / Math.max(1, t.by30)));
+        System.out.println(table);
+        check("with bodies the world does not go quiet: a war in most worlds by day 10, two by day 30", t.by10 >= 0.7 * worlds && t.by30 >= 2 * worlds);
+        check("nor does it if nobody ever raids", calm.by10 >= 0.7 * worlds && calm.by30 >= 2 * worlds);
+        check("nor is it always at war", t.by30 <= 4 * worlds && t.ended >= t.by30 / 2);
+        check("no tank or scrounger ever began one", !t.began.containsKey(WayOfLife.TANK) && !t.began.containsKey(WayOfLife.SCAVENGER));
+        check("packs begin more than their share, and herds less", t.began.get(WayOfLife.PACK) / (double) t.by30 > 1.2 * t.sides.get(WayOfLife.PACK) / (3.0 * worlds)
+                && t.began.getOrDefault(WayOfLife.HERD, 0) / (double) t.by30 < t.sides.get(WayOfLife.HERD) / (3.0 * worlds));
+        java.util.EnumMap<Chain.Link, Integer> links = new java.util.EnumMap<>(Chain.Link.class);
+        Random r = new Random(5);
+        for (int i = 0; i < 20_000; i++) links.merge(Chain.between(all.get(r.nextInt(all.size())), all.get(r.nextInt(all.size()))), 1, Integer::sum);
+        System.out.println("Chain between two land peoples of 20,000 pairs: " + links);
+    }
+
+    /** What the game's rivals hold against a side for being one, and for its size ({@code RivalMinds.opinion}). */
+    private static double sized(List<Wars.Realm> realms, UUID side) {
+        int cities = realms.stream().filter(r -> r.id().equals(side)).findFirst().orElseThrow().cities();
+        return -dev.primordia.core.civ.rival.RivalAims.ofRival(cities, 0) * dev.primordia.core.civ.CivTuning.now().bars().opinionStep();
+    }
+
+    private static Tally worlds(List<Chain.Kin> all, int worlds, boolean bodies, boolean raids) {
+        Tally out = new Tally();
+        List<Wars.Realm> realms = List.of(new Wars.Realm(A, 3, 3, 60, 3, 0, 0), new Wars.Realm(B, 2, 2, 40, 2, 0, 0), new Wars.Realm(C, 2, 2, 40, 2, 0, 0));
+        for (int seed = 0; seed < worlds; seed++) {
+            Random r = new Random(seed);
+            java.util.Map<UUID, Chain.Kin> kin = new java.util.HashMap<>();
+            for (Wars.Realm side : realms) {
+                Chain.Kin k = all.get(new Random(seed * 31L + side.id().getLeastSignificantBits()).nextInt(all.size()));
+                kin.put(side.id(), k);
+                out.sides.merge(k.way(), 1, Integer::sum);
+            }
+            java.util.Map<java.util.Set<UUID>, Integer> fought = new java.util.HashMap<>();
+            int[] day = {0};
+            Wars.Peoples peoples = !bodies ? Wars.Peoples.NONE : new Wars.Peoples() {
+                @Override public WayOfLife way(UUID side) { return kin.get(side).way(); }
+                @Override public Chain.Link link(UUID us, UUID them) { return Chain.between(kin.get(us), kin.get(them)); }
+                @Override public boolean struck(UUID us, UUID by) { return raids && day[0] - fought.getOrDefault(java.util.Set.of(us, by), -1000) <= WarWays.remembers(); }
+            };
+            Wars.State state = Wars.State.NONE;
+            int began = 0;
+            for (day[0] = 1; day[0] <= 30; day[0]++) {
+                // At war, lords raid: whoever is at war has raided the other by its end.
+                for (Wars.War w : state.wars()) if (day[0] > w.began()) fought.put(java.util.Set.of(w.a(), w.b()), day[0]);
+                Wars.Dawn d = Wars.dawn(state, realms, (x, y) -> 0.5, (x, y) -> Math.max(0, sized(realms, y) - Chain.feels(peoples.link(x, y))), (x, y) -> 1, Wars.Towns.NONE, peoples, day[0], r::nextDouble);
+                state = d.state();
+                for (Wars.Event e : d.events()) {
+                    if (e.kind() == Wars.Event.Kind.PEACE) out.ended++;
+                    else {
+                        began++;
+                        if (day[0] <= 10) out.by10++;
+                        out.by30++;
+                        out.began.merge(kin.get(e.by()).way(), 1, Integer::sum);
+                    }
+                }
+                out.most = Math.max(out.most, state.wars().size());
+            }
+            if (began == 0) out.quiet++;
+        }
+        return out;
     }
 }

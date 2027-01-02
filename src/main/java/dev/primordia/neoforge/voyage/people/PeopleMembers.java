@@ -511,10 +511,10 @@ public final class PeopleMembers {
     /** A member died. One of a camp is one fewer, never below the floor; a raider or a stray changes nothing. */
     static void died(LivingDeathEvent e) {
         if (e.getEntity().level().isClientSide() || !(e.getEntity() instanceof CreatureEntity c) || c.getServer() == null) return;
-        if (c.getPersistentData().contains(BEAST) && ours.get().remove(c.getUUID()) && c.level() instanceof ServerLevel level) {
+        if (c.getPersistentData().contains(BEAST) && ours.get().remove(c.getUUID())) {
             CompoundTag b = c.getPersistentData().getCompound(BEAST);
             beasts.get().remove(key(b.getString(T_PLANET), b.getInt(T_CAMP)));
-            PeopleDeals.beastKilled(level, b.getString(T_PLANET), b.getInt(T_CAMP), e.getSource().getEntity());
+            CampAsks.beastKilled(b.getString(T_PLANET), b.getInt(T_CAMP), e.getSource().getEntity());
             return;
         }
         Optional<Tag> t = tagOf(c);
@@ -549,6 +549,26 @@ public final class PeopleMembers {
         return members(level, key(planet, camp));
     }
 
+    /** Which way from the fire a camp's young one was lost, as {x, z}. */
+    static int[] lostOut(Camp c, int out) {
+        double ang = Math.floorMod(c.need().since() * 37 + c.index(), 360) * Math.PI / 180;
+        return new int[]{(int) Math.round(Math.cos(ang) * out), (int) Math.round(Math.sin(ang) * out)};
+    }
+
+    /** Whose beast this is, if it is one a camp asks to be rid of. */
+    static Optional<Tag> beastTag(Entity e) {
+        if (!e.getPersistentData().contains(BEAST)) return Optional.empty();
+        CompoundTag t = e.getPersistentData().getCompound(BEAST);
+        return Optional.of(new Tag(t.getString(T_PLANET), t.getInt(T_CAMP), false, false));
+    }
+
+    /** A camp's beast is no longer anything of the camp's: won over, or driven off. */
+    static void release(String planet, int camp, CreatureEntity beast) {
+        beast.getPersistentData().remove(BEAST);
+        beasts.get().remove(key(planet, camp));
+        ours.get().remove(beast.getUUID());
+    }
+
     /** A camp's lost young one, out on the land {@code out} blocks from the fire; let out there the first time it is asked for. */
     @Nullable
     static CreatureEntity lostOf(PlanetLevel level, PlanetPeople p, Camp c, BlockPos fire, int out) {
@@ -557,8 +577,8 @@ public final class PeopleMembers {
         if (id != null && level.getEntity(id) instanceof CreatureEntity m && m.isAlive()) return m;
         Optional<Genome> body = bodies.get().getOrDefault(p.planet(), Optional.empty());
         if (body.isEmpty()) return null;
-        double ang = Math.floorMod(c.need().since() * 37 + c.index(), 360) * Math.PI / 180;
-        int x = c.x() + (int) Math.round(Math.cos(ang) * out), z = c.z() + (int) Math.round(Math.sin(ang) * out);
+        int[] way = lostOut(c, out);
+        int x = c.x() + way[0], z = c.z() + way[1];
         CreatureEntity m = place(level, p, c, body.get(), x, z, fire.getY() + 1, false, false);
         if (m == null) return null;
         shown.get().getOrDefault(key, new ArrayList<>()).remove(m.getUUID());

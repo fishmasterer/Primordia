@@ -1,11 +1,14 @@
 package dev.primordia.core.contest;
 
+import dev.primordia.core.people.Contest;
 import dev.primordia.core.weapon.CarvingRules.Prize;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.SplittableRandom;
 import java.util.UUID;
+import java.util.function.IntFunction;
 
 /**
  * A championship that a city holds in its colosseum (docs/championships.md): sixteen enter and half of them go on in each of four rounds. The
@@ -15,8 +18,9 @@ import java.util.UUID;
  * @param day    the day it opened
  * @param lords  how many of the fighters are lords
  * @param rivals the fifteen others; the player is {@link #YOU}, and rival {@code i} here is fighter {@code i + 1}
+ * @param contest how it is held ({@link TrialRules#holds}). One from before there was more than one is a fight
  */
-public record Championship(UUID city, long day, Prize prize, int lords, List<Fighter> rivals, long seed) {
+public record Championship(UUID city, long day, Prize prize, int lords, List<Fighter> rivals, long seed, Contest contest) {
     public static final int YOU = 0, FIGHTERS = 16, ROUNDS = 4;
 
     /** Sides that meet, by the numbers of who is on them. The half of the sides that stands longest goes on. */
@@ -37,6 +41,18 @@ public record Championship(UUID city, long day, Prize prize, int lords, List<Fig
 
     public Championship { rivals = List.copyOf(rivals); }
 
+    public Championship(UUID city, long day, Prize prize, int lords, List<Fighter> rivals, long seed) { this(city, day, prize, lords, rivals, seed, Contest.FIGHT); }
+
+    /**
+     * What those who enter bring to it, for the matches that nobody watches.
+     *
+     * @param in what a race is run in
+     * @param of the body of each but the player
+     */
+    public record Field(RaceRules.Medium in, IntFunction<Build> of) {
+        public static final Field PLAIN = new Field(RaceRules.Medium.GROUND, f -> Build.PLAIN);
+    }
+
     public boolean whole() { return rivals.size() == FIGHTERS - 1; }
 
     public Fighter at(int fighter) { return rivals.get(fighter - 1); }
@@ -45,7 +61,7 @@ public record Championship(UUID city, long day, Prize prize, int lords, List<Fig
     public Championship with(List<Fighter> heroes) {
         List<Fighter> in = new ArrayList<>(rivals);
         for (int i = 0; i < heroes.size() && i < in.size() - lords; i++) in.set(in.size() - 1 - i, heroes.get(i));
-        return new Championship(city, day, prize, lords, in, seed);
+        return new Championship(city, day, prize, lords, in, seed, contest);
     }
 
     /** Everybody, as the first round finds them. */
@@ -53,12 +69,17 @@ public record Championship(UUID city, long day, Prize prize, int lords, List<Fig
 
     private SplittableRandom lot(int round, int what) { return new SplittableRandom(seed * 31 + round * 1009L + what); }
 
-    /** The matches of a round, from 0, between those who are still in. The last is always one against one. */
+    /** The matches of a round, from 0, between those who are still in. The last is always one against one, and in a race everybody runs for themselves. */
     public List<Match> round(int round, List<Integer> in) {
         SplittableRandom random = lot(round, 7);
         List<Integer> order = new ArrayList<>(in);
         java.util.Collections.shuffle(order, random);
-        int[][] ways = switch (in.size()) { // {matches, sides, on each}
+        int[][] ways = TrialRules.race(contest) ? switch (in.size()) { // {matches, sides, on each}
+            case 16 -> new int[][] {{4, 4, 1}, {8, 2, 1}};
+            case 8 -> new int[][] {{2, 4, 1}, {4, 2, 1}};
+            case 4 -> new int[][] {{1, 4, 1}, {2, 2, 1}};
+            default -> new int[][] {{1, 2, 1}};
+        } : switch (in.size()) {
             case 16 -> new int[][] {{2, 2, 4}, {2, 4, 2}, {4, 2, 2}};
             case 8 -> new int[][] {{1, 2, 4}, {1, 4, 2}, {2, 2, 2}};
             case 4 -> new int[][] {{1, 2, 2}, {2, 2, 1}};
@@ -78,33 +99,44 @@ public record Championship(UUID city, long day, Prize prize, int lords, List<Fig
         return out;
     }
 
-    /** Who goes on from a match that nobody watches: the stronger side does more often. The player counts for nothing in one. */
-    public List<Integer> settle(int round, Match m) {
+    /** Who goes on from a match that nobody watches: the side that is better at this contest does more often, and in a race whoever is there first that day. The player counts for nothing in one. */
+    public List<Integer> settle(int round, Match m, Field field) {
+        if (TrialRules.race(contest)) return m.sides().stream().flatMap(List::stream).sorted(Comparator.comparingDouble(f -> takes(round, f, field))).limit(m.size() / 2).sorted().toList();
         SplittableRandom random = lot(round, m.sides().getFirst().getFirst() * 37 + 11);
         List<List<Integer>> left = new ArrayList<>(m.sides()), on = new ArrayList<>();
         while (on.size() < m.through()) {
-            double all = left.stream().mapToDouble(this::might).sum(), at = random.nextDouble() * all;
+            double all = left.stream().mapToDouble(s -> might(s, field)).sum(), at = random.nextDouble() * all;
             int pick = 0;
-            while (pick < left.size() - 1 && (at -= might(left.get(pick))) >= 0) pick++;
+            while (pick < left.size() - 1 && (at -= might(left.get(pick), field)) >= 0) pick++;
             on.add(left.remove(pick));
         }
         return on.stream().flatMap(List::stream).sorted().toList();
     }
 
-    private double might(List<Integer> side) {
+    /** For a fight, where nobody's body counts for more than how good they are at it. */
+    public List<Integer> settle(int round, Match m) { return settle(round, m, Field.PLAIN); }
+
+    private double might(List<Integer> side, Field field) {
         double sum = 1e-6;
-        for (int f : side) if (f != YOU) sum += ContestRules.might(at(f).grade());
+        for (int f : side) if (f != YOU) sum += TrialRules.might(contest, field.of.apply(f), at(f).grade());
         return sum * sum;
     }
 
+    /** How fast a racer is in a round: their pace times this. */
+    public double spread(int round, int fighter) { return RaceRules.spread(seed * 31 + round * 1009L + fighter * 131L); }
+
+    private double takes(int round, int f, Field field) { return f == YOU ? Double.MAX_VALUE : RaceRules.takes(field.of.apply(f), field.in, RaceCourse.ROUND, spread(round, f)); }
+
     /** Who wins it in the end when the player has no more part in it and these are left before {@code round}. */
-    public Fighter champion(int round, List<Integer> in) {
+    public Fighter champion(int round, List<Integer> in, Field field) {
         List<Integer> left = in;
         for (int r = round; left.size() > 1; r++) {
             List<Integer> on = new ArrayList<>();
-            for (Match m : round(r, left)) on.addAll(settle(r, m));
+            for (Match m : round(r, left)) on.addAll(settle(r, m, field));
             left = on;
         }
         return at(left.getFirst() == YOU ? 1 : left.getFirst());
     }
+
+    public Fighter champion(int round, List<Integer> in) { return champion(round, in, Field.PLAIN); }
 }

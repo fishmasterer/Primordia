@@ -118,6 +118,11 @@ public final class Social {
         return c.impress().greet(c, p) != ImpressEncounter.Opening.REFUSED;
     }
 
+    /** A player's body makes a display outside an encounter, for everyone near to see and hear. */
+    public static void show(ServerPlayer p, Display d) {
+        Effects.display(p, d);
+    }
+
     public static int power(Player p, Display d) {
         int base = Forms.genome(p).map(g -> SocialRules.powers(g, PartDataLoader.INSTANCE).get(d)).orElse(0);
         return base;
@@ -164,7 +169,10 @@ public final class Social {
         if (!WorldClock.tryCooldown(p.server, "display_" + d.name().toLowerCase(java.util.Locale.ROOT), p.getUUID(),
                 SocialRules.DISPLAY_COOLDOWN_TICKS)) return false;
         Effects.display(p, d);
-        if (d == Display.FLARE) dev.primordia.neoforge.vanilla.MonsterReads.flared(p);
+        if (d == Display.FLARE) {
+            dev.primordia.neoforge.vanilla.MonsterReads.flared(p);
+            dev.primordia.neoforge.vanilla.PillagerPeople.frighten(p, dev.primordia.core.wild.MonsterSight.FLARE_RANGE);
+        }
         power = SocialRules.withPack(power, packJoins(p, d));
         if (d == Display.CALL) {
             packAnswers(p);

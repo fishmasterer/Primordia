@@ -1117,7 +1117,8 @@ public final class JournalGuide {
                     "A city remembers what your team did. It greets a stranger's ship with a crowd. Hover low over it or use a ship's tool there and it panics. Hurt it and its wall engines shoot at your ship for three days.",
                     "Cities of different colours trade by cart or go to war. War parties march by day and storm a gate at night. When one people holds every city, they start work on reaching space.",
                     "Buy a Monolith from a Scholar or Builder empire. Set it down within 48 blocks of a camp or city, or use it in your ship to let it down. A camp reaches space in 13 dawns, a city in 7, each with one of your town there. They become allies.",
-                    "When every camp or city of a planet's people is Allied with your town, they bring you their star too, if nobody holds it. You need no colony there, and it stays yours while they live there.")),
+                    "When every camp or city of a planet's people is Allied with your town, they bring you their star too, if nobody holds it. You need no colony there, and it stays yours while they live there.",
+                    "A camp asks for what its own people can't do: a thing from deep water or a dark cave, a lost young one, a beast driven off. Its chief says where, and which bodies it suits. The first of each kind teaches a step to a part they wear.")),
             new Page("sickness", "Sick planets", List.of(
                     "Once your town has an outpost, or you have landed on 3 planets, one in your reach may fall sick: one of its species turns ill. The galaxy map marks its star. You have 4 days to cure it, counting only days someone of your town plays.",
                     "Fly there and destroy 6 sick creatures with the ship's weapons. They roam in herds, named Sick and coughing green. One taken up in the Lift beam counts too, but it dies in the beam. Kill more than 4 healthy ones and it fails.",
@@ -1330,7 +1331,19 @@ public final class JournalGuide {
                     "To settle it, right-click a calm golem with an empty hand. It shoves you 3 times. Lose no more than 4 blocks in all, and they think better of you. Walking back doesn't count. Hold [key:evade] to brace and halve a shove. Once a day.",
                     "Or bring their own food: bread in plains and savanna, beetroot in the desert, potatoes in cold land, carrots in swamp and jungle. Sneak and right-click one with it, up to 4 times a day for each villager.",
                     "Stay within 48 blocks of 3 villagers from dusk to dawn. If no monster kills one of them, they remember that night. Trading and time help too: a fright is forgotten in about 2 days.",
-                    "Villagers who are Allied with you show you what hands are for. Where at least 3 of them live, you learn the Grasping arms.")));
+                    "Villagers who are Allied with you show you what hands are for. Where at least 3 of them live, you learn the Grasping arms.")),
+            new Page("villager_asks", "What villagers ask", List.of(
+                    "Villagers ask for what hands alone can't do: a night's watch, a thing from deep water or a dark cave, a parcel for other villagers, or one of them to be found. At least 3 of them have to live round a bell, and be Neutral to you or better.",
+                    "Use their bell with an empty hand to hear what they ask, and again to take it on. Your goals show the way. Sneak to ring the bell as ever. They ask for one thing at a time, and for something new every other day.",
+                    "Any body can do any of it. Night eyes see who comes on a watch, gills and fins gather faster in the deep, fast legs and wings carry a parcel sooner, and a nose follows the scent of a lost villager.",
+                    "It pays emeralds and a better standing. The first time you do each kind, you learn a step to the Grasping arms. Fail or come late, and your standing drops a little.")),
+            new Page("pillagers", "How pillagers see you", List.of(
+                    "Pillagers are hunters, and weigh your body. One with 36 health or less is prey, and they are Hostile. A bigger one they are Wary of, and a big meat-eater is a rival to them. Raids are as ever.",
+                    "The Wary stop within 16 blocks, face you and keep 6 blocks off. They attack if you hurt one of them, or if you stay within 4 blocks of their captain or in their tower for 3 seconds. The captain wears the banner.",
+                    "They respect whoever beats their captain alone. While they are Wary or Neutral, right-click him with an empty hand. Bring him to a quarter of his health and he yields, and your standing goes up a band. Once a day.",
+                    "You lose if you are down to a quarter of your health, or if you get 24 blocks away. That costs no standing. Killing one of them does, and killing a captain costs the most. Time mends bad standing slowly.",
+                    "Sneak and right-click one with raw meat, up to 4 times a day, unless they are Hostile. Two or more who are Allied with you teach you the Ravager horns. Where villagers are Friendly to you, pillagers are Wary of you at best.",
+                    "Flare within 8 blocks or Roar to send a patrol off, if you have at least the health of the strongest one there. They run from you for 30 seconds. It doesn't change your standing.")));
 
     /**
      * The Guide's chapters (journal redesign), one per stage, one for the book itself, and two ahead of them for whoever
@@ -1386,7 +1399,8 @@ public final class JournalGuide {
                     new Group("body", "skills", "levels", "elements", "sea", "caves", "abilities", "style", "stealth"),
                     new Group("fight", "fighting", "made_weapons", "evade", "bosses", "downed", "apex", "monsters"),
                     new Group("home", "migration", "eggs", "hatchery", "egg_thieves", "remains", "body_work", "handy"),
-                    new Group("world", "home_finds", "low_finds", "free_peoples", "meeting_stones", "wild_events", "nether", "villagers")),
+                    new Group("world", "home_finds", "low_finds", "free_peoples", "meeting_stones", "wild_events", "nether"),
+                    new Group("villagers", "villagers", "villager_asks", "pillagers")),
             new Chapter("tribe",
                     new Group("kin", "tribe", "kin", "jobs", "outfits"),
                     new Group("camp", "huts", "tribe_tools", "drum_posts", "drum_crews", "drum_ambush", "camp_rooms"),

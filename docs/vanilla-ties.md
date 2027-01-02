@@ -23,4 +23,4 @@ Game tests: `VanillaTieGameTests`.
 
 | Tie | Where |
 | --- | --- |
-| Jade (optional, compile-only from Modrinth's Maven): looking at a Nest shows its owner, level, residents and food; a Totem its tribe, chief and kin; a Town Hall its town, leader, level and citizens. Each can be turned off in Jade's plugin settings | `compat/jade/PrimordiaJade` |
+| Jade (optional, compile-only from Modrinth's Maven): looking at a Nest shows its owner, level, residents and food; a Totem its tribe, chief and kin; a Town Hall its town, leader, level and citizens; a villager or a pillager its standing with you. Each can be turned off in Jade's plugin settings | `compat/jade/PrimordiaJade` |

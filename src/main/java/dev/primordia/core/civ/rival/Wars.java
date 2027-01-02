@@ -1,5 +1,9 @@
 package dev.primordia.core.civ.rival;
 
+import dev.primordia.core.people.Chain;
+import dev.primordia.core.people.WarWays;
+import dev.primordia.core.people.WayOfLife;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -151,6 +155,24 @@ public final class Wars {
         boolean still(War w);
     }
 
+    /** What kind of people stands behind each side, by its capital: that decides who picks a fight ({@link WarWays}). */
+    public interface Peoples {
+        /** As if there were no bodies: everybody weighs war by the sum alone. */
+        Peoples NONE = new Peoples() {
+            @Override public WayOfLife way(UUID side) { return WayOfLife.WING; }
+            @Override public Chain.Link link(UUID us, UUID them) { return Chain.Link.NONE; }
+            @Override public boolean struck(UUID us, UUID by) { return false; }
+        };
+
+        WayOfLife way(UUID side);
+
+        /** What the second side's people is to the first's. */
+        Chain.Link link(UUID us, UUID them);
+
+        /** Whether the second raided or besieged a place of the first's in the last {@link WarWays#remembers} dawns. */
+        boolean struck(UUID us, UUID by);
+    }
+
     /** A side with more than this share of all the cities there are begins no new war: nothing else stops the largest from taking everything. Ours. */
     public static final double ENOUGH_LAND = 0.5;
 
@@ -172,11 +194,17 @@ public final class Wars {
 
     /** The same, with sides of players among them. War on one begins {@link TownWarRules#WARNING} later, and peace with one is only offered. */
     public static Dawn dawn(State state, List<Realm> realms, ToDoubleBiFunction<UUID, UUID> border, ToDoubleBiFunction<UUID, UUID> dislike, ToDoubleBiFunction<UUID, UUID> gain, Towns towns, long day, DoubleSupplier luck) {
+        return dawn(state, realms, border, dislike, gain, towns, Peoples.NONE, day, luck);
+    }
+
+    /** The same, each side going about it by its people's way of life. */
+    public static Dawn dawn(State state, List<Realm> realms, ToDoubleBiFunction<UUID, UUID> border, ToDoubleBiFunction<UUID, UUID> dislike, ToDoubleBiFunction<UUID, UUID> gain, Towns towns, Peoples peoples, long day, DoubleSupplier luck) {
         State now = state;
         List<Event> events = new ArrayList<>();
         int all = realms.stream().mapToInt(Realm::cities).sum();
         for (Realm us : realms) {
             if (us.cities() <= 0 || towns.is(us.id())) continue;
+            WayOfLife way = peoples.way(us.id());
             // War, with one neighbour.
             boolean weighs = luck.getAsDouble() < WarRules.WEIGHS;
             // Ours: a side that has just made peace with anyone begins nothing until that truce is over, so that there are quiet days.
@@ -184,18 +212,19 @@ public final class Wars {
             if (weighs && !resting && us.cities() <= ENOUGH_LAND * all) {
                 State at = now;
                 List<Realm> near = realms.stream().filter(o -> !o.id().equals(us.id()) && o.cities() > 0 && border.applyAsDouble(us.id(), o.id()) > 0
-                        && at.war(us.id(), o.id()).isEmpty() && !at.truce(us.id(), o.id(), day) && (!towns.is(o.id()) || towns.open(us.id(), o.id()))).toList();
+                        && at.war(us.id(), o.id()).isEmpty() && !at.truce(us.id(), o.id(), day) && (!towns.is(o.id()) || towns.open(us.id(), o.id()))
+                        && WarWays.begins(way, peoples.link(us.id(), o.id()), dislike.applyAsDouble(us.id(), o.id()), peoples.struck(us.id(), o.id()))).toList();
                 if (!near.isEmpty()) {
-                    Realm them = near.get(Math.min(near.size() - 1, (int) (luck.getAsDouble() * near.size())));
+                    Realm them = drawn(near, o -> WarWays.eyes(way, !at.of(o.id()).isEmpty()), luck.getAsDouble());
                     double score = WarRules.war(us.side(), them.side(), others(moving(now, towns), realms, us.id(), null), border.applyAsDouble(us.id(), them.id()), dislike.applyAsDouble(us.id(), them.id()), us.valour(), us.caution(), gain.applyAsDouble(us.id(), them.id()));
-                    if (WarRules.declares(them.side(), score) && luck.getAsDouble() < WarRules.GOES_AHEAD) {
+                    if (WarRules.declares(them.side(), score, WarWays.enough(way, peoples.link(us.id(), them.id()))) && luck.getAsDouble() < WarRules.GOES_AHEAD * WarWays.chance(way)) {
                         now = now.with(new War(us.id(), them.id(), towns.is(them.id()) ? day + TownWarRules.WARNING : day, us.troops() + them.troops(), 0, 0, 0, 0, 0, 0));
                         events.add(new Event(Event.Kind.WAR, us.id(), them.id()));
                     }
                 }
             }
             // Peace, with one enemy.
-            List<War> fights = now.of(us.id()).stream().filter(w -> day >= w.began() && !towns.still(w)).toList();
+            List<War> fights = now.of(us.id()).stream().filter(w -> day >= w.began() && !towns.still(w) && WarWays.hearsOfPeace(way, day - w.began())).toList();
             if (!fights.isEmpty() && luck.getAsDouble() < WarRules.WEIGHS) {
                 War w = fights.get(Math.min(fights.size() - 1, (int) (luck.getAsDouble() * fights.size())));
                 Realm them = realms.stream().filter(o -> o.id().equals(w.other(us.id()))).findFirst().orElse(null);
@@ -205,7 +234,7 @@ public final class Wars {
                 }
                 if (towns.is(them.id())) {
                     // Players answer for themselves: the peace is offered to them.
-                    if (WarRules.wantsPeace(us.side(), peace(moving(now, towns), realms, w, us, them, border, dislike, day))) events.add(new Event(Event.Kind.OFFER, us.id(), them.id()));
+                    if (WarRules.wantsPeace(us.side(), peace(moving(now, towns), realms, w, us, them, border, dislike, way, day))) events.add(new Event(Event.Kind.OFFER, us.id(), them.id()));
                     continue;
                 }
                 // Two that no longer border each other: the war is over as soon as either asks.
@@ -214,8 +243,8 @@ public final class Wars {
                     events.add(new Event(Event.Kind.PEACE, us.id(), them.id()));
                     continue;
                 }
-                double ours = peace(moving(now, towns), realms, w, us, them, border, dislike, day), theirs = peace(moving(now, towns), realms, w, them, us, border, dislike, day);
-                if (WarRules.wantsPeace(us.side(), ours) && WarRules.granted(us.side(), them.side(), ours, theirs, day - w.began())) {
+                double ours = peace(moving(now, towns), realms, w, us, them, border, dislike, way, day), theirs = peace(moving(now, towns), realms, w, them, us, border, dislike, peoples.way(them.id()), day);
+                if (WarWays.hearsOfPeace(peoples.way(them.id()), day - w.began()) && WarRules.wantsPeace(us.side(), ours) && WarRules.granted(us.side(), them.side(), ours, theirs, day - w.began())) {
                     now = now.peace(w.a(), w.b(), day);
                     events.add(new Event(Event.Kind.PEACE, us.id(), them.id()));
                 }
@@ -224,22 +253,40 @@ public final class Wars {
         return new Dawn(now, events);
     }
 
+    /** One of them by chance, each as likely as {@code weight} says. With equal weights it is the one at that share of the list. */
+    private static Realm drawn(List<Realm> of, java.util.function.ToDoubleFunction<Realm> weight, double luck) {
+        double at = luck * of.stream().mapToDouble(weight).sum();
+        for (Realm r : of) if ((at -= weight.applyAsDouble(r)) < 0) return r;
+        return of.get(of.size() - 1);
+    }
+
     /** The wars that go on: one that stands still holds nobody back from another, and nobody is weighed down by it. Ours. */
     public static State moving(State state, Towns towns) {
         return new State(state.wars().stream().filter(w -> !towns.still(w)).toList(), state.truces());
     }
 
-    /** What peace in a war is worth to one side of it. */
+    /** What peace in a war is worth to one side of it, whatever its people. */
     public static double peace(State state, List<Realm> realms, War w, Realm us, Realm them, ToDoubleBiFunction<UUID, UUID> border, ToDoubleBiFunction<UUID, UUID> dislike, long day) {
+        return peace(state, realms, w, us, them, border, dislike, WayOfLife.WING, day);
+    }
+
+    /** The same to a side whose people lives this way. */
+    public static double peace(State state, List<Realm> realms, War w, Realm us, Realm them, ToDoubleBiFunction<UUID, UUID> border, ToDoubleBiFunction<UUID, UUID> dislike, WayOfLife way, long day) {
         double ours = w.tally(us.id(), them.troops(), them.cities()), theirs = w.tally(them.id(), us.troops(), us.cities());
         double b = Math.min(1.4 * (0.8 + border.applyAsDouble(us.id(), them.id())), 0.8 + border.applyAsDouble(them.id(), us.id()));
         return WarRules.peace(us.side(), them.asEnemy(), others(state, realms, us.id(), them.id()), b, dislike.applyAsDouble(us.id(), them.id()),
-                WarRules.tired(day - w.began(), w.losses(), w.troops()), WarRules.going(ours, theirs));
+                WarWays.tired(way, WarRules.tired(day - w.began(), w.losses(), w.troops()), (w.a().equals(us.id()) ? w.tookB() : w.tookA()) > 0), WarRules.going(ours, theirs));
+    }
+
+    public static boolean grants(State state, List<Realm> realms, War w, Realm town, Realm them, ToDoubleBiFunction<UUID, UUID> border, ToDoubleBiFunction<UUID, UUID> dislike, long day) {
+        return grants(state, realms, w, town, them, border, dislike, Peoples.NONE, day);
     }
 
     /** Whether a side grants the peace a side of players asks for in their war. */
-    public static boolean grants(State state, List<Realm> realms, War w, Realm town, Realm them, ToDoubleBiFunction<UUID, UUID> border, ToDoubleBiFunction<UUID, UUID> dislike, long day) {
-        return WarRules.granted(town.side(), them.side(), peace(state, realms, w, town, them, border, dislike, day), peace(state, realms, w, them, town, border, dislike, day), day - w.began());
+    public static boolean grants(State state, List<Realm> realms, War w, Realm town, Realm them, ToDoubleBiFunction<UUID, UUID> border, ToDoubleBiFunction<UUID, UUID> dislike, Peoples peoples, long day) {
+        WayOfLife way = peoples.way(them.id());
+        return WarWays.hearsOfPeace(way, day - w.began()) && WarRules.granted(town.side(), them.side(), peace(state, realms, w, town, them, border, dislike, day),
+                peace(state, realms, w, them, town, border, dislike, way, day), day - w.began());
     }
 
     /** The strength of everyone a side is at war with, but for one. */

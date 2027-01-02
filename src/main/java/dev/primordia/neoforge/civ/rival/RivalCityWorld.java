@@ -171,7 +171,7 @@ public final class RivalCityWorld {
             }
             if (e.getEntity() instanceof ServerPlayer p && CHIEF.equals(e.getTarget().getPersistentData().getString(TAG_ROLE))
                     && e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) {
-                cityOf(e.getTarget()).ifPresent(id -> chiefUsed(p, id, e.getTarget()));
+                cityOf(e.getTarget()).ifPresent(id -> chiefMet(p, id, e.getTarget()));
                 e.setCanceled(true);
                 e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
                 return;
@@ -1694,8 +1694,26 @@ public final class RivalCityWorld {
         keeperUsed(p, city, p.getMainHandItem(), keeper);
     }
 
+    /** A player turns to the chief, who is greeted first if it is time for that ({@link Greetings}). */
+    private static void chiefMet(ServerPlayer p, UUID city, Entity chief) {
+        Optional<RivalCity> c = RivalCityData.get(p.server).get(city);
+        if (c.isPresent() && dev.primordia.neoforge.civ.war.Sieges.on(p.server, city).isEmpty()) {
+            RivalCities.meet(p);
+            if (Greetings.first(p, c.get(), Greetings.CITY, chief, CityTalk.speaks(p.server, c.get()))) {
+                Listeners.listen(p, chief);
+                return;
+            }
+        }
+        chiefUsed(p, city, chief);
+    }
+
     /** The chief talks: where your town stands with the city, what the city values, what it is short of. */
     static void chiefUsed(ServerPlayer p, UUID city, Entity chief) {
+        chiefUsed(p, city, chief, Optional.empty());
+    }
+
+    /** The same, with what came of a greeting before it. */
+    static void chiefUsed(ServerPlayer p, UUID city, Entity chief, Optional<net.minecraft.network.chat.Component> greeted) {
         Optional<RivalCity> found = RivalCityData.get(p.server).get(city);
         if (found.isEmpty()) return;
         RivalCity c = found.get();
@@ -1714,7 +1732,7 @@ public final class RivalCityWorld {
                 town.map(t -> RivalCities.relation(p.server, c, t)).orElse(0),
                 standing.map(CityStanding::attacked).orElse(false), want, salt);
         // The chief's words on a screen of their own, the chief drawn beside them (playtest 19 Dec).
-        CityTalk.chief(p, c, chief, town, lines);
+        CityTalk.chief(p, c, chief, town, lines, greeted);
     }
 
     public static String itemName(String id) {

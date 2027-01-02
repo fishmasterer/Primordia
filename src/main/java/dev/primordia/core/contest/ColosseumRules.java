@@ -1,5 +1,6 @@
 package dev.primordia.core.contest;
 
+import dev.primordia.core.people.Contest;
 import dev.primordia.core.weapon.CarvingRules;
 import dev.primordia.core.weapon.CarvingRules.Prize;
 import dev.primordia.core.weapon.Design;
@@ -52,8 +53,9 @@ public final class ColosseumRules {
      *
      * @param lords    those in the city now, as guests from their own cities; a lord's name is in {@code names} at the same place
      * @param soldiers who the garrison's soldiers are; never empty
+     * @param contest  how it is held ({@link TrialRules#holds})
      */
-    public static Championship open(UUID city, long day, List<ContestRules.Guest> lords, List<String> names, List<ContestRules.Guest> soldiers, Set<Piece.Family> fits, Set<Piece> known, long seed) {
+    public static Championship open(UUID city, long day, List<ContestRules.Guest> lords, List<String> names, List<ContestRules.Guest> soldiers, Set<Piece.Family> fits, Set<Piece> known, long seed, Contest contest) {
         SplittableRandom random = new SplittableRandom(seed);
         int n = Math.min(MOST_LORDS, lords.size());
         List<Fighter> in = new ArrayList<>();
@@ -65,7 +67,12 @@ public final class ColosseumRules {
             taken.add(name);
             in.add(new Fighter(name, g.from(), g.species(), SOLDIERS[i]));
         }
-        return new Championship(city, day, prize(fits, n >= GRAND_LORDS ? CarvingRules.CITY_WON_TIER : CarvingRules.TOWN_TIER, known, random), n, in, seed);
+        return new Championship(city, day, prize(fits, n >= GRAND_LORDS ? CarvingRules.CITY_WON_TIER : CarvingRules.TOWN_TIER, known, random), n, in, seed, contest);
+    }
+
+    /** One that is a fight. */
+    public static Championship open(UUID city, long day, List<ContestRules.Guest> lords, List<String> names, List<ContestRules.Guest> soldiers, Set<Piece.Family> fits, Set<Piece> known, long seed) {
+        return open(city, day, lords, names, soldiers, fits, known, seed, Contest.FIGHT);
     }
 
     private static Prize prize(Set<Piece.Family> fits, int tier, Set<Piece> known, SplittableRandom random) {

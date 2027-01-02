@@ -1,6 +1,9 @@
 package dev.primordia.neoforge.client;
 
+import dev.primordia.core.contest.TrialRules;
+import dev.primordia.core.people.Contest;
 import dev.primordia.neoforge.client.ui.Tidepool;
+import dev.primordia.neoforge.contest.Trials;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 
@@ -21,6 +24,8 @@ final class PeopleWords {
     static List<String> more(CompoundTag people) {
         List<String> out = new ArrayList<>();
         out.add(Tidepool.tr("its_people.respects", Tidepool.tr("its_people.contest." + people.getString("Contest"))));
+        Contest.byId(people.getString("Contest")).filter(c -> c != Contest.NONE).map(TrialRules::held).ifPresent(c -> out.add(Tidepool.tr("its_people.holds", Trials.name(c), Trials.tests(c))));
+        if (people.contains("Chain")) out.add(Tidepool.tr("its_people.chain." + people.getString("Chain")));
         if (!people.contains("Likes")) {
             out.add(Tidepool.tr("its_people.unknown"));
             return out;

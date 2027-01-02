@@ -62,7 +62,7 @@ public final class CivilizationGameTests {
     /** Far from every other test's cities. */
     private static final int AWAY = 60000;
 
-    private static Town town(GameTestHelper helper, UUID leader, int x) {
+    static Town town(GameTestHelper helper, UUID leader, int x) {
         BlockPos hall = helper.absolutePos(new BlockPos(2, 1, 2)).offset(x, 0, 0);
         Town t = new Town(UUID.randomUUID(), leader, "Wheelby", new Town.Hall(helper.getLevel().dimension().location().toString(), hall.getX(), hall.getY(), hall.getZ()), TownStyle.MERCANTILE, 14, 0);
         TownSavedData.get(helper.getLevel().getServer()).put(t);
@@ -842,7 +842,7 @@ public final class CivilizationGameTests {
             Sieges.forTestsDeclared(server, a.id(), t.id(), t.hall().dim(), new BlockPos(a.x(), a.y(), a.z()));
             helper.assertTrue(Sieges.over(helper.getLevel(), new net.minecraft.world.phys.Vec3(a.x(), a.y(), a.z())) && !Sieges.over(helper.getLevel(), new net.minecraft.world.phys.Vec3(x.x(), x.y(), x.z())), "The siege is over that city's ground alone");
             war = Atlas.view(p).orElseThrow().war();
-            helper.assertTrue(war.due().size() == 1 && war.due().get(0).x() == a.x() && war.nations().get(0).lines().contains("You besiege Fernhaven."), "The siege is on it: " + war);
+            helper.assertTrue(war.due().size() == 1 && war.due().get(0).x() == a.x() && war.nations().get(0).lines().stream().anyMatch(l -> l.endsWith(" You besiege Fernhaven.")), "The siege is on it: " + war);
 
             helper.assertFalse(WarMaps.pin(p, 5, 5, " \u00a7a "), "An empty plan is none");
             helper.assertTrue(WarMaps.pin(p, a.x(), a.z(), "Siege here at dusk"), "A plan is pinned");

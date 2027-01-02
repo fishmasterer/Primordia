@@ -90,6 +90,9 @@ Not here yet: what a lord carries goes to nobody when a player beats them.
 Right-click a lord's bearer and the talk opens: the screen a city's chief has, with the lord standing where they stood on the road.
 The rules are `LordMeetings`; the words about war and peace are `WarTalk`, which the chief at the bell uses too.
 
+**First the two bodies speak.** A lord on the road is greeted as a governor is, with Call, Dance, Flare, Glow or nothing
+([city-dealings.md](city-dealings.md#before-a-talk)): once for each lord in each 3-day window, for Standing +3, +1, 0 or -3. Not when the lord came after you and waits for an answer.
+
 - **Anyone** can ask what they are about. The answer is their purpose in a sentence.
 - **A ruler** (the lord of a side's seat) speaks for their side. With them a town's leader can do on the road what they can do at
   the bell: ask for peace, accept or refuse a peace that is offered, buy peace for a daily sum, pay the rest of such a peace off,
@@ -116,6 +119,20 @@ loot are what any field battle gives. When it is over:
 - **If they win**, they go on with what they were about.
 
 A lord whose troops are inside the player's own town can't be fought on the road: they are fought there.
+
+### Challenging a lord
+
+A player who belongs to a town can challenge a lord met on the road at their people's contest ([championships.md](championships.md#the-contest)). Rules: `TrialRules.answers`; in the world: `civ/field/LordDuels`, tested by `ContestKindGameTests`.
+
+- A pack, a herd, a tank, a wing and a school have their own contest. Hidden hunters and burrowers fight. Scroungers can't be challenged.
+- **The page says before you ask** whether they will. They always do for a champion of their people. Otherwise they do if their city doesn't think ill of the town, or if they are Martial. A lord who was challenged by anybody in the last 5 days says no to all.
+- Not one who is with an army, at a siege, beaten and on the way home, in hiding or held. Not within 64 blocks of a place under siege, nor by a player in an assault. A challenge settles a meeting on the road and nothing else.
+- It is one against one, in a colosseum of its own, by the contest's rules. The lord is of grade 5, as in a championship. It counts toward the fights a server holds at once. If there is no room, the challenge isn't used up.
+- **If you win**, the meeting is over. Their party leaves you and your town's parties alone for 3 days, unless your town attacks it. Their city thinks 5 better of the town. The town's first win over each lord gives 8 Influence with their city. They are easier to win over too ([winning-a-lord-over.md](winning-a-lord-over.md)).
+- **If you lose**, or leave, their city thinks 3 worse of the town. You are back before them with no more health than you came with, and the meeting goes on as it was.
+- Nobody dies, nobody is taken captive and there is no loot.
+
+Lords who storm your own town are no meeting on the road, and the 3 days don't hold them off. Numbers: the `contests` part of `civ_tuning.json`. Kept in `primordia_won_over`, who beat whom in the town's progress with the city.
 
 ### Whom a lord goes for, and whom they run from
 

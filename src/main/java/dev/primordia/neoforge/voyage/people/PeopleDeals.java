@@ -86,14 +86,11 @@ public final class PeopleDeals {
     private static final ServerScoped<Map<String, Long>> raidedOn = ServerScoped.of(HashMap::new); // memory-only: a day's guard
     /** Peace gifts handed out, one per player per need: planet#camp#since#player. */
     private static final ServerScoped<Set<String>> peaceGiven = ServerScoped.of(HashSet::new); // memory-only: one each
-    /** A lost young one following a player home: young id → player. */
-    private static final ServerScoped<Map<UUID, UUID>> following = ServerScoped.of(HashMap::new); // memory-only: entities shown now
 
     static void register() {
         NeoForge.EVENT_BUS.addListener(PeopleDeals::interact);
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> {
             told.get().clear();
-            following.get().clear();
             raidedOn.get().clear();
             peaceGiven.get().clear();
         });
@@ -193,8 +190,8 @@ public final class PeopleDeals {
         MinecraftServer server = level.getServer();
         gifts(level, p, c, fire);
         tell(level, p, c);
-        lost(level, p, c, fire);
-        beast(level, p, c, fire);
+        CampAsks.lost(level, p, c, fire);
+        CampAsks.beast(level, p, c, fire);
         // The chief at the fire shows the camp's need with a sign above its head.
         if (c.need().open() && level.getGameTime() % 40 < PlanetPeoples.PERIOD)
             for (CreatureEntity m : PeopleMembers.shownOf(level, p.planet(), c.index()))
@@ -204,6 +201,7 @@ public final class PeopleDeals {
                         case BEAST -> ParticleTypes.ANGRY_VILLAGER;
                         case FEUD -> ParticleTypes.HEART;
                         case LOST -> ParticleTypes.CLOUD;
+                        case FETCH -> ParticleTypes.END_ROD;
                         default -> ParticleTypes.EFFECT;
                     }, m.getX(), m.getY() + m.getBbHeight() + 0.6, m.getZ(), 3, 0.25, 0.1, 0.25, 0);
     }
@@ -213,6 +211,10 @@ public final class PeopleDeals {
         AABB box = new AABB(fire).inflate(BY_FIRE, 2, BY_FIRE);
         for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, box, i -> i.isAlive() && i.getOwner() instanceof ServerPlayer)) {
             ServerPlayer by = (ServerPlayer) item.getOwner();
+            if (CampAsks.handed(by, item.getItem(), p, c)) {
+                if (item.getItem().isEmpty()) item.discard();
+                return;
+            }
             int worth = Tribes.foodValue(item.getItem()) * item.getItem().getCount();
             if (worth <= 0) continue;
             item.discard();
@@ -241,13 +243,18 @@ public final class PeopleDeals {
     }
 
     /** A chief tells its need, once, to each player who comes near. */
-    static void tell(ServerLevel level, PlanetPeople p, Camp c) {
+    static void tell(PlanetLevel level, PlanetPeople p, Camp c) {
         if (!c.need().open()) return;
         for (ServerPlayer pl : level.players()) {
             if (PlanetPeoples.horizontal(pl.getX(), pl.getZ(), c) > TELL) continue;
             if (!told.get().add(p.planet() + "#" + c.index() + "#" + c.need().since() + "#" + c.need().kind().id() + "#" + pl.getUUID())) continue;
-            Notify.news(pl, Notify.Tone.NEWS, needKey(c.need().kind()), c.name(), needDetail(level, p, c));
+            say(pl, level, p, c);
         }
+    }
+
+    private static void say(ServerPlayer pl, ServerLevel level, PlanetPeople p, Camp c) {
+        if (level instanceof PlanetLevel planet && CampAsks.tell(pl, planet, p, c)) return;
+        Notify.news(pl, Notify.Tone.NEWS, needKey(c.need().kind()), c.name(), needDetail(level, p, c));
     }
 
     static String needKey(Need.Kind k) {
@@ -257,6 +264,7 @@ public final class PeopleDeals {
             case FEUD -> "voyage.people.need.feud";
             case LOST -> "voyage.people.need.lost";
             case SICK -> "voyage.people.need.sick";
+            case FETCH -> "voyage.people.need.fetch";
             case NONE -> "voyage.people.need.none";
         };
     }
@@ -276,7 +284,7 @@ public final class PeopleDeals {
         return Building.stateOf(id.contains(":") ? id : "minecraft:" + id).map(s -> s.getBlock().asItem()).filter(i -> i != Items.AIR);
     }
 
-    /** What a planet offers its camps' needs: hunters for a beast, and the plants of the regions its other camps stand in. */
+    /** What the camps of a planet may need: the plants of the regions its other camps stand in, and what their people's body can't do there. */
     static List<PeopleNeeds.Options> options(PlanetLevel level, PlanetPeople p) {
         var recipe = level.recipe();
         boolean hunters = dev.primordia.core.wild.PlanetNatives.of(recipe).stream().anyMatch(n -> n.role() == dev.primordia.core.wild.PlanetNatives.Role.HUNTER);
@@ -289,54 +297,9 @@ public final class PeopleDeals {
                 String x = plants.get(j);
                 if (j != i && !x.isEmpty() && !x.equals(plants.get(i)) && !others.contains(x) && plant(x).isPresent()) others.add(x);
             }
-            out.add(new PeopleNeeds.Options(hunters, others));
+            out.add(new PeopleNeeds.Options(others, CampAsks.gaps(level, p, p.camps().get(i), hunters)));
         }
         return out;
-    }
-
-    // ---- the lost young one -----------------------------------------------------------------------------------
-
-    /** A lost young one waits out on the land; whoever finds it and talks to it is followed home. */
-    static void lost(PlanetLevel level, PlanetPeople p, Camp c, BlockPos fire) {
-        if (c.need().kind() != Need.Kind.LOST || !c.need().open()) return;
-        CreatureEntity young = PeopleMembers.lostOf(level, p, c, fire, LOST_OUT);
-        if (young == null) return;
-        UUID leader = following.get().get(young.getUUID());
-        ServerPlayer pl = leader == null ? null : level.getServer().getPlayerList().getPlayer(leader);
-        if (pl != null && pl.level() == level && pl.distanceTo(young) < 48) {
-            if (young.distanceTo(pl) > 3 && young.getNavigation().isDone()) young.getNavigation().moveTo(pl, 1.2);
-        }
-        if (young.distanceToSqr(Vec3.atCenterOf(fire)) <= HOME * HOME) {
-            String team = pl != null ? PlanetPeoples.team(level.getServer(), pl.getUUID()) : null;
-            following.get().remove(young.getUUID());
-            PeopleMembers.homeAgain(level, p, c, young);
-            if (team != null) PeopleNeeds.meet(PlanetPeoples.of(level.getServer(), p.planet()).orElse(p), c.index(), team, WorldClock.day(level.getServer()))
-                    .ifPresent(after -> {
-                        settle(level.getServer(), after, team);
-                        Notify.news(pl, Notify.Tone.NEWS, "voyage.people.need_met", c.name());
-                    });
-        }
-    }
-
-    // ---- the beast --------------------------------------------------------------------------------------------
-
-    /** A beast of the planet prowls near a camp that asks to be rid of it, and goes for its members. */
-    static void beast(PlanetLevel level, PlanetPeople p, Camp c, BlockPos fire) {
-        if (c.need().kind() != Need.Kind.BEAST || !c.need().open()) return;
-        CreatureEntity beast = PeopleMembers.beastOf(level, p, c, fire, BEAST_OUT);
-        if (beast == null || beast.getTarget() != null) return;
-        List<CreatureEntity> all = PeopleMembers.shownOf(level, p.planet(), c.index());
-        if (!all.isEmpty() && level.getRandom().nextInt(10) == 0) beast.setTarget(all.get(level.getRandom().nextInt(all.size())));
-    }
-
-    /** A camp's beast was killed: whoever's team did it met the need. */
-    static void beastKilled(ServerLevel level, String planet, int camp, @Nullable Entity by) {
-        if (!(by instanceof ServerPlayer pl)) return;
-        String team = PlanetPeoples.team(level.getServer(), pl.getUUID());
-        PlanetPeoples.of(level.getServer(), planet).flatMap(p -> PeopleNeeds.meet(p, camp, team, WorldClock.day(level.getServer()))).ifPresent(after -> {
-            settle(level.getServer(), after, team);
-            Notify.news(pl, Notify.Tone.NEWS, "voyage.people.need_met", after.camps().get(camp).name());
-        });
     }
 
     // ---- talking to them --------------------------------------------------------------------------------------
@@ -360,8 +323,7 @@ public final class PeopleDeals {
         String team = PlanetPeoples.team(server, pl.getUUID());
         long day = WorldClock.day(server);
         if (t.lost()) {
-            following.get().put(m.getUUID(), pl.getUUID());
-            Notify.bar(pl, Notify.Tone.NEWS, "voyage.people.lost_follows", c.name());
+            CampAsks.spokenTo(pl, m, p, c);
             return;
         }
         if (!t.chief()) {
@@ -369,6 +331,7 @@ public final class PeopleDeals {
             else Notify.bar(pl, Notify.Tone.HINT, "voyage.people.ask_chief", c.name());
             return;
         }
+        if (CampAsks.handed(pl, held, p, c)) return;
         int worth = Tribes.foodValue(held) * held.getCount();
         if (worth > 0) {
             held.shrink(held.getCount());
@@ -410,12 +373,13 @@ public final class PeopleDeals {
         if (band.atLeast(PeopleMood.Band.LIKED)) {
             rewards(server, p.planet(), team); // a player who wasn't there when the band was reached is paid now
             for (ServerPlayer here : List.of(pl)) teach(here, p.planet());
+            if (n.open() && n.kind().gap()) say(pl, level(pl), p, c); // where it is, and whom it suits, can be asked again
             trade(pl, level(pl), c);
             return;
         }
         if (n.open()) {
             told.get().add(p.planet() + "#" + c.index() + "#" + n.since() + "#" + n.kind().id() + "#" + pl.getUUID());
-            Notify.news(pl, Notify.Tone.NEWS, needKey(n.kind()), c.name(), needDetail(level(pl), p, c));
+            say(pl, level(pl), p, c);
         } else Notify.bar(pl, Notify.Tone.HINT, "voyage.people.mood", c.name(), Notify.text(switch (band) {
             case HATED -> "voyage.people.band.hated";
             case DISLIKED -> "voyage.people.band.disliked";

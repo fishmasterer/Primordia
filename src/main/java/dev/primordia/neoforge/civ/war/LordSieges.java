@@ -253,6 +253,7 @@ public final class LordSieges {
             else Sieges.fed(server, camp.city(), w.day); // its gates are open, and there is food again
         }
         camps.replaceAll(c -> c.renamed(w.renamed));
+        for (Camp c : camps) RealmWars.strikes(server, RealmWars.side(server, c.city()), RealmWars.side(server, c.by()));
         Data.get(server).update(l -> l.equals(camps) ? l : List.copyOf(camps));
     }
 

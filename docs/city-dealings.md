@@ -14,6 +14,26 @@ alone, reading. The same screen serves market keepers, chiefs of tribes, the bea
 reasons (three in a narrow window; the mouse over them tells all). Gift shows its three sums as tiles under the word, each with what it does to Standing
 (`CityTalkPayload.Seat`, `CityTalkPayload.Tile`).
 
+## Before a talk
+
+A talk with a ruler, a governor or a lord on the road opens with body language. The page shows how they stand and asks "Well? Who stands there?" You answer with Call, Dance, Flare or
+Glow, as with a wild creature, or say nothing. Your creature does it where everybody can see, and so does theirs if it liked it.
+Rules: `core/people/Greeting`; world side: `neoforge/civ/rival/Greetings`.
+
+| Your display | Standing |
+| --- | --- |
+| One of the two they like, and it impresses them (power at least what their taste asks for) | +3 |
+| One they like, but weak | +1 |
+| One that tells them nothing, or no display at all | 0 |
+| The one they can't stand | -3 |
+
+- **Power** is the body's own, Befriending and all. Each word says it beforehand, and what they make of it while the town knows the city's numbers.
+- **Once** for each city, and for each lord on the road, in each window of 3 online days, for the whole town. After that, and for anybody else of the town, the talk opens as it always did. Saying nothing uses it up; walking away doesn't.
+- A lord or ruler met in a Hall shares their city's window.
+- It teaches Befriending, as a display to a wild creature does.
+- Nobody is turned away: the talk after it is the same whatever you did.
+- It is kept as progress with the town's Standing (`greeting`), so the save format is unchanged.
+
 | Deal | Who | What it does |
 | --- | --- | --- |
 | Gift | any member, own purse, one a day for the town | 1,000, 2,000 or 4,000 for relation +10, +20 or +40; a third of that under a treaty |
@@ -58,12 +78,22 @@ screen: `client/BargainScreen` over `client/editor/Hall`; numbers: the `bargain`
 - **Money** is the town's fund's. Goods come from and go to the player's bag and their town's vehicles within 48 blocks, as in a market.
 - **Make it fair** changes the credits only. The scales on the table and the bar show the same thing.
 - **Paying too much** adds 3 to the relation at most. **A gift**, with nothing asked for, goes by the rule for gifts: one a day.
+- **A gift of food** goes by what they eat: see "A gift of food" below.
 - **Rest.** A city that closed a deal bargains again after 3 online days. It still takes a gift.
 - **Tribute** it demands can be met at the table too, part of it in goods. Nothing can be asked for until it is.
 - **The governor listens.** From the first page of a talk they stand still and look at the player, until the player walks off or 10 minutes pass (`Listeners`). A lord on the road waits with their party.
 - **When it fails, the table says why:** the screen what stands in the way of a deal before it is offered, and the server (`BargainNoPayload`) why it refused one.
 - The server works every sum out again, and all of a deal happens or none of it. The last day is kept as progress (`bargained`), so the save format is unchanged.
 - **To try it:** the Test menu's The bargaining table. Pictures: `./gradlew runClient -Pshots=bargain`.
+
+## A gift of food
+
+Rules: `core/people/GiftFood`. It holds for a gift at the table: goods laid down with nothing asked for.
+
+- **Their favourite food** counts 2 times its worth, always. The table and the Gift page say which it is while the town knows the city's numbers.
+- **Food they can't eat** (meat for plant eaters, plants for meat eaters) counts for nothing, and the table says so before you give it. To a people without a mouth all food counts the same.
+- Anything else, credits too, counts as before. So does everything in a bargain: there the market's price is the price.
+- **Foods no market deals in** (apples, carrots, sweet berries, melon slices, bread, mutton and chicken) can be laid down as a gift and never in a bargain, at the usual price of such a food.
 
 ## Buying a city from its ruler
 

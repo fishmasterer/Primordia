@@ -11,6 +11,8 @@ import dev.primordia.core.battle.Impact;
 import dev.primordia.core.battle.Shows;
 import dev.primordia.core.companion.EvadeRules;
 import dev.primordia.core.companion.MoveRules;
+import dev.primordia.core.contest.Build;
+import dev.primordia.core.contest.TrialRules;
 import dev.primordia.core.weapon.Design;
 import dev.primordia.neoforge.civ.field.FightBodies;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -20,6 +22,7 @@ import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.form.Evade;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.form.OwnHands;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -29,7 +32,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -40,6 +45,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 
 /**
  * A {@link Bout} fought by real bodies: it tells the bout where everyone stands, walks the creatures as it wants them to go, and deals the
@@ -69,6 +75,8 @@ public final class RingFight {
     /** What kind of blow is being dealt just now. */
     private Impact.Kind lands = Impact.Kind.HIT;
     private boolean on;
+    /** In a stand: the body of each, by which a blow pushes it. Null in a fight, where the ring counts for nothing. */
+    private Function<LivingEntity, Build> stand;
 
     /** What one is seen to do, and by which way it goes. */
     private static final class Shown {
@@ -84,6 +92,21 @@ public final class RingFight {
         this.middle = middle;
         bout = new Bout(wide, deep, seed);
     }
+
+    /** It is a stand: the creatures go for the ring round the middle and hold it, and a blow pushes whoever is in it by their body. */
+    void stand(Function<LivingEntity, Build> builds) { stand = builds; }
+
+    /** What a push is multiplied by for somebody now. */
+    double pushed(LivingEntity e) {
+        if (stand == null || !inRing(e)) return 1;
+        Build b = stand.apply(e);
+        return TrialRules.pushed(b.size(), b.grazes());
+    }
+
+    /** What the harm of a blow is multiplied by for somebody now. */
+    double harmed(LivingEntity e) { return stand == null || !inRing(e) ? 1 : TrialRules.harmed(stand.apply(e).grazes()); }
+
+    boolean inRing(LivingEntity e) { return TrialRules.inRing(e.getX() - middle.x, e.getZ() - middle.z); }
 
     /** A creature comes in. It does nothing of its own accord from now on. */
     public void add(CreatureEntity c, int side, int tier) {
@@ -179,7 +202,8 @@ public final class RingFight {
         LivingEntity to = f.foe == null || !f.foe.up() ? null : bodies.get(f.foe);
         show(f, by, to, now);
         if (f.thrownX != 0 || f.thrownZ != 0) { // shoved: it slides so far and comes to rest
-            by.setDeltaMovement(by.getDeltaMovement().add(f.thrownX * FightBodies.SLIDES, 0, f.thrownZ * FightBodies.SLIDES));
+            double far = FightBodies.SLIDES * pushed(by);
+            by.setDeltaMovement(by.getDeltaMovement().add(f.thrownX * far, 0, f.thrownZ * far));
             f.thrownX = f.thrownZ = 0;
         }
         if (to == null || !f.lands) return;
@@ -321,24 +345,32 @@ public final class RingFight {
             mob.setDeltaMovement(now.x + (x - now.x) * GAINS, now.y + up, now.z + (z - now.z) * GAINS);
         }
 
-        /** Where it wants to go, or round what stands in the way of that while its foe is far. */
+        /** Where it wants to go, or round what stands in the way of that while it is far. In a stand that is into the ring first. */
         private double[] round() {
             double[] straight = {f.goX, f.goZ};
             Shown s = shown.get(f);
             LivingEntity foe = f.foe == null ? null : bodies.get(f.foe);
-            if (foe == null || f.landsAt() || Math.hypot(f.foe.x - f.x, f.foe.z - f.z) < FAR && !mob.horizontalCollision && s.way == null) {
+            boolean home = stand != null && !TrialRules.keeps(f.x, f.z);
+            if (stand != null) straight = TrialRules.holds(f.x, f.z, straight);
+            if (home && f.pace < 1) f.pace = 1;
+            Vec3 to = home ? middle : foe == null ? null : foe.position();
+            if (to == null || !home && f.landsAt() || Math.hypot(to.x - middle.x - f.x, to.z - middle.z - f.z) < FAR && !mob.horizontalCollision && s.way == null) {
                 s.way = null;
                 return straight;
             }
             if (bout.now() - s.lookedAt >= LOOKS) {
                 s.lookedAt = bout.now();
-                s.way = mob.horizontalCollision || !mob.hasLineOfSight(foe) || Math.abs(foe.getY() - mob.getY()) > 1 ? mob.getNavigation().createPath(foe, 1) : null;
+                s.way = mob.horizontalCollision || (home ? !clear(to) : !mob.hasLineOfSight(foe)) || Math.abs(to.y - mob.getY()) > 1 ? mob.getNavigation().createPath(BlockPos.containing(to), 1) : null;
             }
             while (s.way != null && !s.way.isDone() && s.way.getNextEntityPos(mob).subtract(mob.position()).horizontalDistance() < 0.8) s.way.advance();
             if (s.way == null || s.way.isDone()) return straight;
             Vec3 next = s.way.getNextEntityPos(mob).subtract(mob.position());
             if (f.pace < 0.6) f.pace = 1;
             return new double[] {next.x, next.z};
+        }
+
+        private boolean clear(Vec3 to) {
+            return level.clip(new ClipContext(mob.getEyePosition(), to.add(0, 1, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mob)).getType() == HitResult.Type.MISS;
         }
     }
 }

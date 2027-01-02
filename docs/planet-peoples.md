@@ -136,7 +136,7 @@ each camp it feuds with, so winning both sides of a feud means making peace (a n
 ## Needs
 
 A camp asks for one thing at a time (`PeopleNeeds`), chosen at dawn: food when its store is under a day's eating,
-otherwise, one dawn in three, one of these, by seed and what the planet has. The chief stands by the fire with a sign
+otherwise, one dawn in three, one of these, by seed, what the planet has and what its people's body can't do. The chief stands by the fire with a sign
 of it over its head and tells it, once, to whoever comes within 16 blocks. A need never fails while nobody comes. Any
 team may meet it; a second team that brings what was asked the same day (for food, a whole day's eating of its own) is paid as well; the met need goes at the next
 dawn.
@@ -144,10 +144,28 @@ dawn.
 | Need | Met by |
 |---|---|
 | hungry | food given to the camp, a day's eating in all |
-| beast | killing the planet's hunter that prowls near the camp and goes for its members |
+| beast | ridding the camp of the planet's hunter that prowls near it and goes for its members: kill it, befriend it or frighten it off |
 | feud | being Friendly with both camps, taking the chief's peace gift and handing it to the other chief: the feud becomes wary, and both camps remember it |
-| lost | finding the young one out on the land, using it so it follows, and leading it home to the fire |
+| lost | finding the young one out on the land and leading or carrying it home to the fire, or guarding it for 5 minutes where it was lost |
+| fetch | gathering a thing from deep water or a deep dark cave and handing it to the chief, or dropping it by the fire |
 | sick | handing the chief the small plant of a region another camp stands in |
+
+### What its own people can't do
+
+Beast, lost and fetch are asked by the rule a city's asks go by (`CityNeeds`, [city-missions.md](city-missions.md), "What its own
+people can't do"), so there is one system to learn. They come half the time a camp asks for something other than food, or always if it has no feud and no sick.
+
+- **Who asks.** A people who neither swim nor breathe water ask for things from the deep, if the planet has a sea; without night
+  eyes, from a dark cave; without a nose, for a lost young one (never a camp at its floor of 3); and a plant-eating or scavenging people of herds, if the planet
+  has a hunter, to be rid of a beast.
+- **Where.** A thing to fetch lies 150 to 400 blocks out, clear of camps, cities, claims and the planet's edge. The chief names its
+  distance and direction, and so does the Survey Lens once the team has seen every camp. A camp with no such place never asks.
+- **Whom it suits.** Anybody can do each; a fitting body is quicker, as at a city, and the chief's words say which.
+- **What is gathered** is one marked item for that camp and that need. The same item from elsewhere won't do.
+- **Pay** is the camp's, not a city's: the memory of a need met. The first time a team does each of the three for a camp, its
+  members within 64 blocks also learn a step toward a part that people wear (`Camp.taught`).
+- World side: `neoforge/voyage/people/CampAsks`, with the finding, carrying and frightening shared from `GapAsks`. Nothing that stands in the
+  world is saved: it is put back from the need, and a half-gathered thing starts again.
 
 ## Trade, rewards and raids
 

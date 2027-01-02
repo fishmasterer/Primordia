@@ -66,7 +66,7 @@ The colours and icons live in one place in code (`core/lineage/Path.java`, step 
 | Meter | Between | Scale | Words |
 | --- | --- | --- | --- |
 | Rapport | You and one wild creature you are impressing | 0 to 100 | "rapport" |
-| Standing | You, your tribe or your town, and whoever has a view of it: a wild species, a rival tribe or city, a planet's people, an empire, Minecraft's villagers | -100 to +100 | Bands: Hostile, Wary, Neutral, Friendly, Allied. With villagers the number is Minecraft's own and only the band is shown. With a rival there is a stance on top: Neutral, Alliance, At war. For a city or town it shows as a face and its band; the number is only on hover |
+| Standing | You, your tribe or your town, and whoever has a view of it: a wild species, a rival tribe or city, a planet's people, an empire, Minecraft's villagers and pillagers | -100 to +100 | Bands: Hostile, Wary, Neutral, Friendly, Allied. With villagers the number is Minecraft's own and only the band is shown, and with pillagers too only the band is. With a rival there is a stance on top: Neutral, Alliance, At war. For a city or town it shows as a face and its band; the number is only on hover |
 | Bond | You and one companion | Its own tiers | Bond tiers, ending in Loyal |
 | Loyalty | Your town, or a city you hold | 0 to 100 | "loyalty". Your town's is its citizens' mood; a held city's is its one bar |
 | Bar (of a city) | Your town and a city it doesn't hold | One bar, 0 to 100, filled in the colour of the way you are furthest along, with the other two as marks on it | "Trade", "Influence", "Force"; never "loyalty" |
@@ -124,7 +124,9 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Fighter body; Worker body | The body a chief shapes for the tribe's hunters and guards, and the one for everybody else's work; kin grow into it over a day (`docs/job-bodies.md`) | class, caste, form, upgrade |
 | Member | A creature counted in a tribe (yours or a rival's) | |
 | Citizen | A creature living in your town | villager, townsfolk |
-| Villager | One of Minecraft's own, who trade for emeralds (`docs/villagers.md`). Only ever said of them, in lang keys that have `villager` in them. Where they live has no name of its own: say "these villagers" or "where villagers live" | citizen (your town's), kin; village (that is a small city) |
+| Villager | One of Minecraft's own, who trade for emeralds (`docs/villagers.md`). Only ever said of them, in lang keys that have `villager` or `pillager` in them. Where they live has no name of its own: say "these villagers" or "where villagers live" | citizen (your town's), kin; village (that is a small city) |
+| Pillager | One of Minecraft's own hunters on patrol or at their tower, with the vindicators, evokers, witches and ravagers among them (`docs/pillagers.md`). Say "these pillagers" or "a patrol". Raiders are those of a raid that is going on | illager, bandit, robber; pack (that is yours); outpost (that is a colony: say "their tower") |
+| Captain (of pillagers) | The one with the banner. Beaten in his fight he yields, at a quarter of his health | leader, chief, boss |
 | Newcomer | Someone who comes to live in a town by themselves, in an empty House | family, settler, immigrant |
 | Comfortable (of a House) | With something pleasant near: a Garden, Fountain, Market, Playhouse or Temple | happy, luxury |
 | Skilled | Gifted at a job after five days of it | trained, veteran |
@@ -157,6 +159,9 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Standing (with a rival tribe) | How much a rival tribe likes yours. At 90 it offers to join, and you accept at its Totem with an empty hand | warmth, friendship points, reputation, progress |
 | Best fighter (of a rival tribe) | The one a proud rival sends out to meet your best kin. Nobody dies | champion (that is a struck chief) |
 | Trail | The path that shows between your camp and a rival's once you have been there twice. Your tribe goes faster on it | road (that is a town's), track |
+| Contest (of a people) | What a city's people hold their championship at: the fight, the stand, the long bout, the air course or the sea race | discipline, event, game mode |
+| The stand; the ring | The herds' contest: each second in the marked ring is a point | king of the hill, capture point |
+| Gate (of a race) | One of the eight rings round the sand a racer passes in order. Passing under one in the air costs 3 seconds | checkpoint, waypoint |
 | Bout | One fight between two in the last round of a championship, or between your best kin and a rival tribe's best fighter. It ends when one yields, or on points | match, round, duel |
 | Shot | What a ranged part looses: spit, quills or acid, and from Space a beam, a rail spike, a stun bolt or shock sparks. A body uses the first one it wears; a creature that has one is a Shooter | projectile, missile, bullet |
 | Guard | A citizen on guard duty, ordered with the whistle | soldier |
@@ -325,6 +330,9 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Its people (of a city); awake | What a rival or held city's species is like, grown up: its way of life, what it respects, when it is awake, and what it likes (`docs/peoples.md`) | race, culture |
 | Herd, Hunting pack, Hidden hunter, Tank, Wing, Burrower, Scrounger, School | The eight ways of life of a city's people, by their body. Not the Pack that follows you, the Stalker mark of the Tide Pool or the Scavenger of a rich planet, which are `pack`, `stalker` and `scavenger` only in code here | class, archetype, trait |
 | Respects (of a city's people) | The contest its way of life would put a stranger to: a fight, a race in the air, and so on. Only shown so far | challenge, quest |
+| Food chain (of peoples); prey, hunter, rival, apart | What the bodies of two peoples make them to each other. It moves Standing and is never saved (`docs/peoples.md`) | race relations, natural enemy |
+| Greeting | The display a talk with a ruler, a governor or a lord on the road opens with, once in 3 days (`docs/city-dealings.md`) | handshake, minigame |
+| Favourite food (of a city's people) | The food their kind likes best; as a gift it counts double | luxury, preferred gift |
 | Free tribe | A tribe that was in the world before you and is nobody's rival yet; once your tribe settles near, it is a rival like any other | neutral tribe, wild tribe, early tribe |
 | Contract (for a tribe); messenger | One piece of work a rival city pays your tribe for: walk a cart, clear a lair, hold a waystation or conquer a camp; whoever brings the offer to your Totem | job, quest, mercenary, runner |
 | Name | What people say of a town because of its deeds: merciful or harsh, honest or faithless, generous or greedy, brave or cowardly (`docs/town-name.md`). Not "reputation" or "renown" |
@@ -439,7 +447,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Phase | A part of a giant's, apex's or city governor's fight, started by a roar that throws everyone back. Code and docs only | stage (that is a game stage), form |
 | Champion | A rival chief or governor who has been struck: it fights as a boss, in its camp or by its bell. One you befriend, trade with or have won is never one | captain, mini-boss, elite |
 | Last stand | A besieged city's governor by its bell, with two honour guards, once the square is taken | final phase, boss room |
-| Yield | What a city's governor does at a quarter of its health, and a prize's captain and beaten crew: they stop fighting, and nobody dies | surrender, die |
+| Yield | What a city's governor does at a quarter of its health, a prize's captain and beaten crew, and a pillagers' captain in his fight: they stop fighting, and nobody dies | surrender, die |
 | Pact (with a city) | A rival city and your town standing together against a third city: it pays your fund and goes to war | alliance (that is between towns, tribes and empires) |
 | Treaty | What a pact leaves between your town and a rival city: neither raids the other and it sends no relief against you, until one is broken | truce |
 | Alliance | Two rival civilizations that fear the same or another strong neighbour and stand together. Each is the other's ally, and goes to war for it when it is attacked | pact, treaty |
@@ -493,7 +501,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Monolith | A dark slab three blocks tall, bought from Scholar and Builder empires, that brings a planet's people to space and makes them your town's allies | uplift device, obelisk |
 | Young empire | An empire founded in this world by a planet's people who reached space | new faction |
 | Mood (of a camp) | How a planet's camp feels toward a team, from Hated to Friendly: the sum of what it remembers the team did | opinion, reputation |
-| Need (of a camp) | The one thing a planet's camp asks of visitors now: food, a beast driven off, peace carried to a camp it feuds with, a lost young one brought home, or a plant of another land | quest, mission |
+| Need (of a camp) | The one thing a planet's camp asks of visitors now: food, a beast driven off, peace carried to a camp it feuds with, a lost young one brought home, a thing from where its people can't go, or a plant of another land | quest, mission |
 | Request (of a city) | One errand a planet city's governor gives a team: carry goods, bring something, clear a hunter pack, or side with it in a war | quest, mission |
 | Tribute | What a planet city taken by a town's assault pays that town's fund each day a member is on, for ten days | loot, taxes |
 | Roaming giant (of a planet) | The one giant that walks a loop round a generated planet, a day to a lap. It hunts nobody, and carries a team that has fed it | mount, world boss |
@@ -679,7 +687,7 @@ them before tuning.
 ## Banned words
 
 A lang value may not contain these words (whole words, any case). Use the word on the right. Only
-a value whose key has `villager` in it may say villager, for Minecraft's own.
+a value whose key has `villager` or `pillager` in it may say villager, for Minecraft's own.
 
 | Banned | Use instead |
 | --- | --- |

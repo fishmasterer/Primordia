@@ -263,6 +263,7 @@ public final class ActiveAbilities {
                 c -> c.staggers() && c.distanceTo(p) <= radius))
             c.addStagger(dev.primordia.core.companion.StaggerRules.ROAR_SHARE * c.staggerCapacity());
         dev.primordia.neoforge.civ.field.Fields.roared(p);
+        dev.primordia.neoforge.vanilla.PillagerPeople.frighten(p, radius);
         dev.primordia.neoforge.voyage.Adventures.roared(p, radius);
         dev.primordia.neoforge.civ.rival.GapAsks.roared(p);
         for (ServerPlayer o : level.players()) {

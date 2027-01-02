@@ -168,6 +168,16 @@ final class EarlyTests {
             });
             case "monsters" -> then(creature(p, 1), () -> strong(p));
             case "villagers" -> then(creature(p, 1), () -> hunterBody(p) + ". " + villagers(p));
+            case "villager_asks" -> then(creature(p, 1), () -> villagersAsk(p, "fetch"));
+            case "pillagers" -> then(creature(p, 1), () -> {
+                String body = hunterBody(p);
+                var g = Forms.genome(p).orElseThrow();
+                for (String part : List.of("primordia:mammoth_pelt", "primordia:torso_hump", "primordia:warden_chest")) // more health
+                    if (g.parts().stream().noneMatch(x -> x.partId().equals(part))) g = dev.primordia.core.genome.GenomeEdits.addPart(g, PartDataLoader.INSTANCE.get(part).orElseThrow());
+                Forms.set(p, Optional.of(g));
+                p.setHealth(p.getMaxHealth());
+                return "You eat only meat and have " + Math.round(p.getMaxHealth()) + " health. " + pillagers(p);
+            });
             case "apex_moves" -> then(tribe(p), () -> {
                 ApexTests.moves(p, ApexTests.FRIEND);
                 give(p, Items.WHEAT_SEEDS, 16);
@@ -625,6 +635,80 @@ final class EarlyTests {
         var there = dev.primordia.neoforge.vanilla.VillagerPeople.around(p);
         for (var v : there) v.getGossips().add(p.getUUID(), net.minecraft.world.entity.ai.gossip.GossipType.MAJOR_POSITIVE, 20);
         return there.isEmpty() ? NO + "there are no villagers within 48 blocks" : there.size() + " villagers think the world of you";
+    }
+
+    static final List<String> VILLAGER_ASKS = java.util.Arrays.stream(dev.primordia.core.people.VillagerNeeds.Kind.values()).map(dev.primordia.core.people.VillagerNeeds.Kind::id).toList();
+
+    /** Villagers ahead who are at least Neutral to whatever body you have, and ask for this. */
+    static String villagersAsk(ServerPlayer p, String kind) {
+        if (!VILLAGER_ASKS.contains(kind)) return NO + "there is no such ask";
+        ServerLevel level = p.serverLevel();
+        level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(240), m -> m.getTags().contains(TestTools.TAG) && m instanceof net.minecraft.world.entity.npc.Villager)
+                .forEach(net.minecraft.world.entity.Entity::discard);
+        net.minecraft.world.phys.Vec3 was = p.position();
+        String came = villagers(p);
+        if (came.startsWith(NO)) return came;
+        BlockPos bell = DebugTools.inFront(p, 24);
+        for (var v : level.getEntitiesOfClass(net.minecraft.world.entity.npc.Villager.class, new net.minecraft.world.phys.AABB(bell).inflate(48)))
+            v.getGossips().add(p.getUUID(), net.minecraft.world.entity.ai.gossip.GossipType.TRADING, 25); // as much as a hunter's body frightens them
+        net.minecraft.world.phys.Vec3 way = new net.minecraft.world.phys.Vec3(bell.getX() - was.x, 0, bell.getZ() - was.z).normalize();
+        var k = dev.primordia.core.people.VillagerNeeds.Kind.valueOf(kind.toUpperCase(java.util.Locale.ROOT));
+        BlockPos at = switch (k) {
+            case WATCH -> bell;
+            case FETCH, FIND -> ground(level, past(level, bell, way, 60));
+            case PARCEL -> ground(level, past(level, bell, way, 112));
+        };
+        if (k == dev.primordia.core.people.VillagerNeeds.Kind.PARCEL) {
+            place(level, at, Blocks.BELL.defaultBlockState());
+            for (int i = 0; i < 3; i++) {
+                var v = net.minecraft.world.entity.EntityType.VILLAGER.spawn(level, ground(level, at.offset(i * 2 - 2, 0, -2)), net.minecraft.world.entity.MobSpawnType.COMMAND);
+                if (v != null) v.addTag(TestTools.TAG);
+            }
+        }
+        var ask = new dev.primordia.core.people.VillagerNeeds.Ask(k, k == dev.primordia.core.people.VillagerNeeds.Kind.FETCH ? "dark|minecraft:glow_berries" : "");
+        return dev.primordia.neoforge.vanilla.VillagerAsks.forTestsAsk(p, bell, ask, at) ? "The villagers ahead have something to ask. Use their bell with an empty hand" : NO + "there is no bell with villagers here";
+    }
+
+    private static BlockPos past(ServerLevel level, BlockPos from, net.minecraft.world.phys.Vec3 way, int far) {
+        BlockPos at = from.offset((int) Math.round(way.x * far), 0, (int) Math.round(way.z * far));
+        level.getChunk(at);
+        return at;
+    }
+
+    /** Twenty seconds before the night that villagers ask to have watched begins. */
+    static String villagersDusk(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        long to = dev.primordia.core.people.Villagers.DUSK - 400 - Math.floorMod(level.getDayTime(), 24_000L);
+        level.setDayTime(level.getDayTime() + (to < 0 ? to + 24_000 : to));
+        return "It is nearly dusk";
+    }
+
+    /** A captain and three pillagers 24 blocks ahead by day, who know nothing of this player yet, and meat for them. */
+    static String pillagers(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        level.getEntitiesOfClass(net.minecraft.world.entity.raid.Raider.class, p.getBoundingBox().inflate(96), m -> m.getTags().contains(TestTools.TAG)).forEach(net.minecraft.world.entity.Entity::discard);
+        dev.primordia.neoforge.vanilla.PillagerPeople.forget(p);
+        if (Math.floorMod(level.getDayTime(), 24_000L) > 9_000) WorldClock.skipDays(p.server, 1);
+        BlockPos middle = DebugTools.inFront(p, 24);
+        int n = 0;
+        for (int i = 0; i < 4; i++) {
+            var m = net.minecraft.world.entity.EntityType.PILLAGER.create(level);
+            if (m == null) break;
+            if (i == 0) m.setPatrolLeader(true);
+            m.moveTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(ground(level, middle.offset(i * 2 - 3, 0, 0))));
+            m.finalizeSpawn(level, level.getCurrentDifficultyAt(middle), net.minecraft.world.entity.MobSpawnType.PATROL, null);
+            m.addTag(TestTools.TAG);
+            if (level.addFreshEntity(m)) n++;
+        }
+        give(p, Items.BEEF, 16);
+        return n < 4 || level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL ? NO + "there is no room for them here, or the difficulty is Peaceful" : "A captain and three pillagers are ahead of you, and you have raw beef";
+    }
+
+    /** Brings your standing with pillagers to Allied. */
+    static String pillagersAllied(ServerPlayer p) {
+        dev.primordia.neoforge.vanilla.PillagerPeople.earn(p, 200, false);
+        dev.primordia.neoforge.vanilla.PillagerPeople.settle(p);
+        return "Pillagers are Allied with you, unless villagers near you are your friends";
     }
 
     private static BlockPos ground(ServerLevel level, BlockPos at) { return level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at); }

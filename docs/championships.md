@@ -1,7 +1,7 @@
 # Championships
 
 A contest for one weapon that is on show from the start, so a player can fight for a certain prize where raids and chiefs give a chance one.
-Cities hold them in their colosseums. It follows how the tournaments of Mount & Blade II: Bannerlord work. Part of the weapons' design:
+Cities hold them in their colosseums. What the sixteen meet at is the contest of the host's people: a herd stands its ground, those with wings race. Part of the weapons' design:
 https://claude.ai/artifact/9KcC42x6gFDszDSf3a1a7r.
 
 ## The colosseum
@@ -53,8 +53,85 @@ Each fight has a colosseum of its own in another world, as an apex's challenge h
   It is paid only to the champion.
 - The champion gets the prize, their bets, and 12 Influence with the city.
 - There is one try. Being beaten, leaving, giving up and logging out all lose it, and so does resting for more than five minutes between two rounds. After a crash, or when the server stops, it is still open and the bets are given back.
-- During a round nobody else can hurt a fighter, and a fighter hurts nobody else. Nobody gets out of the others' reach: barriers nobody sees close the seats off, and the air over everything on the sand that a fighter couldn't follow onto (`ColosseumLid`). Slopes, tops a block high and narrow ones of two stay open. Wings, gliders and jump packs don't work there. Whoever gets up there all the same is put back on the sand.
+- During a round nobody else can hurt a fighter, and a fighter hurts nobody else. Nobody gets out of the others' reach: barriers nobody sees close the seats off, and the air over everything on the sand that a fighter couldn't follow onto (`ColosseumLid`). Slopes, tops a block high and narrow ones of two stay open. Wings, gliders and jump packs don't work there, but for wings in the air course. Whoever gets up there all the same is put back on the sand.
 - The player's side is blue, with an arrow over each and an outline. The other sides are red, yellow and pink, and in practice everybody is orange (`RingSide`). A fighter wears the colour as a cloth, and has it on its name and in the list before the round. Nobody enters in creative mode or without room for the prize. One player at a time fights in a city's championship, but several can practise.
+
+## The contest
+
+A city's people respect what their bodies are made for ([peoples.md](peoples.md)), and that is what its championship is held at. It is settled and saved with the prize when
+the championship opens. The news of it, the colosseum's screen, the Atlas and the city's sheet name it, with a line on what it tests. Everything above holds for all of them.
+Numbers: the `contests` part of `data/primordia/civ_tuning.json` (`TrialTuning`). None is playtested.
+
+| The host | Holds |
+| --- | --- |
+| Hunting pack | The fight |
+| Herd | The stand |
+| Tank | The long bout |
+| Wing | The air course |
+| School | The sea race |
+| Hidden hunter, Burrower | The fight, until the hunt and the dig are built |
+| Scrounger | What the nearest other city's people hold in that world, or the fight if there is none |
+
+### The fight
+
+As above. It tests strength. A championship from before there were others is a fight.
+
+### The long bout
+
+The fight, but nobody yields before 10% of their health, and it may last 4 minutes. It tests who lasts.
+
+### The stand
+
+A ring in the middle of the sand, 6 blocks from its middle to its edge.
+
+- Each second, each fighter who stands in it is a point for their side. Whoever has yielded, at 30% as in the fight, scores no more.
+- After 90 seconds the half of the sides with the most points goes on. Equal points go by who still stands, then by health. It ends sooner only if nothing can change any more.
+- In the ring a push is multiplied by 1.45 over the body's size, from 0.6 to 1.5. So a big body is hard to move, and a small one flies out. Size is the measure scouts see a body by.
+- A body that lives on plants alone is pushed half as far in the ring and hurt 30% less there. Without that a herd won fewer than half of its own contest.
+- In matches nobody watches, size times defence decides, with the fighter's grade.
+
+### The race
+
+Eight gates round the sand, three times round. It is everybody for themselves, in matches of two or four, and the first half to be through goes on.
+
+- After 3 minutes those who passed more gates are ahead.
+- Nobody can hurt anybody in a race.
+- Racers go at their body's own pace for that way of moving, up to 8% more or less each time. How well somebody fights counts for nothing. In matches nobody watches the same sum decides.
+- **The air course**: the gates hang 6 to 14 blocks over the sand. The lid over the sand is off for the round, up to 32 blocks, and wings work. The seats stay closed.
+  Each gate gives a flyer their wingbeats back, and warm air rises under the next one. Gliders and jump packs still don't work.
+- Whoever can't fly runs under the gates, and each costs 3 seconds. The list before the round says so.
+- **The sea race**: in the drowned court the gates are 3 to 8 blocks up in the water, and swimmers go at their pace in it. In any other colosseum the gates are on the sand, and all run.
+
+### What a champion has of them
+
+- The weapon, the bets and the 12 Influence, as above.
+- **A step toward a part** that the host's species has, as a first favour gives ([city-missions.md](city-missions.md#what-its-own-people-cant-do)). Once in 10 days for each player and city, counted in the days somebody of the town is on.
+  Only for a player with a town.
+- **5 Standing** with the other cities of the host's civilization. They think as one, so it counts once.
+- **Champion of that people**, for good. No lord of a people that lives like them turns down their challenge on the road ([roaming-parties.md](roaming-parties.md#challenging-a-lord)).
+
+### Who wins what
+
+`TrialTests` draws 2,000 pairs for each contest from the bodies the parts give, and plays each one against one by the contest's own rules. The player's own numbers stand on both sides, so only the bodies differ.
+Shares of 100 won by each people:
+
+| | Fight | Long bout | Stand | Air course | Sea race |
+| --- | --- | --- | --- | --- | --- |
+| Hunting pack | 46 | 49 | 45 | 36 | 49 |
+| Herd | 50 | 50 | **56** | 36 | 40 |
+| Tank | 57 | **59** | 54 | 37 | 41 |
+| Wing | 45 | 45 | 47 | **100** | 39 |
+| School | 55 | 53 | 59 | 36 | **100** |
+| Hidden hunter | 49 | 46 | 44 | 66 | 44 |
+| Burrower | 53 | 53 | 51 | 56 | 41 |
+| Scrounger | 46 | 45 | 42 | 38 | 43 |
+
+- The fight was left as it is, so a pack has no edge in it: who wins one goes by grade far more than by body.
+- A few peoples have some with wings or fins too, which is why not all others win the same share of a race.
+
+### Not yet
+
+Classes by how complex a body is, guests from other players' towns, a hero who stands in for you, the hunt and the dig.
 
 ## Practice
 
@@ -74,8 +151,12 @@ Until 0.42 a tribe held them at its Totem, with eight fighters and three bouts. 
 | `core/civ/rival/ColosseumSite` | The spots outside a city and how their ground is judged |
 | `neoforge/civ/rival/Colosseums` | Choosing the ground and building. Gatehouses are saved as `primordia_colosseum_gates`, whole ones from before as `primordia_colosseums` |
 | `core/contest/Championship` | One championship: who enters, how each round is drawn, who wins what nobody watches |
+| `core/contest/TrialRules`, `TrialTuning`, `Build` | The contests: which a city holds, points, pushes, yielding, odds, and when a lord accepts a challenge |
+| `core/contest/RaceCourse`, `RaceRules` | The gates and the ways round them, the pace of a body, what counts as through, and the order |
 | `core/contest/ColosseumRules` | When one opens, the fighters, the prize, bets and practice |
 | `neoforge/contest/ColosseumFights` | The keeper, the crowd and the fights. A fight is only in memory |
+| `neoforge/contest/RaceRun`, `Trials`, `Champions` | A race by real bodies; a city's contest in words; what a champion has, kept among the progress of their town with the city |
+| `client/TrialClient` | The ring and the gates as others see them |
 | `core/arena/ColosseumPlan`, `ColosseumLand`, `ColosseumBowl` | The ground a fight is brought to, block by block, for each land |
 | `neoforge/arena/Scenes`, `Scene` | Making it, and bringing players there and home |
 | `neoforge/contest/RingFight` | A fight by real bodies: walks them, deals the blows and shows them |
@@ -87,7 +168,7 @@ Until 0.42 a tribe held them at its Totem, with eight fighters and three bouts. 
 
 `ContestTests` plays them out by the bout's own rules, with a player who swings and avoids blows as guessed. With one lord there, iron wins 27% of city championships, diamond 77% and netherite nearly all. With four lords it is 1%, 31% and 80%.
 
-Tests: `./gradlew colosseumTests contestTests`, `ColosseumGameTests`, `ChampionshipGameTests`. Pictures: the last ones of `-Pshots=shape`.
+Tests: `./gradlew colosseumTests contestTests`, `ColosseumGameTests`, `ContestKindGameTests`, `ChampionshipGameTests`. Pictures: the last ones of `-Pshots=shape`.
 
 ## How they fight
 

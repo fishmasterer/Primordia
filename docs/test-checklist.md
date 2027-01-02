@@ -103,6 +103,40 @@ Minecraft's villagers fear a big meat-eater, and come round if you stand your gr
 - [ ] Press Allied.
   - **Should happen:** Within a second you learn the Grasping arms, if you lacked them.
 
+### What villagers ask
+
+Minecraft's villagers ask for what hands alone can't do. Their bell is where you hear it, take it on and bring it back.
+
+**Set it up:** Five villagers who are Neutral to you are 24 blocks ahead by their bell, and ask for a thing that lies 60 blocks past it.
+
+- [ ] Walk up to the villagers and right-click their bell with an empty hand.
+  - **Should happen:** You read that they have something to ask, then what, what it pays and by when. The bell doesn't ring. Sneaking, it does.
+- [ ] Right-click the bell again. Follow the goal on the screen, stand by the thing that glows, then use the bell again.
+  - **Should happen:** It fills in 24 seconds or less. At the bell a villager throws you 3 emeralds, and you get a step to the Grasping arms.
+- [ ] Press Find, take it on, find the lost villager and walk it home.
+  - **Should happen:** It walks after you. Within 10 blocks of the bell it is home, and stays there. You get 5 emeralds.
+- [ ] Press Parcel, take it on, and use the bell of the villagers 112 blocks past these.
+  - **Should happen:** You carry a parcel. The other bell takes it, and a villager there throws you 3 emeralds.
+- [ ] Press Watch, take it on, press Nearly dusk and stay until dawn.
+  - **Should happen:** You read that the watch begins. At dawn you get 4 emeralds. If a monster hurts a villager, it ends and they like you less.
+
+### How pillagers see you
+
+Pillagers hold back from a big body, and respect whoever beats their captain alone.
+
+**Set it up:** You eat only meat, and a captain and three pillagers are 24 blocks ahead. It is day, and you have raw beef.
+
+- [ ] Walk up to the pillagers.
+  - **Should happen:** You read that they see a rival. They stop, face you with crossbows down, step back, and warn you near the captain.
+- [ ] Right-click the captain, the one with the banner, with an empty hand, and fight him.
+  - **Should happen:** The others look on. At a quarter of his health he yields, and you are Neutral to them. Nobody dies.
+- [ ] Sneak and right-click one with raw beef, five times.
+  - **Should happen:** It takes four. The fifth stays in your hand.
+- [ ] Press Pillagers anew. Near them, in the social stance, use Flare.
+  - **Should happen:** They turn and run from you, and your standing stays as it was.
+- [ ] Press Pillagers anew, and hit one. Then press Allied.
+  - **Should happen:** They all attack. Once Allied they stop, and you learn the Ravager horns within a second.
+
 ## 0.50.0
 
 ### Every time

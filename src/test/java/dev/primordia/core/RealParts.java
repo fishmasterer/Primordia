@@ -30,12 +30,12 @@ import java.util.Set;
 import java.util.TreeMap;
 
 /** Every part as the game has it, with all its tiers and art, and the wild species made of them. For previews and samples. */
-final class RealParts {
+public final class RealParts {
     private RealParts() {}
 
     private static final Map<String, List<PartDefinition>> BY_TAG = new HashMap<>();
     static final Map<String, PartDefinition> ALL = load();
-    static final PartLookup PARTS = PartLookup.of(ALL);
+    public static final PartLookup PARTS = PartLookup.of(ALL);
 
     private static Map<String, PartDefinition> load() {
         Map<String, PartDefinition> out = new TreeMap<>();
@@ -74,9 +74,12 @@ final class RealParts {
     }
 
     /** The parts native to a row of {@link WildSheet#BIOMES}: those its fossils hold. */
-    static List<PartDefinition> natives(int row) {
+    static List<PartDefinition> natives(int row) { return natives(WildSheet.BIOMES[row][2]); }
+
+    /** The parts of a land with these biome tags. */
+    static List<PartDefinition> natives(String tags) {
         List<PartDefinition> natives = new ArrayList<>();
-        for (String tag : WildSheet.BIOMES[row][2].split(" ")) natives.addAll(BY_TAG.getOrDefault(tag, List.of()));
+        for (String tag : tags.split(" ")) natives.addAll(BY_TAG.getOrDefault(tag, List.of()));
         return natives;
     }
 

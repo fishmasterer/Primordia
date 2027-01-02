@@ -138,7 +138,8 @@ public final class CityMissions {
         return may.isEmpty() ? Optional.empty() : Optional.of(may.get((int) Math.floorMod(roll >>> 24, (long) may.size())));
     }
 
-    static long roll(UUID city, UUID town, long window) {
+    /** What is drawn for the one who asks, whom it asks and the days: the same each time. */
+    public static long roll(UUID city, UUID town, long window) {
         long h = city.getLeastSignificantBits() * 0x9E3779B97F4A7C15L ^ town.getMostSignificantBits() * 0xC2B2AE3D27D4EB4FL ^ (window + 1) * 0x165667B19E3779F9L;
         h = (h ^ h >>> 33) * 0xFF51AFD7ED558CCDL;
         h = (h ^ h >>> 33) * 0xC4CEB9FE1A85EC53L;
