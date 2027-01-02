@@ -18,6 +18,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.IntValue FIELD_PLACES;
     public static final ModConfigSpec.IntValue ARENAS;
     public static final ModConfigSpec.IntValue COLOSSEUMS;
+    public static final ModConfigSpec.BooleanValue CHAMPIONSHIP_GUESTS;
     public static final ModConfigSpec.DoubleValue WILD_DENSITY;
     public static final ModConfigSpec.ConfigValue<java.util.List<? extends Double>> WILD_BUCKET_ODDS;
     public static final ModConfigSpec.BooleanValue ROAMING_GIANTS;
@@ -124,6 +125,8 @@ public final class PrimordiaConfig {
                 .defineInRange("apexArenas", dev.primordia.core.crown.ArenaRules.USUAL, 1, dev.primordia.core.crown.ArenaRules.MOST);
         COLOSSEUMS = b.comment("Most fights in colosseums at once on this server, each in one of its own. Others wait their turn.")
                 .defineInRange("colosseumFights", dev.primordia.core.contest.ColosseumRules.USUAL_FIGHTS, 1, dev.primordia.core.contest.ColosseumRules.MOST_FIGHTS);
+        CHAMPIONSHIP_GUESTS = b.comment("Up to two other players' creatures, or designs from the shared shelf if there is nobody to ask, enter each championship as guests.",
+                        "The game fights with them, and their owners hear how they did. Off: soldiers keep those places.").define("championshipGuests", true);
         WILD_DENSITY = b.comment("How much wildlife Primordia's spawner keeps around each player: scales the herd caps.",
                 "1 is normal, 0 turns wild spawning off, up to 3.").defineInRange("wildDensity", 1.0, 0.0, 3.0);
         WILD_BUCKET_ODDS = b.comment("Chance, in percent, of a new herd coming from each rarity bucket: common, uncommon, rare, very rare.")

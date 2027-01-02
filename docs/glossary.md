@@ -161,6 +161,8 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Trail | The path that shows between your camp and a rival's once you have been there twice. Your tribe goes faster on it | road (that is a town's), track |
 | Contest (of a people) | What a city's people hold their championship at: the fight, the stand, the long bout, the air course or the sea race | discipline, event, game mode |
 | Class (of a championship) | Light class, Middle class or Heavy class: which bodies a championship is held for, by their complexity | weight class, division, tier |
+| Guest (of a championship) | Another player's creature that takes a soldier's place among the sixteen. Its owner hears how it did | visitor, ghost, clone |
+| Send (a hero) | To have a hero enter a championship in your place, while you watch from a seat | substitute, proxy, stand-in |
 | The stand; the ring | The herds' contest: each second in the marked ring is a point | king of the hill, capture point |
 | Gate (of a race) | One of the eight rings round the sand a racer passes in order. Passing under one in the air costs 3 seconds | checkpoint, waypoint |
 | Bout | One fight between two in the last round of a championship, or between your best kin and a rival tribe's best fighter. It ends when one yields, or on points | match, round, duel |

@@ -847,8 +847,8 @@ A colosseum's keeper takes you to a far larger one, made for the city's land. Fi
 
 **Set it up:** You by the keeper of a friendly city's colosseum, with a championship open, a hero beside you, claws and money. The ground is made first, which takes a moment.
 
-- [ ] Use the keeper, bet on yourself with + and press Enter.
-  - **Should happen:** The prize and the sides are shown. On the sand your side is blue, with an arrow over each and an outline.
+- [ ] Use the keeper. Click Send with your hero's name, then Enter yourself. Press The sides, bet with + and press Enter.
+  - **Should happen:** Each says how that body suits the contest. The sides are shown. On the sand yours is blue, with an arrow over each.
 - [ ] Flick the mouse to a side, hold attack and let go. Hold Evade, flicking to the side of a white arrow.
   - **Should happen:** The blow is drawn back to that side and lands as you let go. On the right side a brace stops theirs, for no stamina.
 - [ ] Win four rounds, with God mode if you like.

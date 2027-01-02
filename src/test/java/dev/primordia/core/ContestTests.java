@@ -45,6 +45,7 @@ public final class ContestTests {
         bets();
         cityBalance();
         TrialTests.run();
+        EntrantTests.run();
         System.out.println("Contest tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }

@@ -325,7 +325,7 @@ public final class TestGuides {
                     List.of(CITY, DAWN, HALL)),
             new Guide("colosseum", "A championship in the colosseum", CITIES, "0.43.0", "A colosseum's keeper takes you to a far larger one, made for the city's land. Fight four rounds there for a weapon that is on show, or practise for money.",
                     "You by the keeper of a friendly city's colosseum, with a championship open, a hero beside you, claws and money. The ground is made first, which takes a moment.",
-                    List.of(step("Use the keeper, bet on yourself with + and press Enter.", "The prize and the sides are shown. On the sand your side is blue, with an arrow over each and an outline."),
+                    List.of(step("Use the keeper. Click Send with your hero's name, then Enter yourself. Press The sides, bet with + and press Enter.", "Each says how that body suits the contest. The sides are shown. On the sand yours is blue, with an arrow over each."),
                             step("Flick the mouse to a side, hold attack and let go. Hold Evade, flicking to the side of a white arrow.", "The blow is drawn back to that side and lands as you let go. On the right side a brace stops theirs, for no stamina."),
                             step("Win four rounds, with God mode if you like.", "Beaten fighters yield and are gone. The prize is under Yours in the Shape view, and your bet is paid."),
                             step("Use the keeper again and press Practise.", "Six come at a time, all in orange, and fight one another too."),

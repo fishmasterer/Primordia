@@ -23,7 +23,7 @@ public enum BodyClass {
         return Optional.empty();
     }
 
-    // ---- what it costs a player to be above it -------------------------------------------------------------------------
+    // ---- what it costs a player, their hero or a guest to be above it -----------------------------------------
 
     /** What the harm of their blows is multiplied by, so many classes above. */
     public static double deals(int above) { return 1 - above * TrialTuning.now(Key.CLASS_HARM); }
@@ -33,4 +33,7 @@ public enum BodyClass {
 
     /** Ticks each gate of a race costs them. */
     public static int gate(int above) { return (int) Math.round(above * TrialTuning.now(Key.CLASS_GATE) * 20); }
+
+    /** What both are worth together for somebody in a match that nobody watches. */
+    static double might(int above) { return Math.sqrt(deals(above) / takes(above)); }
 }

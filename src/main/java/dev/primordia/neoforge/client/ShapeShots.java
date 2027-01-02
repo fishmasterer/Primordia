@@ -140,7 +140,9 @@ final class ShapeShots {
             }
             boolean quiet = m % 3 == 2;
             mc.setScreen(new ColosseumScreen(new ColosseumPayload(c.city(), "Redcrag", quiet ? Optional.empty() : Optional.of(c), new ColosseumPayload.Standing(quiet ? 0 : m % 3, in, m % 3 == 1, 0, m % 3 * 200, 640, false, quiet ? 0 : 1),
-                    List.of(Championship.FIGHTERS - 1), java.util.Map.of(g.id(), g), quiet ? List.of("Mossback holds a championship, 840 blocks to the north. The prize: Fine Long Hook.") : List.of(), m % 3 == 0)));
+                    List.of(Championship.FIGHTERS - 1), java.util.Map.of(g.id(), g), quiet ? List.of("Mossback holds a championship, 840 blocks to the north. The prize: Fine Long Hook.") : List.of(), m % 3 != 0 ? ColosseumPayload.Enters.NOBODY : new ColosseumPayload.Enters(List.of(
+                    new ColosseumPayload.Choice(java.util.Optional.empty(), "", net.minecraft.network.chat.Component.translatable("primordia.msg.contest.fit.fights", "24.0", "5.0"), 1),
+                    new ColosseumPayload.Choice(Optional.of(new java.util.UUID(3, 3)), "Ash", net.minecraft.network.chat.Component.translatable("primordia.msg.contest.fit.fights", "18.0", "6.0"), 0)), Optional.empty(), ""), m % 3 == 0)));
         }
         if (m >= 0 && at == STEP - 2) DevShots.shot(mc, "colosseum-" + SIZES[m / 3][0] + "-" + (m % 3 + 1));
         if (m == 3 * SIZES.length - 1 && at == STEP - 1) {

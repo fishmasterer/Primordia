@@ -1,12 +1,15 @@
 package dev.primordia.neoforge.network;
 
 import dev.primordia.core.contest.Championship;
+import dev.primordia.core.contest.ColosseumRules;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.contest.ChampionshipsData;
 import dev.primordia.neoforge.data.GenomeCodecs;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -27,9 +30,12 @@ import java.util.UUID;
  * @param heroes   which of the fighters are the player's heroes, by their number
  * @param bodies   the fighters' bodies, by species
  * @param places   other cities that hold one, a line for each
+ * @param enters   who can enter, and who does
  * @param watch    whether somebody else fights here now, for the player to watch
  */
-public record ColosseumPayload(UUID city, String name, Optional<Championship> contest, Standing standing, List<Integer> heroes, Map<UUID, Genome> bodies, List<String> places, boolean watch) implements CustomPacketPayload {
+public record ColosseumPayload(UUID city, String name, Optional<Championship> contest, Standing standing, List<Integer> heroes, Map<UUID, Genome> bodies, List<String> places, Enters enters, boolean watch) implements CustomPacketPayload {
+    private static final StreamCodec<ByteBuf, Optional<UUID>> HERO = ByteBufCodecs.optional(UUIDUtil.STREAM_CODEC);
+
     /**
      * @param round    the round that is next, from 0
      * @param in       who is still in, by number
@@ -54,6 +60,27 @@ public record ColosseumPayload(UUID city, String name, Optional<Championship> co
                 ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.BOOL.decode(b), ByteBufCodecs.VAR_INT.decode(b)));
     }
 
+    /**
+     * One who can enter.
+     *
+     * @param hero  empty for the player themselves
+     * @param fit   a line on how their body suits the contest
+     * @param above how many classes it is above the one it is held for
+     */
+    public record Choice(Optional<UUID> hero, String name, Component fit, int above) {
+        static final StreamCodec<ByteBuf, Choice> STREAM_CODEC = StreamCodec.composite(HERO, Choice::hero, ByteBufCodecs.STRING_UTF8, Choice::name, ComponentSerialization.TRUSTED_CONTEXT_FREE_STREAM_CODEC, Choice::fit,
+                ByteBufCodecs.VAR_INT, Choice::above, Choice::new);
+    }
+
+    /**
+     * @param choices the player first and then their heroes, before they have entered. Empty once they have
+     * @param hero    the hero who stands in for them, or would, and {@code name} what that one is called; empty if they fight themselves
+     */
+    public record Enters(List<Choice> choices, Optional<UUID> hero, String name) {
+        public static final Enters NOBODY = new Enters(List.of(), Optional.empty(), "");
+        static final StreamCodec<ByteBuf, Enters> STREAM_CODEC = StreamCodec.composite(Choice.STREAM_CODEC.apply(ByteBufCodecs.list(ColosseumRules.HEROES + 1)), Enters::choices, HERO, Enters::hero, ByteBufCodecs.STRING_UTF8, Enters::name, Enters::new);
+    }
+
     private static final StreamCodec<ByteBuf, List<Integer>> NUMBERS = ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(Championship.FIGHTERS));
     public static final Type<ColosseumPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "colosseum"));
     private static final StreamCodec<ByteBuf, Optional<Championship>> CONTEST = ByteBufCodecs.optional(ByteBufCodecs.fromCodec(ChampionshipsData.CHAMPIONSHIP));
@@ -67,8 +94,9 @@ public record ColosseumPayload(UUID city, String name, Optional<Championship> co
         NUMBERS.encode(b, m.heroes);
         BODIES.encode(b, new HashMap<>(m.bodies));
         LINES.encode(b, m.places);
+        Enters.STREAM_CODEC.encode(b, m.enters);
         ByteBufCodecs.BOOL.encode(b, m.watch);
-    }, b -> new ColosseumPayload(UUIDUtil.STREAM_CODEC.decode(b), ByteBufCodecs.STRING_UTF8.decode(b), CONTEST.decode(b), Standing.STREAM_CODEC.decode(b), NUMBERS.decode(b), BODIES.decode(b), LINES.decode(b), ByteBufCodecs.BOOL.decode(b)));
+    }, b -> new ColosseumPayload(UUIDUtil.STREAM_CODEC.decode(b), ByteBufCodecs.STRING_UTF8.decode(b), CONTEST.decode(b), Standing.STREAM_CODEC.decode(b), NUMBERS.decode(b), BODIES.decode(b), LINES.decode(b), Enters.STREAM_CODEC.decode(b), ByteBufCodecs.BOOL.decode(b)));
 
     @Override
     public Type<? extends CustomPacketPayload> type() { return TYPE; }

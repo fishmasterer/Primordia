@@ -71,7 +71,7 @@ public final class ContestKindGameTests {
     // ---- bodies and cities --------------------------------------------------------------------------------------------
 
     /** The starter's body on its legs, with this mouth and these parts more. */
-    private static Genome body(String mouth, String... more) {
+    static Genome body(String mouth, String... more) {
         Genome g = Presets.ALL.get("starter").apply(UUID.randomUUID());
         List<PartPlacement> parts = new ArrayList<>();
         for (PartPlacement p : g.parts()) parts.add(p.partId().equals("primordia:mouth_basic") ? new PartPlacement("primordia:" + mouth, p.seg(), p.angleDeg(), p.offset(), p.scale(), p.mirror()) : p);
@@ -98,7 +98,7 @@ public final class ContestKindGameTests {
         return id;
     }
 
-    private record Held(RivalCity city, Colosseums.Arena arena, ServerPlayer p) {
+    record Held(RivalCity city, Colosseums.Arena arena, ServerPlayer p) {
         Championship open() { return ColosseumFights.open(p.server, city.id()).orElseThrow(); }
 
         void gone() {
@@ -110,7 +110,7 @@ public final class ContestKindGameTests {
         }
     }
 
-    private static ServerPlayer survivor(GameTestHelper helper) {
+    static ServerPlayer survivor(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.survival(helper);
         TestPlayers.ready(p);
         Forms.set(p, Optional.of(Presets.ALL.get("starter").apply(UUID.randomUUID())));
@@ -121,7 +121,7 @@ public final class ContestKindGameTests {
     private static int built;
 
     /** Somebody by the colosseum keeper of a city of this people, with a championship open. */
-    private static Held held(GameTestHelper helper, ServerPlayer p, int offset, WayOfLife way) {
+    static Held held(GameTestHelper helper, ServerPlayer p, int offset, WayOfLife way) {
         RivalCity c = RivalCityGameTests.city(helper, offset + 10_000 * built++, species(p.server, way));
         helper.assertTrue(CityPeople.of(p.server, c).orElseThrow().way() == way, "They live as they should: " + CityPeople.of(p.server, c).orElseThrow().way());
         RivalCityWorld.lay(p.server.overworld(), c);
@@ -136,7 +136,7 @@ public final class ContestKindGameTests {
         return new Held(c, a, p);
     }
 
-    private static boolean there(ServerPlayer p) {
+    static boolean there(ServerPlayer p) {
         if (!ColosseumFights.there(p)) {
             java.util.concurrent.locks.LockSupport.parkNanos(5_000_000); // a test server ticks faster than ground is made
             return false;
@@ -145,18 +145,18 @@ public final class ContestKindGameTests {
         return true;
     }
 
-    private static boolean home(ServerPlayer p) { return !ArenaLevel.colosseum(p.level()) && FieldTrip.of(p).isEmpty(); }
+    static boolean home(ServerPlayer p) { return !ArenaLevel.colosseum(p.level()) && FieldTrip.of(p).isEmpty(); }
 
-    private static int liked(MinecraftServer server, RivalCity c, Town t) { return RivalCityData.get(server).existing(c.id(), t.id()).map(x -> x.bar(dev.primordia.core.civ.rival.LoyaltySource.CHAMPIONSHIP.bar)).orElse(0); }
+    static int liked(MinecraftServer server, RivalCity c, Town t) { return RivalCityData.get(server).existing(c.id(), t.id()).map(x -> x.bar(dev.primordia.core.civ.rival.LoyaltySource.CHAMPIONSHIP.bar)).orElse(0); }
 
     private static void to(ServerPlayer p, net.minecraft.world.phys.Vec3 at) { p.teleportTo(at.x, at.y, at.z); }
 
-    private static void blow(ServerPlayer by, CreatureEntity c, float amount) {
+    static void blow(ServerPlayer by, CreatureEntity c, float amount) {
         c.invulnerableTime = 0;
         c.hurt(ColosseumGameTests.sure(by), amount);
     }
 
-    private static void blow(CreatureEntity by, ServerPlayer p, float amount) {
+    static void blow(CreatureEntity by, ServerPlayer p, float amount) {
         p.invulnerableTime = 0;
         p.hurt(by.damageSources().mobAttack(by), amount);
     }
@@ -324,7 +324,7 @@ public final class ContestKindGameTests {
     }
 
     /** A body of the heavy class. */
-    private static Genome heavy() {
+    static Genome heavy() {
         String[] more = {"back_ridge", "spikes_back", "body_shell", "horns_ram", "horn_single", "brow_ridges"};
         for (int n = 1; n <= 6; n++) {
             Genome g = body("mouth_gape", java.util.stream.Stream.generate(() -> more).limit(n).flatMap(java.util.Arrays::stream).toArray(String[]::new));
@@ -334,7 +334,7 @@ public final class ContestKindGameTests {
     }
 
     /** What a blow takes of somebody's health, who is whole again after it. */
-    private static float takes(net.minecraft.world.entity.LivingEntity e, Runnable blow) {
+    static float takes(net.minecraft.world.entity.LivingEntity e, Runnable blow) {
         e.setHealth(e.getMaxHealth());
         blow.run();
         float took = e.getMaxHealth() - e.getHealth();
@@ -342,7 +342,7 @@ public final class ContestKindGameTests {
         return took;
     }
 
-    private static boolean near(float a, double b) { return Math.abs(a - b) < .02; }
+    static boolean near(float a, double b) { return Math.abs(a - b) < .02; }
 
     /** A championship is held for the class of its host's people, which is saved with it and told. A player above it pays for that, and one below it doesn't. */
     @GameTest(template = "floor", batch = "contest_kind_class", timeoutTicks = 6000)

@@ -19,8 +19,11 @@ import dev.primordia.core.contest.Championship;
 import dev.primordia.core.contest.ColosseumRules;
 import dev.primordia.core.contest.ContestRules;
 import dev.primordia.core.contest.Fighter;
+import dev.primordia.core.contest.GuestRules;
+import dev.primordia.core.contest.GuestRules.Guest;
 import dev.primordia.core.contest.RaceRules;
 import dev.primordia.core.contest.RingSide;
+import dev.primordia.core.contest.StandIns;
 import dev.primordia.core.contest.TrialRules;
 import dev.primordia.core.dwell.Dwelling;
 import dev.primordia.core.genome.Genome;
@@ -32,6 +35,8 @@ import dev.primordia.core.tribe.CampPlan;
 import dev.primordia.core.weapon.WeaponBook;
 import dev.primordia.neoforge.arena.Scene;
 import dev.primordia.neoforge.arena.Scenes;
+import dev.primordia.neoforge.civ.field.FieldForce;
+import dev.primordia.neoforge.civ.hero.HeroFights;
 import dev.primordia.neoforge.civ.hero.Heroes;
 import dev.primordia.neoforge.civ.influence.Influence;
 import dev.primordia.neoforge.civ.rival.Colosseums;
@@ -66,6 +71,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
@@ -130,6 +136,9 @@ public final class ColosseumFights {
     /** Somebody in the ring who isn't the player: their number and side. */
     private record In(CreatureEntity body, int number, int side) {}
 
+    /** The hero who fights in the player's place all through a championship: their creature as it was when they entered, with the health, attack and armour it had. */
+    private record StandIn(Fighter as, FieldForce.Lead lead, double health, double attack, double armour) {}
+
     /** What one player has going on in a colosseum. Each has a scene to themselves. */
     private static final class Session {
         final UUID city;
@@ -142,12 +151,19 @@ public final class ColosseumFights {
         final Duel duel;
         final Map<UUID, Genome> bodies;
         final Set<Integer> heroes;
+        /** Null while the player fights themselves. */
+        StandIn hero;
+        /** Who the player could enter as, themselves first. */
+        List<ColosseumPayload.Choice> choices = List.of();
+        /** By the number of each guest: how many classes they are above this championship's, and the last round they have come to, from 1. */
+        final Map<Integer, Integer> heavier = new HashMap<>(), reached = new HashMap<>();
         List<Integer> in = Championship.everybody();
         Championship.Match match;
         State state = State.WAITING;
         int round, wait, time, mySide, staked, came, beaten, nextIn, perched;
+        /** Whether whoever fights in the player's place, themselves or their hero, is out of this match. */
         boolean yielded;
-        /** How many classes the player is above this championship's, which costs them. */
+        /** How many classes the player, or the hero in their place, is above this championship's, which costs them. */
         int above;
         /** The health they came to practise with, and leave with: it is no cure. */
         float health;
@@ -179,7 +195,12 @@ public final class ColosseumFights {
         Contest how() { return duel != null ? duel.how : contest != null ? contest.contest() : Contest.FIGHT; }
 
         /** Somebody in it by their number. */
-        Fighter at(int number) { return duel != null ? duel.foe : contest.at(number); }
+        Fighter at(int number) { return duel != null ? duel.foe : number == Championship.YOU ? hero.as : contest.at(number); }
+
+        /** Whether the player is on the sand themselves and still in it. */
+        boolean up() { return hero == null && !yielded; }
+
+        int above(int number) { return number == Championship.YOU ? above : heavier.getOrDefault(number, 0); }
 
         Build build(UUID species) {
             return builds.computeIfAbsent(species, id -> Optional.ofNullable(bodies.get(id)).or(() -> SpeciesRegistry.get(server).find(id).map(Species::body)).map(Trials::build).orElse(Build.PLAIN));
@@ -187,7 +208,7 @@ public final class ColosseumFights {
 
         /** What the others bring to the matches that nobody sees. */
         Championship.Field field() {
-            return new Championship.Field(RaceRules.medium(how(), scene != null && scene.land == ColosseumLand.SEA), f -> build(contest.at(f).species()));
+            return new Championship.Field(RaceRules.medium(how(), scene != null && scene.land == ColosseumLand.SEA), f -> build(contest.at(f).species()), this::above);
         }
 
         ServerLevel level() { return scene.level(); }
@@ -236,7 +257,9 @@ public final class ColosseumFights {
     public static Optional<Championship> open(MinecraftServer server, UUID city) { return Optional.ofNullable(data(server).get().open().get(city)).map(c -> c.held().isPresent() ? c : RivalCityData.get(server).get(city).map(x -> c.in(Trials.bodyClass(server, x))).orElse(c)); }
 
     /** How many classes a player's body is above the one a championship is held for. */
-    private static int above(ServerPlayer p, Championship c) { return c == null ? 0 : Forms.genome(p).flatMap(g -> c.held().map(Trials.bodyClass(g)::above)).orElse(0); }
+    private static int above(ServerPlayer p, Championship c) { return c == null ? 0 : Forms.genome(p).map(g -> above(g, c)).orElse(0); }
+
+    private static int above(Genome g, Championship c) { return c.held().map(Trials.bodyClass(g)::above).orElse(0); }
 
     private static boolean besieged(MinecraftServer server, UUID city) { return Sieges.on(server, city).isPresent() || LordSieges.on(server, city).isPresent(); }
 
@@ -439,40 +462,78 @@ public final class ColosseumFights {
         RivalCityData.get(p.server).get(city).ifPresent(c -> view(p, c, s));
     }
 
-    private static void view(ServerPlayer p, RivalCity c, Session s) {
-        Session as = s != null ? s : open(p.server, c.id()).flatMap(x -> prepare(p, c, x)).orElse(null);
+    private static void view(ServerPlayer p, RivalCity c, Session s) { view(p, c, s, Optional.empty()); }
+
+    /** @param hero who they think of sending, before they have entered */
+    private static void view(ServerPlayer p, RivalCity c, Session s, Optional<UUID> hero) {
+        Session as = s != null ? s : open(p.server, c.id()).flatMap(x -> prepare(p, c, x, hero).or(() -> prepare(p, c, x, Optional.empty()))).orElse(null);
+        var enters = ColosseumPayload.Enters.NOBODY;
         var kept = data(p.server).get();
         int won = kept.won().getOrDefault(p.getUUID(), 0);
         boolean paid = kept.practised().getOrDefault(p.getUUID(), -1L) >= WorldClock.day(p.server);
-        var standing = new ColosseumPayload.Standing(as == null ? 0 : as.round, as == null ? List.of() : as.in, s != null, won, as == null ? 0 : as.staked, Money.balance(p), paid, above(p, as == null ? null : as.contest));
-        Net.send(p, new ColosseumPayload(c.id(), c.name(), Optional.ofNullable(as).map(x -> x.contest), standing, as == null ? List.of() : List.copyOf(as.heroes), as == null ? Map.of() : as.bodies,
-                lines(p, c.id(), 2).stream().map(Component::getString).toList(), s == null && !Scenes.at(c.id()).isEmpty()));
+        if (as != null && s == null) enters = new ColosseumPayload.Enters(as.choices, as.hero == null ? Optional.empty() : Optional.of(as.hero.as.species()), as.hero == null ? "" : as.hero.as.name());
+        else if (as != null && as.hero != null) enters = new ColosseumPayload.Enters(List.of(), Optional.of(as.hero.as.species()), as.hero.as.name());
+        var standing = new ColosseumPayload.Standing(as == null ? 0 : as.round, as == null ? List.of() : as.in, s != null, won, as == null ? 0 : as.staked, Money.balance(p), paid, as == null ? 0 : as.above);
+        Net.send(p, new ColosseumPayload(c.id(), c.name(), Optional.ofNullable(as).map(x -> x.contest.inviting(List.of())), standing, as == null ? List.of() : List.copyOf(as.heroes), as == null ? Map.of() : as.bodies,
+                lines(p, c.id(), 2).stream().map(Component::getString).toList(), enters, s == null && !Scenes.at(c.id()).isEmpty()));
     }
 
-    /** The championship as this player would fight it: with their heroes who are by, the best fighters first. */
-    private static Optional<Session> prepare(ServerPlayer p, RivalCity c, Championship open) {
-        List<Fighter> heroes = new ArrayList<>();
+    /**
+     * The championship as this player would enter it: with their heroes who are by, the best fighters first, and its guests. Empty if the hero
+     * who should stand in for them can't.
+     */
+    private static Optional<Session> prepare(ServerPlayer p, RivalCity c, Championship open, Optional<UUID> standsIn) {
+        Map<UUID, Hero> who = new HashMap<>();
         Map<UUID, Genome> bodies = new HashMap<>();
+        List<StandIns.Hero> by = new ArrayList<>();
+        for (Hero h : Heroes.with(p)) if (p.serverLevel().getEntity(h.id()) instanceof CreatureEntity e && e.genome().isPresent()) {
+            who.put(h.id(), h);
+            bodies.put(h.id(), e.genome().get());
+            by.add(new StandIns.Hero(h.id(), h.level(Skill.CLAWS), Trials.build(e.genome().get())));
+        }
+        RaceRules.Medium in = RaceRules.medium(open.contest(), land(p, c.id(), Colosseums.of(p.server, c.id()).map(a -> a.at(0, 1, 0)).orElse(p.blockPosition())) == ColosseumLand.SEA);
+        List<StandIns.Hero> offered = StandIns.offered(by, open.contest(), in);
+        if (standsIn.isPresent() && offered.stream().noneMatch(h -> h.id().equals(standsIn.get()))) return Optional.empty();
+
         String home = RivalCities.townOf(p.server, p.getUUID()).map(Town::name).orElse("");
-        for (Hero h : Heroes.with(p).stream().sorted(Comparator.comparingInt((Hero h) -> -h.level(Skill.CLAWS)).thenComparing(Hero::id)).toList())
-            if (heroes.size() < ColosseumRules.HEROES && p.serverLevel().getEntity(h.id()) instanceof CreatureEntity e && e.genome().isPresent()) {
-                heroes.add(new Fighter(h.name(), home, h.id(), Math.min(5, 2 + h.level(Skill.CLAWS) / 75)));
-                bodies.put(h.id(), e.genome().get());
-            }
-        Championship with = open.with(heroes);
+        List<Fighter> heroes = StandIns.beside(by, standsIn).stream().map(h -> fighter(who.get(h.id()), home)).toList();
+        List<Guest> guests = Guests.of(p, c, open);
+        for (Guest g : guests) bodies.put(g.id(), g.body());
+        Championship with = open.inviting(guests).received().with(heroes);
         for (Fighter f : with.rivals()) if (!bodies.containsKey(f.species())) Championships.body(p, f.species()).ifPresent(g -> bodies.put(f.species(), g));
         Set<Integer> mine = new HashSet<>();
         for (int i = 0; i < heroes.size(); i++) mine.add(Championship.FIGHTERS - 1 - i);
-        return Optional.of(new Session(c.id(), p.server, with, null, bodies, mine));
+        Session s = new Session(c.id(), p.server, with, null, bodies, mine);
+        for (int i = 0; i < guests.size(); i++) s.heavier.put(GuestRules.place(i), above(guests.get(i).body(), with));
+        s.above = above(p, with);
+        if (standsIn.isPresent()) {
+            Fighter as = fighter(who.get(standsIn.get()), home);
+            var lead = HeroFights.lead(p, who.get(as.species()), as.grade());
+            if (lead.isEmpty() || !(p.serverLevel().getEntity(as.species()) instanceof CreatureEntity e)) return Optional.empty();
+            s.hero = new StandIn(as, lead.get(), e.getMaxHealth(), e.getAttributeValue(Attributes.ATTACK_DAMAGE), e.getAttributeValue(Attributes.ARMOR));
+            s.above = above(bodies.get(as.species()), with);
+        }
+        List<ColosseumPayload.Choice> choices = new ArrayList<>();
+        choices.add(new ColosseumPayload.Choice(Optional.empty(), "", Trials.fit(StandIns.fit(open.contest(), in, Forms.genome(p).map(Trials::build).orElse(Build.PLAIN))), above(p, with)));
+        for (StandIns.Hero h : offered) choices.add(new ColosseumPayload.Choice(Optional.of(h.id()), who.get(h.id()).name(), Trials.fit(StandIns.fit(open.contest(), in, h.body())), above(bodies.get(h.id()), with)));
+        s.choices = List.copyOf(choices);
+        return Optional.of(s);
     }
+
+    /** A hero as one of those who enter. Their own id is what their body goes by. */
+    private static Fighter fighter(Hero h, String home) { return new Fighter(h.name(), home, h.id(), Math.min(5, 2 + h.level(Skill.CLAWS) / 75)); }
 
     public static void chosen(ServerPlayer p, ColosseumActionPayload msg) {
         Session s = SESSIONS.get().get(p.getUUID());
         switch (msg.action()) {
-            case ColosseumActionPayload.FIGHT -> fight(p, msg.city(), msg.bet());
+            case ColosseumActionPayload.FIGHT -> fight(p, msg.city(), msg.bet(), msg.hero());
             case ColosseumActionPayload.PRACTICE -> practise(p, msg.city());
             case ColosseumActionPayload.GIVE_UP -> { if (s != null && s.state == State.WAITING) leave(p, "gave_up"); }
             case ColosseumActionPayload.WATCH -> watch(p, msg.city());
+            case ColosseumActionPayload.SEND -> { // only to see how it would be
+                Colosseums.Arena a = Colosseums.of(p.server, msg.city()).orElse(null);
+                if (s == null && Scenes.of(p) == null && a != null && !besieged(p.server, msg.city()) && by(p, msg.city(), a)) RivalCityData.get(p.server).get(msg.city()).ifPresent(c -> view(p, c, null, msg.hero()));
+            }
             default -> { }
         }
     }
@@ -507,7 +568,10 @@ public final class ColosseumFights {
     }
 
     /** Enters the championship, or goes into its next round, with a bet on it. */
-    public static boolean fight(ServerPlayer p, UUID city, int bet) {
+    public static boolean fight(ServerPlayer p, UUID city, int bet) { return fight(p, city, bet, Optional.empty()); }
+
+    /** The same. @param hero who enters in the player's place. It is settled with the first round, and asked no more after it */
+    public static boolean fight(ServerPlayer p, UUID city, int bet, Optional<UUID> hero) {
         Session s = SESSIONS.get().get(p.getUUID());
         if (s != null && (s.contest == null || s.state != State.WAITING || !s.city.equals(city))) return refuse(p, "already");
         Colosseums.Arena a = Colosseums.of(p.server, city).orElse(null);
@@ -516,13 +580,17 @@ public final class ColosseumFights {
         if (Weapons.book(p.server, p.getUUID()).weapons().size() >= WeaponBook.MOST_WEAPONS) return refuse(p, "full");
         if (s == null) {
             RivalCity c = RivalCityData.get(p.server).get(city).orElse(null);
-            s = c == null ? null : open(p.server, city).flatMap(x -> prepare(p, c, x)).orElse(null);
-            if (s == null) return refuse(p, "none");
+            if (c == null || open(p.server, city).isEmpty()) return refuse(p, "none");
+            s = prepare(p, c, open(p.server, city).get(), hero).orElse(null);
+            if (s == null) return refuse(p, "hero");
         }
+        boolean enters = s.scene == null;
         if (s.round == 0) giveBack(p); // from before the game stopped
         int put = Math.max(0, Math.min(ColosseumRules.MOST_BET, bet));
         if (put > 0 && !Money.pay(p, put, MoneyRules.GAMES)) return refuse(p, "money");
         if (put > 0) data(p.server).update(k -> k.bet(p.getUUID(), put));
+        List<Guest> guests = s.contest.guests();
+        if (enters) open(p.server, city).filter(x -> !x.guests().equals(guests)).ifPresent(x -> data(p.server).update(k -> k.opened(x.inviting(guests)))); // from now on it is settled who comes
         s.staked += ColosseumRules.pays(put, s.round, data(p.server).get().won().getOrDefault(p.getUUID(), 0));
         if (s.scene != null) begin(p, s);
         else come(p, s);
@@ -534,9 +602,7 @@ public final class ColosseumFights {
         s.state = State.COMING;
         SESSIONS.get().put(p.getUUID(), s);
         BlockPos by = s.duel != null ? p.blockPosition() : Colosseums.of(p.server, s.city).map(a -> a.at(0, 1, 0)).orElse(p.blockPosition());
-        String land = p.level().getBiome(by).unwrapKey().map(k -> k.location().toString()).orElse("");
-        Dwelling home = RivalCityData.get(p.server).get(s.city).map(RivalCity::dwelling).orElse(Dwelling.LAND);
-        s.scene = Scenes.open(p, s.city, ColosseumLand.of(home, CampPlan.biome(land).name()), new Scene.Fight() {
+        s.scene = Scenes.open(p, s.city, land(p, s.city, by), new Scene.Fight() {
             @Override
             public void ready(Scene scene) {
                 ServerPlayer now = player(s);
@@ -569,6 +635,12 @@ public final class ColosseumFights {
         });
     }
 
+    /** The land whose colosseum a city's fights are brought to. */
+    private static ColosseumLand land(ServerPlayer p, UUID city, BlockPos by) {
+        String land = p.level().getBiome(by).unwrapKey().map(k -> k.location().toString()).orElse("");
+        return ColosseumLand.of(RivalCityData.get(p.server).get(city).map(RivalCity::dwelling).orElse(Dwelling.LAND), CampPlan.biome(land).name());
+    }
+
     /** It never came to a fight: the championship stays open, and the bet is theirs again. */
     private static void callOff(ServerPlayer p, Session s) {
         SESSIONS.get().remove(p.getUUID());
@@ -594,22 +666,28 @@ public final class ColosseumFights {
         s.match = s.duel != null ? new Championship.Match(List.of(List.of(Championship.YOU), List.of(1))) : s.contest.round(round, s.in).stream().filter(m -> m.side(Championship.YOU) >= 0).findFirst().orElseThrow();
         s.mySide = s.match.side(Championship.YOU);
         s.points = new int[s.match.sides().size()];
-        s.above = above(p, s.contest);
+        if (s.hero == null) s.above = above(p, s.contest);
+        for (int guest : s.heavier.keySet()) if (s.in.contains(guest)) s.reached.put(guest, round + 1);
         if (TrialRules.race(how)) s.race = new RaceRun(s.scene, RaceRules.medium(how, s.scene.plan().drowned()), s.city.getLeastSignificantBits() + (s.contest == null ? 0 : s.contest.seed()));
         else open(p, s);
         for (int side = 0; side < s.match.sides().size(); side++) {
             List<Integer> on = s.match.sides().get(side);
             for (int i = 0; i < on.size(); i++) {
                 double[] at = s.race != null ? s.race.start(side, s.match.sides().size()) : s.scene.plan().start(side, s.match.sides().size(), i, on.size());
-                if (on.get(i) == Championship.YOU) {
+                if (on.get(i) == Championship.YOU && s.hero == null) {
                     stand(p, s, at);
                     if (s.race != null) s.race.add(p, Championship.YOU, at, BodyClass.gate(s.above));
                 } else add(s, s.at(on.get(i)), on.get(i), side, at);
             }
         }
+        if (s.hero != null) {
+            if (s.ring.stream().noneMatch(i -> i.number == Championship.YOU)) { leave(p, "hero_gone"); return; }
+            Scenes.sits(p, s.scene);
+        }
         ready(p, s);
         if (s.duel != null) s.duel.begun.run();
         else if (s.race != null) Notify.news(p, Notify.Tone.HINT, "contest.city.round_race", round + 1, Championship.ROUNDS, s.match.size(), s.match.through());
+        else if (s.hero != null) Notify.news(p, Notify.Tone.HINT, "contest.city.round_hero", round + 1, Championship.ROUNDS, s.match.sides().size(), s.match.sides().getFirst().size(), s.hero.as.name());
         else Notify.news(p, Notify.Tone.HINT, "contest.city.round", round + 1, Championship.ROUNDS, s.match.sides().size(), s.match.sides().getFirst().size());
         Notify.news(p, Notify.Tone.HINT, "contest.city.how", Trials.name(how), Trials.tests(how));
     }
@@ -660,9 +738,12 @@ public final class ColosseumFights {
         s.yielded = false;
         s.perched = 0;
         s.scene.fighting(false);
-        p.setHealth(p.getMaxHealth());
+        whole(p, s);
         s.level().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_DRUM.get(), SoundSource.NEUTRAL, 1.4f, .9f + .1f * s.round);
     }
+
+    /** The player is whole again, if it is they who fight. */
+    private static void whole(ServerPlayer p, Session s) { if (s.hero == null) p.setHealth(p.getMaxHealth()); }
 
     /** One more opponent for a practice fight, on nobody's side but their own. */
     private static void sendIn(ServerPlayer p, Session s) {
@@ -680,13 +761,25 @@ public final class ColosseumFights {
         Genome g = s.bodies.get(f.species());
         if (g == null) g = SpeciesRegistry.get(s.server).find(f.species()).map(Species::body).orElse(null);
         if (g == null) return;
-        CreatureEntity c = Championships.fighter(s.level(), f, g, TAG, s.scene.at(at[0], at[1], at[2]), (float) at[3], new UUID(s.city.getLeastSignificantBits(), side), number * 31L + s.round);
+        Vec3 to = s.scene.at(at[0], at[1], at[2]);
+        UUID fights = new UUID(s.city.getLeastSignificantBits(), side);
+        CreatureEntity c = number == Championship.YOU ? copy(s, to, (float) at[3], fights) : Championships.fighter(s.level(), f, g, TAG, to, (float) at[3], fights, number * 31L + s.round);
         if (c == null) return;
         c.setRingSide(s.practice() ? RingSide.ALONE : RingSide.of(side, s.mySide));
         if (!s.scene.letIn(() -> s.level().addFreshEntity(c))) return;
         s.ring.add(new In(c, number, side));
-        if (s.race != null) s.race.add(c, number, s.build(f.species()), s.contest != null ? s.contest.spread(s.round, number) : RaceRules.spread(s.level().getRandom().nextLong()), at);
+        if (s.race != null) s.race.add(c, number, s.build(f.species()), s.contest != null ? s.contest.spread(s.round, number) : RaceRules.spread(s.level().getRandom().nextLong()), at, BodyClass.gate(s.above(number)));
         else s.fight.add(c, side, f.grade());
+    }
+
+    /** A copy of the hero who stands in for the player, whole and as strong as they are themselves. They stay where they were, whatever becomes of it. */
+    private static CreatureEntity copy(Session s, Vec3 at, float yaw, UUID side) {
+        CreatureEntity c = HeroFights.copy(s.level(), side, s.hero.lead).orElse(null);
+        if (c == null) return null;
+        c.moveTo(at.x, at.y, at.z, yaw, 0);
+        c.addTag(TAG);
+        Championships.fights(c, s.hero.health, s.hero.attack, s.hero.armour, s.hero.as.name());
+        return c;
     }
 
     private static In in(Session s, Entity e) {
@@ -712,7 +805,7 @@ public final class ColosseumFights {
     /** A new fight on the sand, with the player in it. Edges as {@link ColosseumPlan#onSand} has them. */
     private static void open(ServerPlayer p, Session s) {
         s.fight = new RingFight(s.level(), s.scene.at(0, 0, 0), ColosseumPlan.LONG - EDGE, ColosseumPlan.SHORT - EDGE, s.level().getRandom().nextLong());
-        s.fight.add(p, s.mySide);
+        if (s.hero == null) s.fight.add(p, s.mySide);
         if (s.how() == Contest.STAND) s.fight.stand(e -> e instanceof ServerPlayer x ? Forms.genome(x).map(Trials::build).orElse(Build.PLAIN) : s.ring.stream().filter(i -> i.body == e).findFirst().map(i -> s.build(s.at(i.number).species())).orElse(Build.PLAIN));
     }
 
@@ -738,6 +831,7 @@ public final class ColosseumFights {
             leave(p, "siege");
             return;
         }
+        if (s.hero != null && p.server.getTickCount() % 20 < LOOK && !HeroFights.able(p, s.hero.as.species())) { leave(p, "hero_gone"); return; }
         if (s.state == State.WAITING) {
             if ((s.time += LOOK) >= ColosseumRules.REST) leave(p, "left");
             return;
@@ -757,7 +851,7 @@ public final class ColosseumFights {
             else if (s.race == null && inSeats(s, i.body)) back(s, i.body);
             else i.body.setAirSupply(i.body.getMaxAirSupply());
         }
-        if (!s.yielded) {
+        if (s.up()) {
             if (inSeats(s, p)) back(s, p);
             s.perched = s.race == null && perches(s, p) ? s.perched + LOOK : 0;
             if (s.perched > PERCHED) back(s, p);
@@ -769,12 +863,14 @@ public final class ColosseumFights {
             return;
         }
         if (s.race != null) {
+            if (s.hero != null && s.time % 20 < LOOK) s.race.runs().stream().filter(r -> r.racer() == Championship.YOU).findFirst().ifPresent(r ->
+                    Notify.bar(p, Notify.Tone.HINT, "contest.race.hero", s.hero.as.name(), r.gates(), RaceRules.ALL, RaceRules.place(s.race.runs(), Championship.YOU), s.match.size()));
             if (s.race.over(s.match.through())) decided(p, s, RaceRules.order(s.race.runs()).stream().map(r -> s.match.side(r.racer())).limit(s.match.through()).toList());
             return;
         }
         Set<Integer> stand = new HashSet<>();
         for (In i : s.ring) stand.add(i.side);
-        if (!s.yielded) stand.add(s.mySide);
+        if (s.up()) stand.add(s.mySide);
         if (s.how() == Contest.STAND) {
             if (s.time % 20 < LOOK) score(p, s);
             if (TrialRules.settled(s.points, stand, s.match.through()) || s.time >= TrialRules.ticks(Contest.STAND)) decided(p, s, best(p, s, stand));
@@ -803,9 +899,10 @@ public final class ColosseumFights {
     /** A second of a stand: a point for everybody in the ring, and everybody is told and shown how it is. */
     private static void score(ServerPlayer p, Session s) {
         for (In i : s.ring) if (s.fight.inRing(i.body)) s.points[i.side]++;
-        if (!s.yielded && s.fight.inRing(p)) s.points[s.mySide]++;
+        if (s.up() && s.fight.inRing(p)) s.points[s.mySide]++;
         int others = java.util.stream.IntStream.range(0, s.points.length).filter(i -> i != s.mySide).map(i -> s.points[i]).max().orElse(0);
-        Notify.bar(p, Notify.Tone.HINT, s.yielded || s.fight.inRing(p) ? "contest.stand.in" : "contest.stand.out", s.points[s.mySide], others, Math.max(0, TrialRules.ticks(Contest.STAND) - s.time) / 20);
+        if (s.hero != null) Notify.bar(p, Notify.Tone.HINT, "contest.stand.hero", s.hero.as.name(), s.points[s.mySide], others, Math.max(0, TrialRules.ticks(Contest.STAND) - s.time) / 20);
+        else Notify.bar(p, Notify.Tone.HINT, s.yielded || s.fight.inRing(p) ? "contest.stand.in" : "contest.stand.out", s.points[s.mySide], others, Math.max(0, TrialRules.ticks(Contest.STAND) - s.time) / 20);
         Vec3 mid = s.middle();
         for (ServerPlayer x : s.level().players()) if (x.position().distanceTo(mid) < ColosseumPlan.HALF) Net.send(x, new RacePayload(List.of(BlockPos.containing(mid)), -1, (float) TrialRules.ring(), false));
     }
@@ -814,13 +911,13 @@ public final class ColosseumFights {
     private static List<Integer> best(ServerPlayer p, Session s, Set<Integer> stand) {
         double[] left = new double[s.match.sides().size()];
         for (In i : s.ring) left[i.side] += i.body.getHealth() / i.body.getMaxHealth();
-        if (!s.yielded) left[s.mySide] += p.getHealth() / p.getMaxHealth();
+        if (s.up()) left[s.mySide] += p.getHealth() / p.getMaxHealth();
         return java.util.stream.IntStream.range(0, left.length).boxed().sorted(Comparator.comparingInt((Integer i) -> -s.points[i]).thenComparingInt(i -> stand.contains(i) ? 0 : 1).thenComparingDouble(i -> -left[i])).limit(s.match.through()).toList();
     }
 
     /** The match is over, and these sides go on. */
     private static void decided(ServerPlayer p, Session s, List<Integer> best) {
-        if (s.race != null && s.race.in() == RaceRules.Medium.AIR && !p.onGround()) back(s, p); // the lid goes on again, and a fall would hurt from now on
+        if (s.race != null && s.race.in() == RaceRules.Medium.AIR && s.hero == null && !p.onGround()) back(s, p); // the lid goes on again, and a fall would hurt from now on
         clear(s);
         if (s.duel != null) {
             boolean won = best.contains(s.mySide);
@@ -834,20 +931,26 @@ public final class ColosseumFights {
             List<Integer> on = next(s, best);
             end(p, s);
             Fighter w = s.contest.champion(s.round + 1, on, s.field());
-            p.setHealth(p.getMaxHealth());
+            guests(s, s.round + 1, on, false);
+            whole(p, s);
             Notify.news(p, Notify.Tone.NOTE, "contest.city.lost", w.name(), w.from());
             return;
         }
         s.in = next(s, best);
         s.round++;
         cheer(s);
-        p.setHealth(p.getMaxHealth());
+        whole(p, s);
         if (s.round >= Championship.ROUNDS) { champion(p, s); return; }
+        if (s.hero != null) { // down from their seat, to speak to the keeper
+            Scenes.rises(p, s.scene);
+            stand(p, s, s.scene.plan().start(0, 2, 0, 1));
+        }
         s.state = State.WAITING;
         s.scene.fighting(false);
         s.time = 0;
         keeper(p, s);
-        Notify.bar(p, Notify.Tone.NEWS, s.yielded ? "contest.city.side_won" : "contest.city.won");
+        if (s.yielded && s.hero != null) Notify.bar(p, Notify.Tone.NEWS, "contest.city.side_won_hero", s.hero.as.name());
+        else Notify.bar(p, Notify.Tone.NEWS, s.yielded ? "contest.city.side_won" : "contest.city.won");
         RivalCityData.get(p.server).get(s.city).ifPresent(c -> view(p, c, s));
     }
 
@@ -860,8 +963,19 @@ public final class ColosseumFights {
         return List.copyOf(on);
     }
 
+    /** It is over for the guests too: their owners hear how far they came. @param in who is left before {@code round}, whose matches nobody sees any more */
+    private static void guests(Session s, int round, List<Integer> in, boolean siege) {
+        RivalCity c = RivalCityData.get(s.server).get(s.city).orElse(null);
+        if (c == null) return;
+        for (int i = 0; i < s.contest.guests().size(); i++) {
+            int number = GuestRules.place(i), before = s.reached.getOrDefault(number, 0);
+            Guests.over(s.server, c, s.contest.contest(), s.contest.guests().get(i), siege ? before : Math.max(before, s.contest.reached(round, in, s.field(), number)), siege);
+        }
+    }
+
     private static void champion(ServerPlayer p, Session s) {
         end(p, s);
+        guests(s, Championship.ROUNDS, s.in, false);
         data(p.server).update(k -> k.champion(p.getUUID()));
         Weapons.win(p.server, p.getUUID(), s.contest.prize().design(), s.contest.prize().quality(), "championship");
         if (s.staked > 0) Money.earn(p, s.staked, MoneyRules.GAMES);
@@ -869,7 +983,8 @@ public final class ColosseumFights {
         Town t = RivalCities.townOf(p.server, p.getUUID()).orElse(null);
         int liked = c == null || t == null ? 0 : Influence.gain(p.server, t, c, ColosseumRules.INFLUENCE, LoyaltySource.CHAMPIONSHIP, Influence.renown(p.server, t).total());
         String name = c == null ? "" : c.name();
-        Notify.event(p, "rival", "contest.city.champion", name, Championships.title(s.contest.prize()));
+        if (s.hero != null) Notify.event(p, "rival", "contest.city.champion_hero", s.hero.as.name(), name, Championships.title(s.contest.prize()));
+        else Notify.event(p, "rival", "contest.city.champion", name, Championships.title(s.contest.prize()));
         if (s.staked > 0) Notify.news(p, Notify.Tone.NEWS, "contest.city.bet_won", Money.text(s.staked));
         if (c != null && t != null) Champions.won(p, c, t);
         if (liked > 0) Notify.news(p, Notify.Tone.NEWS, "contest.city.liked", name, liked);
@@ -913,6 +1028,7 @@ public final class ColosseumFights {
         }
         List<Integer> others = new ArrayList<>(s.in);
         Fighter w = s.contest.champion(s.round, others, s.field());
+        guests(s, s.round, others, how.equals("siege"));
         Notify.news(p, Notify.Tone.NOTE, "contest.city." + how, w.name(), w.from());
     }
 
@@ -972,7 +1088,13 @@ public final class ColosseumFights {
     private static int side(Session s, Entity e) {
         In i = in(s, e);
         if (i != null) return i.side;
-        return e instanceof ServerPlayer p && SESSIONS.get().get(p.getUUID()) == s && !s.yielded ? s.mySide : -1;
+        return e instanceof ServerPlayer p && SESSIONS.get().get(p.getUUID()) == s && s.up() ? s.mySide : -1;
+    }
+
+    /** How many classes somebody in a match is above its championship's. */
+    private static int above(Session s, Entity e) {
+        In i = e == null ? null : in(s, e);
+        return i != null ? s.above(i.number) : e instanceof ServerPlayer p && SESSIONS.get().get(p.getUUID()) == s ? s.above : 0;
     }
 
     /** The last word on a blow, when armour and all else have had theirs: one that would go too far puts them out and does no harm. */
@@ -981,8 +1103,8 @@ public final class ColosseumFights {
         if (v.level().isClientSide) return;
         Session s = isFighter(v) ? of(v) : v instanceof ServerPlayer p ? SESSIONS.get().get(p.getUUID()) : null;
         if (s == null || s.state != State.FIGHT || s.race != null) return;
-        if (s.above > 0 && v instanceof ServerPlayer) e.setNewDamage((float) (e.getNewDamage() * BodyClass.takes(s.above)));
-        else if (s.above > 0 && e.getSource().getEntity() instanceof ServerPlayer) e.setNewDamage((float) (e.getNewDamage() * BodyClass.deals(s.above)));
+        int hit = above(s, v), by = above(s, e.getSource().getEntity());
+        if (hit > 0 || by > 0) e.setNewDamage((float) (e.getNewDamage() * BodyClass.takes(hit) * BodyClass.deals(by)));
         if (!TrialRules.yields(s.how(), v.getHealth(), e.getNewDamage(), v.getMaxHealth())) return;
         In i = in(s, v);
         if (i == null && e.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
@@ -993,6 +1115,10 @@ public final class ColosseumFights {
             s.fight.out(v);
             if (p != null && s.contest != null) Notify.news(p, Notify.Tone.NOTE, "contest.city.yield");
             return;
+        }
+        if (i.number == Championship.YOU) {
+            s.yielded = true;
+            if (p != null) Notify.news(p, Notify.Tone.NOTE, "contest.city.yield_hero", s.hero.as.name());
         }
         s.fight.out(i.body);
         if (e.getSource().getEntity() == p) s.beaten++;
@@ -1029,6 +1155,37 @@ public final class ColosseumFights {
 
     public static boolean waits(ServerPlayer p) { return SESSIONS.get().containsKey(p.getUUID()) && SESSIONS.get().get(p.getUUID()).state == State.WAITING; }
 
+    /** The hero who fights for a player now, as they stand on the sand. */
+    public static Optional<CreatureEntity> forTestsHero(ServerPlayer p) { return body(p, Championship.YOU); }
+
+    /** Somebody in a player's match by their number. */
+    public static Optional<CreatureEntity> body(ServerPlayer p, int number) {
+        return Optional.ofNullable(SESSIONS.get().get(p.getUUID())).flatMap(s -> s.ring.stream().filter(i -> i.number == number).findFirst()).map(In::body);
+    }
+
+    /** The championship as a player fights it, with their heroes and its guests. */
+    public static Optional<Championship> forTestsEntered(ServerPlayer p) { return Optional.ofNullable(SESSIONS.get().get(p.getUUID())).map(s -> s.contest); }
+
+    /** Who a player could enter as now: the lines on how they suit it, by hero, with the player's own under their own id. */
+    public static Map<UUID, Component> forTestsChoices(ServerPlayer p, RivalCity c) {
+        Map<UUID, Component> out = new HashMap<>();
+        open(p.server, c.id()).flatMap(x -> prepare(p, c, x, Optional.empty())).ifPresent(s -> s.choices.forEach(x -> out.put(x.hero().orElse(p.getUUID()), x.fit())));
+        return out;
+    }
+
+    /** Who would be in a city's championship if a player entered it now themselves, and how far the first guest would come if the player left at once (0 without a guest). */
+    public static Optional<Map.Entry<Championship, Integer>> forTestsWould(ServerPlayer p, RivalCity c) {
+        return open(p.server, c.id()).flatMap(x -> prepare(p, c, x, Optional.empty())).map(s -> Map.entry(s.contest, s.contest.guests().isEmpty() ? 0 : Math.max(1, s.contest.reached(0, Championship.everybody(), s.field(), GuestRules.place(0)))));
+    }
+
+    /** How many classes above the championship's somebody in a player's match counts as. */
+    public static int forTestsAbove(ServerPlayer p, CreatureEntity c) { return above(SESSIONS.get().get(p.getUUID()), c); }
+
+    public static void forTestsAbove(ServerPlayer p, CreatureEntity c, int above) {
+        Session s = SESSIONS.get().get(p.getUUID());
+        s.heavier.put(in(s, c).number, above);
+    }
+
     /** The points of the player's side in a stand, and the most of another. */
     public static int[] forTestsPoints(ServerPlayer p) {
         Session s = SESSIONS.get().get(p.getUUID());
@@ -1050,7 +1207,7 @@ public final class ColosseumFights {
     /** Has what is open in a city be held for another class, or be from before there were any. */
     public static void forTestsKept(MinecraftServer server, UUID city, Optional<BodyClass> held) {
         Championship c = data(server).get().open().get(city);
-        data(server).update(k -> k.opened(new Championship(c.city(), c.day(), c.prize(), c.lords(), c.rivals(), c.seed(), c.contest(), held)));
+        data(server).update(k -> k.opened(new Championship(c.city(), c.day(), c.prize(), c.lords(), c.rivals(), c.seed(), c.contest(), held, c.guests())));
     }
 
     /** What a player who hears of a city's championship is told. */

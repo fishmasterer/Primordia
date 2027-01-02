@@ -260,12 +260,7 @@ public final class Championships {
         c.setGenome(body);
         c.setGroupOwner(Owner.settlement(side)); // no settlement there is: nobody commands it
         ContestRules.Strength is = TrialRules.shaped(Trials.build(body), f.grade());
-        set(c, Attributes.MAX_HEALTH, is.health());
-        set(c, Attributes.ATTACK_DAMAGE, is.attack());
-        set(c, Attributes.ARMOR, is.armour());
-        c.setHealth(c.getMaxHealth());
-        c.setCustomName(Component.literal(f.name()).withStyle(ChatFormatting.GOLD));
-        c.setCustomNameVisible(true);
+        fights(c, is.health(), is.attack(), is.armour(), f.name());
         // Those who are any good carry a weapon of their own. It makes them no stronger.
         if (f.grade() > 1 && !Weapons.fits(Optional.of(body)).isEmpty()) {
             Random random = new Random(seed);
@@ -273,6 +268,16 @@ public final class Championships {
             c.showWeaponOnly(CarvingRules.prize(fits.get(random.nextInt(fits.size())), f.grade() > 2 ? 2 : 1, java.util.Set.of(), random));
         }
         return c;
+    }
+
+    /** Gives a fighter exactly this health, attack and armour, whole, under a name over its head. */
+    static void fights(CreatureEntity c, double health, double attack, double armour, String name) {
+        set(c, Attributes.MAX_HEALTH, health);
+        set(c, Attributes.ATTACK_DAMAGE, attack);
+        set(c, Attributes.ARMOR, armour);
+        c.setHealth(c.getMaxHealth());
+        c.setCustomName(Component.literal(name).withStyle(ChatFormatting.GOLD));
+        c.setCustomNameVisible(true);
     }
 
     /** Makes an attribute come to exactly {@code to}, whatever the body gives. */

@@ -64,13 +64,13 @@ final class RaceRun {
     /** Where racer {@code i} of {@code n} begins, as {@code ColosseumPlan.start} has it. */
     double[] start(int i, int n) { return course.start(i, n); }
 
-    /** A creature comes in, which does nothing of its own accord from now on. */
-    void add(CreatureEntity c, int number, Build b, double spread, double[] start) {
+    /** A creature comes in, which does nothing of its own accord from now on. @param each as for a player */
+    void add(CreatureEntity c, int number, Build b, double spread, double[] start, int each) {
         c.joinCrowd();
         c.goals().removeAllGoals(g -> true);
         c.setNoGravity(true);
         Medium by = course.in == Medium.AIR && b.air() <= 0 ? Medium.GROUND : course.in;
-        racers.add(new Racer(c, number, start, by, course.way(by), b.pace(course.in) * spread, (racers.size() % 4 - 1.5) * BESIDE, 0));
+        racers.add(new Racer(c, number, start, by, course.way(by), b.pace(course.in) * spread, (racers.size() % 4 - 1.5) * BESIDE, each));
     }
 
     /** @param each the ticks every gate costs them ({@link dev.primordia.core.contest.BodyClass#gate}) */
