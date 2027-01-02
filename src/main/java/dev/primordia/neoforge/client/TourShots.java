@@ -65,7 +65,7 @@ final class TourShots {
 
     static void say(Minecraft mc, String... commands) { for (String c : commands) mc.player.connection.sendCommand(c); }
 
-    /** The body over the hotbar: whole, armoured, torn, ill, hungry, in the water and with food in hand. */
+    /** The hearts, hunger and armour: whole, armoured, just hurt, ill, mending, low and in the water. */
     private static boolean bar(Minecraft mc, int t) {
         switch (t) {
             case 30 -> DevShots.shot(mc, "bar-1-whole");

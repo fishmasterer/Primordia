@@ -1,10 +1,10 @@
 package dev.primordia.neoforge.client.death;
 
-import dev.primordia.core.body.BodyBar;
 import dev.primordia.core.death.Fate;
 import dev.primordia.core.death.LastScene;
-import dev.primordia.neoforge.client.BodyHud;
+import dev.primordia.core.hud.Hearts;
 import dev.primordia.neoforge.client.ClientForms;
+import dev.primordia.neoforge.client.HeartsHud;
 import dev.primordia.neoforge.client.ui.Fine;
 import dev.primordia.neoforge.client.ui.FinePress;
 import dev.primordia.neoforge.client.ui.Tidepool;
@@ -21,12 +21,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The words of a creature's last scene ({@link DeathView}): its name, what it fell to, the body's bar stripped to the bone, what its life
+ * The words of a creature's last scene ({@link DeathView}): its name, what it fell to, its hearts going out, what its life
  * was, and what stays and what comes along. It is Minecraft's own death screen to the game and to other mods, which ask for that.
  */
 public final class FellScreen extends DeathScreen {
     /** How high the words stand over the lower edge, in fine pixels. */
-    private static final int HIGH = 134;
+    private static final int HIGH = 122;
     private final boolean only;
     private FinePress again, leave;
     private boolean sure, sent;
@@ -127,9 +127,10 @@ public final class FellScreen extends DeathScreen {
             f.alpha(rises);
             f.shade(0, f.h - HIGH - 46, f.w, HIGH + 46, (int) (0xE6 * rises) << 24 | 0x0B0706, true);
         }
-        // Its own bar, as it was over the hotbar, comes up under its name.
-        double unit = 1 / Fine.from(1), low = height - BodyHud.OVER, top = low + (height - (HIGH - 33) * unit - low) * rises;
-        ClientForms.self().ifPresent(form -> BodyHud.draw(g, minecraft.player, form, width / 2.0 - BodyBar.W / 4.0, top));
+        // Its hearts come up from over the hotbar to stand under its name, and go out.
+        double unit = 1 / Fine.from(1), low = height - 39, top = Math.round(low + (height - (HIGH - 31) * unit - low) * rises);
+        int hearts = minecraft.player == null ? 10 : Math.clamp((int) Math.ceil(minecraft.player.getMaxHealth() / 2), 1, 20);
+        HeartsHud.row(g, hearts, Hearts.left(hearts, t), Math.round(width / 2.0 - (8 * hearts + 1) / 2.0), top);
         try (Fine f = Fine.open(g)) {
             double x = f.w / 2, y = f.h - HIGH;
             f.alpha(cut.line(t, 0));
@@ -137,10 +138,10 @@ public final class FellScreen extends DeathScreen {
             f.say(Component.literal(only ? tr("only", fate(life)) : fate(life)), x, y + 14, Fine.THEM_TEXT, 0.5);
             if (life != null) {
                 f.alpha(cut.line(t, 1));
-                facts(f, life, x, y + 61);
+                facts(f, life, x, y + 49);
                 f.alpha(cut.line(t, 2));
-                f.say(Component.literal(stays(life)), x, y + 76, 0xFFD5DDD3, 0.5);
-                if (!only) f.say(Component.literal(tr("comes")), x, y + 87, 0xFF9FF5E4, 0.5);
+                f.say(Component.literal(stays(life)), x, y + 64, 0xFFD5DDD3, 0.5);
+                if (!only) f.say(Component.literal(tr("comes")), x, y + 75, 0xFF9FF5E4, 0.5);
             }
             f.alpha(1);
         }

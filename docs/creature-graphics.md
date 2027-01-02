@@ -245,6 +245,8 @@ teaches it for sure (`MobParts.bred`). `MobBalanceTests` compares each with ever
 - it gives the same or more than a part that was worth having, for the same price or less;
 - it buys more of any stat per point of complexity than today's best detail or body part, since those can be stacked.
 
+A part's glow is added to its own colour, so a pale part needs a faint one (alpha 20 to 40). The Breeze coil's was 150 to 190 and it showed as flat white patches.
+
 ## Necks
 
 Each kind of home body has a neck of its own (`Neck`): how long, how steep, how bent and how thick. Heavy bodies, shells, toads and insects have short ones or none, hunters' just clear the shoulders, and grazers, deer and tall birds hold their heads high. Each species' is up to 15% longer or shorter than its kind's, by its id. It is read from the body when a creature is drawn and never saved.

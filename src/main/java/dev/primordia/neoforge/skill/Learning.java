@@ -42,6 +42,7 @@ public final class Learning {
         WorldClock.everyPlayer(EVERY, p -> {
             Past.look(p);
             learn(p);
+            Bearings.tell(p);
         });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
             if (!(e.getEntity() instanceof ServerPlayer p)) return;

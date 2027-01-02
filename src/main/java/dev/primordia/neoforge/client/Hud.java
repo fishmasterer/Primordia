@@ -406,10 +406,10 @@ public final class Hud {
         g.pose().popPose();
     }
 
-    /** Where your own face stands, left of the hotbar; or would, when your whole body isn't over it ({@link BodyHud}) with its face. */
+    /** Where your own face stands, left of the hotbar. */
     private static double youLeft(Fine f, Minecraft mc) {
         boolean offhandLeft = !mc.player.getOffhandItem().isEmpty() && mc.player.getMainArm() == HumanoidArm.RIGHT;
-        return f.w / 2 - 91 / f.unit - (offhandLeft ? 29 / f.unit : 0) - (BodyHud.on() ? 4 : 8 + Fine.MEDAL);
+        return f.w / 2 - 91 / f.unit - (offhandLeft ? 29 / f.unit : 0) - 8 - Fine.MEDAL;
     }
 
     /** How far right the bottom left corner is free: up to the DNA and the level's bare number. */
@@ -421,7 +421,7 @@ public final class Hud {
     /** Left of the hotbar: your own face, with your level or size over the DNA you can spend. {@code brief} is for where the words don't fit. */
     static void you(Fine f, Minecraft mc, String words, String brief, int colour) {
         double x = youLeft(f, mc), taken = CivCorner.right(cornerFree(f, mc));
-        if (!BodyHud.on()) ClientForms.self().ifPresent(s -> f.medal(FaceStills.Who.of(s.genome), x, f.h - 21, false));
+        ClientForms.self().ifPresent(s -> f.medal(FaceStills.Who.of(s.genome), x, f.h - 21, false));
         String count = Tidepool.number(ClientState.dna());
         f.say(Component.literal(Tidepool.font().width(words) > x - 6 - taken ? brief : words), x - 4, f.h - 23, colour, 1); // half a splitscreen has no room for words
         float partial = mc.getTimer().getGameTimeDeltaPartialTick(false);
@@ -771,7 +771,7 @@ public final class Hud {
     // ---- diet beside the hunger bar ------------------------------------------------------------------------
 
     static void diet(GuiGraphics g, Minecraft mc, int w, int h) {
-        if (mc.gameMode == null || !mc.gameMode.canHurtPlayer() || BodyHud.on()) return; // the belly shows what it is filled with
+        if (mc.gameMode == null || !mc.gameMode.canHurtPlayer()) return;
         var form = ClientForms.self().orElse(null);
         if (form == null) return;
         String icon = switch (Diet.of(form.genome, PartDataLoader.INSTANCE)) {

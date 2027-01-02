@@ -80,11 +80,12 @@ def breeze_coil():
     that wind round the body."""
     s = Sculpt("breeze_coil", limb("smooth", 74)); b = s.bone("gust")
 
-    def air(c):
-        fray = hash2(fl(c.x + 30) // 2, 4, 1) * 2
-        if abs(c.n[1]) > 0.5 and c.z + 2.5 > 4 - fray: return None
-        return ("lit", WIND[int(max(0, min(4, (c.z + 2.5) * 0.8 + 1.2 * hash2(fl(c.x + 30), fl(c.z + 30), 2))))], 150)
-    s.box(b, (-4.5, -0.5, -2.5), (9, 1, 5), mat=air); s.box(b, (-4, 0.4, -3), (8, 1, 2), mat=lambda c: ("lit", WIND[0 if hash2(fl(c.x + 30), 5) < 0.7 else 1], 190))
+    def air(c):  # a low light: it is added to colours that are pale already, and more of it turns the whole coil flat white
+        row = c.z + 2.5
+        if row > 3.5 - hash2(fl(c.x + 30) // 2, 4, 1) * 2: return None
+        if 1 < row < 2 and hash2(fl(c.x + 30) // 3, 8) < 0.7: return None  # slits that the body shows through
+        return ("lit", WIND[int(max(0, min(4, 1 + row * 0.8 + 1.2 * hash2(fl(c.x + 30), fl(c.z + 30), 2))))], 24)
+    s.box(b, (-4.5, -0.5, -2.5), (9, 1, 5), mat=air); s.box(b, (-4, 0.4, -3), (8, 1, 2), mat=lambda c: ("lit", WIND[0 if hash2(fl(c.x + 30), 5) < 0.3 else 1 if c.z < -2 else 2], 36))
     fine_part(s, "DETAIL", 0.6, 0.55, 0, False, glow=True)
 
 

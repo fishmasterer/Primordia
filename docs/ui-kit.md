@@ -207,9 +207,8 @@ bars over the scene, drawn at two dots per GUI pixel. The pack column and the Cr
 - Down the right edge: the stage's goal with a thin line, then the next chore, each with its count in gold. They go under
   effect icons and toasts, and step aside for a befriending, a performance and any open screen.
 - Over the hotbar for a moment: an instinct prompt, its key drawn as a key.
-- Over the hotbar: your own body, which is your health, hunger, armour and air (`docs/body-bar.md`). With it off, Minecraft's own, and a diet icon beside the hunger bar
-  (survival only).
-- Over your body, only while a planet's hazard is reaching you or wearing off (`client/HazardHud.java`): ten marks of
+- Over the hotbar: Minecraft's hearts, hunger and armour in our colours (`docs/hearts.md`). Beside the hunger bar: diet icon (survival only).
+- Over the hunger bar, only while a planet's hazard is reaching you or wearing off (`client/HazardHud.java`): ten marks of
   what it takes from your body (breath, water, inner fire, shell, sight), how it feels for a moment beside them, and from
   halfway the seconds left. The hazard also closes in from the edge of the screen (`hazardEdges` in the client config).
   The rules are in `core/voyage/HazardSense.java`, the art in `tools/art/make_hazards.py`.
@@ -303,7 +302,8 @@ pack compare with a boss, what wins a rival over. Shift (sneak on a controller) 
 once (`lookMoreKnown` in the client config). The name is teal for your own, warm red for an alpha, apex, giant or an enemy, gold for a tribe's or a city's.
 Mod blocks get their name, and a Nest its level, residents and food (`network/LookNest`). `core/anim/LabelSpot` keeps it whole on the screen and off the
 crosshair, and `core/anim/LookFocus` fades it. A creature with a label shows no name tag, and the label
-gives way to the picture of a befriending. `./gradlew runClient -Pshots=hud` takes pictures.
+gives way to the picture of a befriending. Over an apex whose bar is up it shows for 4 seconds of looking, once, and after that only with Shift
+(`core/anim/FirstLook`): the bar has its name and health, and nobody needs to be told at every look that they are outmatched. `./gradlew runClient -Pshots=hud` takes pictures.
 
 ## Tooltips
 

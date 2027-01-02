@@ -9,6 +9,7 @@ import dev.primordia.core.civ.rival.TradeRank;
 import dev.primordia.core.diorama.Daylight;
 import dev.primordia.core.diorama.Setting;
 import dev.primordia.core.look.FaceInput;
+import dev.primordia.core.skill.Bearing;
 import dev.primordia.core.skill.Growth;
 import dev.primordia.core.skill.ScoutRules;
 import dev.primordia.core.skill.Sheet;
@@ -706,6 +707,7 @@ public final class SkillScreen extends Screen {
         List<String> lines = new ArrayList<>(List.of(lacks ? Tidepool.tr("skill." + s.id() + ".lacks") + "." : you() ? Tidepool.tr("skill." + s.id() + ".gives", (Object[]) gives(s, level)) : Tidepool.tr("hero.skill." + s.id() + ".gives", HeroScreen.amount(s, level)) + "."));
         lines.add(Tidepool.tr(you() ? "skill." + s.id() + ".trains" : "hero.skill." + s.id() + ".grows"));
         if (!lacks && level < Skill.TOP) lines.add(learns(growth(), s, level));
+        if (!lacks && you() && Bearing.SHOWN.contains(s)) lines.add(Tidepool.tr("skill.bearing", Tidepool.tr("skill.bearing." + Bearing.of(level).id())));
         if (s == Skill.SCOUTING) lines.addAll(senses(person().body(), level));
         double next = level >= Skill.TOP ? 1 : sheet().value(s) - level;
         Component title = Tidepool.title(name(s) + " " + level);

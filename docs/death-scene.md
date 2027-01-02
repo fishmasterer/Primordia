@@ -2,7 +2,7 @@
 
 When a hatched player dies, "You died!" does not come. The view rises out of the creature's eyes and goes slowly round its body, on the side with the most room and
 with whoever did it behind it. The colour and the light go out of the land. Its hide blows away in its own colours and its bones stay: they are its real
-[old bones](old-bones.md), where its things are. Under it stand its name, what it fell to, its body bar with nothing but bones, what this life was (how long,
+[old bones](old-bones.md), where its things are. Under it stand its name, what it fell to, its hearts, which go out one by one, what this life was (how long,
 how far, hunted, befriended) and what becomes of its things. Then you hatch, and the shell of your egg breaks before your eyes.
 
 - **Nobody waits.** The button can be pressed after a second (Minecraft's own time), and Enter presses it. Dying again within three minutes is a short scene.
@@ -21,7 +21,7 @@ how far, hunted, befriended) and what becomes of its things. Then you hatch, and
 
 ## Advancements
 
-They come as entries of the Journal: the thing pinned on a scrap of hide, and its name written as you look on, then underlined. A task's scrap is tied with thongs, a
-goal's held by knobs of bone, a challenge's by gilt claws (`client/ui/PopUp`, art from `tools/art/make_ui_fine.py`).
+They come as entries of the Journal: the thing in a frame, and its name written as you look on, then underlined. A task's frame is bone, a
+goal's has knobs of bone, a challenge's is gilt with claws (`client/ui/PopUp`, art from `tools/art/make_ui_fine.py`).
 
 `-Pshots=tour` plays all of this in the real game (`client/TourShots`).

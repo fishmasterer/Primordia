@@ -180,7 +180,7 @@ public final class PlayerFormClient {
             Minecraft mc = Minecraft.getInstance();
             boolean right = mc.player.getMainArm() == HumanoidArm.RIGHT;
             var shown = self.shown(MobPowerClient.bare(mc.player));
-            FirstPersonBody.render(shown.genome(), shown.rig(), e.getSwingProgress(), e.getEquipProgress(), right,
+            FirstPersonBody.render(shown.genome(), shown.rig(), e.getSwingProgress(), e.getEquipProgress(), right, self.marks(),
                     e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight());
         }
 
@@ -266,7 +266,6 @@ public final class PlayerFormClient {
             dev.primordia.neoforge.client.CreatureMeshes.clear();
             dev.primordia.neoforge.client.ui.HudAnim.clear();
             dev.primordia.neoforge.client.ui.FaceStills.clear();
-            BodyHud.clear();
             dev.primordia.neoforge.client.ui.BodyStills.clear();
             dev.primordia.neoforge.client.ui.Toasts.clear();
             dev.primordia.neoforge.client.ui.SideBody.clear();

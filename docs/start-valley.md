@@ -47,7 +47,7 @@ world's clock alone (`core/moment/Watch`), so friends see it in the same place. 
 
 | Time | What |
 | --- | --- |
-| First moment | The eyes open on the ledge: "Your last day as a human", then the goal. The mouse turns the view from the start, the feet are free after 5 seconds (`DayMoments.Waking`) |
+| First moment | The eyes open on the ledge, and the goal is written over the valley: "Make a Nest before dark". Nothing before the choice at the Nest says what becomes of them, neither here nor on the Journal's first page (the Guide does, for who looks it up). The mouse turns the view from the start, the feet are free after 5 seconds (`DayMoments.Waking`) |
 | Before dawn | One star with four rays stands low beyond the valley, in the first view |
 | Morning | It comes nearer and is seen to be a dark shape, pale with the air between |
 | 5,400 to 6,600 | It hangs 250 blocks over the Nest spot. It passes the sun, and its shadow crosses the shore from west to east |

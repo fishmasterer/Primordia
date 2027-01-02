@@ -256,7 +256,7 @@ public final class RhythmClient {
 
         private static final java.util.Set<ResourceLocation> BARS = java.util.Set.of(VanillaGuiLayers.PLAYER_HEALTH, VanillaGuiLayers.ARMOR_LEVEL, VanillaGuiLayers.FOOD_LEVEL,
                 VanillaGuiLayers.VEHICLE_HEALTH, VanillaGuiLayers.AIR_LEVEL, ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "stamina"),
-                ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "exposure"), BodyHud.LAYER);
+                ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "exposure"));
 
         /** The action bar and item names would sit under the song: they wait until it ends. So do the bars where there is no room. */
         @SubscribeEvent

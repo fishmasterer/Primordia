@@ -43,6 +43,7 @@
     "DoorLightMixin",
     "EntityLightMixin",
     "GameRendererMixin",
+    "GuiMixin",
     "HorizonMixin",
     "InventoryPreviewMixin",
     "KeyMappingMixin",
