@@ -6,6 +6,7 @@ import dev.primordia.core.weapon.CarvingRules.Prize;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.SplittableRandom;
 import java.util.UUID;
 import java.util.function.IntFunction;
@@ -19,8 +20,9 @@ import java.util.function.IntFunction;
  * @param lords  how many of the fighters are lords
  * @param rivals the fifteen others; the player is {@link #YOU}, and rival {@code i} here is fighter {@code i + 1}
  * @param contest how it is held ({@link TrialRules#holds}). One from before there was more than one is a fight
+ * @param held    the class it is held for: that of its host's people. Empty for one from before there were classes, until somebody works it out
  */
-public record Championship(UUID city, long day, Prize prize, int lords, List<Fighter> rivals, long seed, Contest contest) {
+public record Championship(UUID city, long day, Prize prize, int lords, List<Fighter> rivals, long seed, Contest contest, Optional<BodyClass> held) {
     public static final int YOU = 0, FIGHTERS = 16, ROUNDS = 4;
 
     /** Sides that meet, by the numbers of who is on them. The half of the sides that stands longest goes on. */
@@ -41,7 +43,10 @@ public record Championship(UUID city, long day, Prize prize, int lords, List<Fig
 
     public Championship { rivals = List.copyOf(rivals); }
 
-    public Championship(UUID city, long day, Prize prize, int lords, List<Fighter> rivals, long seed) { this(city, day, prize, lords, rivals, seed, Contest.FIGHT); }
+    public Championship(UUID city, long day, Prize prize, int lords, List<Fighter> rivals, long seed) { this(city, day, prize, lords, rivals, seed, Contest.FIGHT, Optional.empty()); }
+
+    /** The same, held for a class. */
+    public Championship in(BodyClass c) { return new Championship(city, day, prize, lords, rivals, seed, contest, Optional.of(c)); }
 
     /**
      * What those who enter bring to it, for the matches that nobody watches.
@@ -61,7 +66,7 @@ public record Championship(UUID city, long day, Prize prize, int lords, List<Fig
     public Championship with(List<Fighter> heroes) {
         List<Fighter> in = new ArrayList<>(rivals);
         for (int i = 0; i < heroes.size() && i < in.size() - lords; i++) in.set(in.size() - 1 - i, heroes.get(i));
-        return new Championship(city, day, prize, lords, in, seed, contest);
+        return new Championship(city, day, prize, lords, in, seed, contest, held);
     }
 
     /** Everybody, as the first round finds them. */
@@ -113,7 +118,7 @@ public record Championship(UUID city, long day, Prize prize, int lords, List<Fig
         return on.stream().flatMap(List::stream).sorted().toList();
     }
 
-    /** For a fight, where nobody's body counts for more than how good they are at it. */
+    /** With everybody in the same body, where only how good they are counts. */
     public List<Integer> settle(int round, Match m) { return settle(round, m, Field.PLAIN); }
 
     private double might(List<Integer> side, Field field) {

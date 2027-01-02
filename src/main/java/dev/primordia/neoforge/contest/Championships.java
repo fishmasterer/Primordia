@@ -4,6 +4,7 @@ import dev.primordia.core.contest.Contest;
 import dev.primordia.core.contest.ContestRules;
 import dev.primordia.core.contest.Contests;
 import dev.primordia.core.contest.Fighter;
+import dev.primordia.core.contest.TrialRules;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.ownership.Owner;
 import dev.primordia.core.species.Species;
@@ -249,7 +250,7 @@ public final class Championships {
         return fighter(s.level, f, body, TAG, new Vec3(at.getX() + .5, at.getY(), at.getZ() + .5), 0, new UUID(s.contest.seed(), f.grade()), s.contest.seed() + s.round);
     }
 
-    /** Someone who fights in a contest, not yet in the world: {@code f}'s body with their grade's strength and a weapon to look at. */
+    /** Someone who fights in a contest, not yet in the world: {@code f}'s body with their grade's strength as that body shapes it, and a weapon to look at. */
     static CreatureEntity fighter(ServerLevel level, Fighter f, Genome body, String tag, Vec3 at, float yaw, UUID side, long seed) {
         CreatureEntity c = Primordia.CREATURE.get().create(level);
         if (c == null) return null;
@@ -258,14 +259,14 @@ public final class Championships {
         c.addTag(tag);
         c.setGenome(body);
         c.setGroupOwner(Owner.settlement(side)); // no settlement there is: nobody commands it
-        ContestRules.Strength is = ContestRules.strength(f.grade());
+        ContestRules.Strength is = TrialRules.shaped(Trials.build(body), f.grade());
         set(c, Attributes.MAX_HEALTH, is.health());
         set(c, Attributes.ATTACK_DAMAGE, is.attack());
         set(c, Attributes.ARMOR, is.armour());
         c.setHealth(c.getMaxHealth());
         c.setCustomName(Component.literal(f.name()).withStyle(ChatFormatting.GOLD));
         c.setCustomNameVisible(true);
-        // Those who are any good carry a weapon of their own. How strong they are is their grade's all the same.
+        // Those who are any good carry a weapon of their own. It makes them no stronger.
         if (f.grade() > 1 && !Weapons.fits(Optional.of(body)).isEmpty()) {
             Random random = new Random(seed);
             List<dev.primordia.core.weapon.Piece.Family> fits = List.copyOf(Weapons.fits(Optional.of(body)));

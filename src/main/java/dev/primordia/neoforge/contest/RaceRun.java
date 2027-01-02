@@ -44,14 +44,14 @@ final class RaceRun {
         Run run;
         double far;
 
-        Racer(LivingEntity body, int number, double[] start, Medium by, RaceCourse.Way way, double pace, double aside) {
+        Racer(LivingEntity body, int number, double[] start, Medium by, RaceCourse.Way way, double pace, double aside, int each) {
             this.body = body;
             this.start = start;
             this.by = by;
             this.way = way;
             this.pace = pace;
             this.aside = aside;
-            run = new Run(number, 0, 0, 0);
+            run = new Run(number, 0, 0, 0, each);
         }
     }
 
@@ -70,11 +70,12 @@ final class RaceRun {
         c.goals().removeAllGoals(g -> true);
         c.setNoGravity(true);
         Medium by = course.in == Medium.AIR && b.air() <= 0 ? Medium.GROUND : course.in;
-        racers.add(new Racer(c, number, start, by, course.way(by), b.pace(course.in) * spread, (racers.size() % 4 - 1.5) * BESIDE));
+        racers.add(new Racer(c, number, start, by, course.way(by), b.pace(course.in) * spread, (racers.size() % 4 - 1.5) * BESIDE, 0));
     }
 
-    void add(ServerPlayer p, int number, double[] start) {
-        racers.add(new Racer(p, number, start, null, null, 0, 0));
+    /** @param each the ticks every gate costs them ({@link dev.primordia.core.contest.BodyClass#gate}) */
+    void add(ServerPlayer p, int number, double[] start, int each) {
+        racers.add(new Racer(p, number, start, null, null, 0, 0, each));
         if (course.in == Medium.AIR) Wings.race(p, true);
     }
 
@@ -130,7 +131,7 @@ final class RaceRun {
         Racer r = racer(p);
         if (r == null) return;
         List<Run> all = runs();
-        int place = RaceRules.place(all, r.run.racer()), owes = (r.run.under() * RaceRules.penalty() + 19) / 20;
+        int place = RaceRules.place(all, r.run.racer()), owes = (r.run.owes() + 19) / 20;
         if (r.run.gates() >= RaceRules.ALL) Notify.bar(p, Notify.Tone.NEWS, "contest.race.home", place, all.size());
         else if (owes > 0) Notify.bar(p, Notify.Tone.HINT, "contest.race.gate_under", r.run.gates(), RaceRules.ALL, place, all.size(), owes);
         else Notify.bar(p, Notify.Tone.HINT, "contest.race.gate", r.run.gates(), RaceRules.ALL, place, all.size());

@@ -47,7 +47,7 @@ Each fight has a colosseum of its own in another world, as an apex's challenge h
 - The prize is a won weapon of tier III, or of tier IV with 3 lords or more. It suits the nearest player who heard of it. All of it is settled and saved when it opens.
 - Four rounds. Each round draws everybody who is left into matches of two or four sides, with up to four on each. Half the sides go on, whole, and the last round is one against one.
   Only the player's own match is fought. The stronger side wins the others more often.
-- Fighters have their species' body and speed, but their grade's health, attack and armour. Lords are of grade 5, and with 3 or more one of them of grade 6.
+- Fighters have their species' body and speed. Their health, attack and armour are their grade's as their body shapes them (below). Lords are of grade 5, and with 3 or more one of them of grade 6.
 - Whoever would be left with 30% of their health yields and is out of the match. If the player's side still wins, they go on with it. After two minutes the sides with the most health left go on.
 - Before each round the player may bet up to 150 on themselves. A bet pays 4, 3, 2.2 and 1.6 times in the four rounds, less 0.3 for each championship won before, and never less than 1.1.
   It is paid only to the champion.
@@ -55,6 +55,22 @@ Each fight has a colosseum of its own in another world, as an apex's challenge h
 - There is one try. Being beaten, leaving, giving up and logging out all lose it, and so does resting for more than five minutes between two rounds. After a crash, or when the server stops, it is still open and the bets are given back.
 - During a round nobody else can hurt a fighter, and a fighter hurts nobody else. Nobody gets out of the others' reach: barriers nobody sees close the seats off, and the air over everything on the sand that a fighter couldn't follow onto (`ColosseumLid`). Slopes, tops a block high and narrow ones of two stay open. Wings, gliders and jump packs don't work there, but for wings in the air course. Whoever gets up there all the same is put back on the sand.
 - The player's side is blue, with an arrow over each and an outline. The other sides are red, yellow and pink, and in practice everybody is orange (`RingSide`). A fighter wears the colour as a cloth, and has it on its name and in the list before the round. Nobody enters in creative mode or without room for the prize. One player at a time fights in a city's championship, but several can practise.
+
+## What a body is worth
+
+The grade sets the scale, and the body shapes it. Each of a fighter's health, attack and armour is the grade's, multiplied by
+
+`(what the body has / what a middling body has) ^ weight`, and never by less than 0.75 or more than 1.1.
+
+| | A middling body has | Weight |
+| --- | --- | --- |
+| Health | 14 | 0.8 |
+| Attack | 4 | 0.5 |
+| Defence | 4.7 | 0.5 |
+
+- It holds for whoever isn't a player in a championship, in practice and when a lord is challenged, and for the matches nobody watches. Players fight with what they have.
+- Middling is what half of 5,200 species have that are drawn as the game draws those of rival cities. For defence that is 5: with 4.7 the grades stay as strong as they were. On average a grade's health is multiplied by 0.96, its attack by 0.98 and its armour by 0.95.
+- `TrialTests` measures both again, so that a change to the parts that shifts them is noticed.
 
 ## The contest
 
@@ -87,8 +103,8 @@ A ring in the middle of the sand, 6 blocks from its middle to its edge.
 - Each second, each fighter who stands in it is a point for their side. Whoever has yielded, at 30% as in the fight, scores no more.
 - After 90 seconds the half of the sides with the most points goes on. Equal points go by who still stands, then by health. It ends sooner only if nothing can change any more.
 - In the ring a push is multiplied by 1.45 over the body's size, from 0.6 to 1.5. So a big body is hard to move, and a small one flies out. Size is the measure scouts see a body by.
-- A body that lives on plants alone is pushed half as far in the ring and hurt 30% less there. Without that a herd won fewer than half of its own contest.
-- In matches nobody watches, size times defence decides, with the fighter's grade.
+- A body braces by its defence: the push is also multiplied by 12 / (12 + defence), but never by less than 0.5.
+- In matches nobody watches, how well they fight and how little a push moves them decide.
 
 ### The race
 
@@ -110,28 +126,60 @@ Eight gates round the sand, three times round. It is everybody for themselves, i
 - **5 Standing** with the other cities of the host's civilization. They think as one, so it counts once.
 - **Champion of that people**, for good. No lord of a people that lives like them turns down their challenge on the road ([roaming-parties.md](roaming-parties.md#challenging-a-lord)).
 
+### Classes
+
+A championship is held for one of three classes of bodies: that of its host's people. It is settled and saved with the prize. One from before there were classes has the class its host has now.
+The news of it, the colosseum's screen, the Atlas and the city's sheet name it.
+
+| Class | Complexity, as the Creature editor counts it |
+| --- | --- |
+| Light class | under 64 |
+| Middle class | 64 to 82 |
+| Heavy class | 83 and more |
+
+- A third of the rival species that the game draws are in each (`BodyClass`; `TrialTests` counts them).
+- Anybody may enter. For each class that a player's body is above it, their blows do 15% less harm, they take 15% more, and each gate of a race costs them half a second. The screen before the round says so.
+- A player of a lighter class fights as they are. So do all others, whatever their class: lords from other cities, and heroes.
+- There are no classes in practice, nor when a lord is challenged on the road.
+
 ### Who wins what
 
-`TrialTests` draws 2,000 pairs for each contest from the bodies the parts give, and plays each one against one by the contest's own rules. The player's own numbers stand on both sides, so only the bodies differ.
+`TrialTests` draws 40,000 pairs for each contest from the bodies the parts give, and plays each one against one by the contest's own rules. Both are soldiers of grade 3, so only the bodies differ.
 Shares of 100 won by each people:
 
 | | Fight | Long bout | Stand | Air course | Sea race |
 | --- | --- | --- | --- | --- | --- |
-| Hunting pack | 46 | 49 | 45 | 36 | 49 |
-| Herd | 50 | 50 | **56** | 36 | 40 |
-| Tank | 57 | **59** | 54 | 37 | 41 |
-| Wing | 45 | 45 | 47 | **100** | 39 |
-| School | 55 | 53 | 59 | 36 | **100** |
-| Hidden hunter | 49 | 46 | 44 | 66 | 44 |
-| Burrower | 53 | 53 | 51 | 56 | 41 |
-| Scrounger | 46 | 45 | 42 | 38 | 43 |
+| Hunting pack | **53** | 54 | 53 | 36 | 49 |
+| Herd | 51 | 51 | **50** | 35 | 42 |
+| Tank | 62 | **63** | 63 | 39 | 42 |
+| Wing | 44 | 44 | 46 | **100** | 42 |
+| School | 47 | 47 | 44 | 36 | **99** |
+| Hidden hunter | 42 | 42 | 41 | 64 | 42 |
+| Burrower | 49 | 49 | 52 | 55 | 42 |
+| Scrounger | 51 | 51 | 51 | 35 | 42 |
 
-- The fight was left as it is, so a pack has no edge in it: who wins one goes by grade far more than by body.
+- Tanks are the best at their own contest, and packs second best at theirs, after tanks.
+- **Two aims are missed.** Packs were meant to win at least 56 of 100 fights, and herds 56 stands. Of the bodies drawn, half of the packs have less than 5 attack, 4 defence and 14 health, which is hardly above the middle of all.
+  Half of the herds have less than 3 attack and 3 defence, which is under it. No weights, bounds or bracing tried (some 600 sets) brought either to 56. That would take grazers' parts that give more of one of the three.
+- The bounds on what a body does are narrow for the same reason. With 0.7 and 1.45, and half the weight on each of the three, burrowers win 65 fights and 68 stands, and herds 42 stands.
 - A few peoples have some with wings or fins too, which is why not all others win the same share of a race.
+
+Within a class the shares are others, as peoples don't have their bodies alike in each. Both are of the class here, of 8,000 pairs. No wings and hardly a burrower are light:
+
+| | Light: fight, long bout, stand | Middle | Heavy |
+| --- | --- | --- | --- |
+| Hunting pack | 60, 61, 59 | 55, 54, 54 | 49, 49, 49 |
+| Herd | 50, 49, 50 | 56, 56, 55 | 54, 54, 53 |
+| Tank | 56, 57, 61 | 59, 60, 60 | 67, 67, 67 |
+| Wing | | | 44, 44, 45 |
+| School | 30, 29, 26 | 44, 44, 42 | 52, 53, 52 |
+| Hidden hunter | 50, 50, 50 | 36, 34, 35 | 44, 44, 43 |
+| Burrower | | 45, 45, 49 | 48, 47, 51 |
+| Scrounger | 53, 54, 55 | 55, 56, 56 | 42, 41, 40 |
 
 ### Not yet
 
-Classes by how complex a body is, guests from other players' towns, a hero who stands in for you, the hunt and the dig.
+Guests from other players' towns, a hero who stands in for you, the hunt and the dig.
 
 ## Practice
 
@@ -150,8 +198,9 @@ Until 0.42 a tribe held them at its Totem, with eight fighters and three bouts. 
 | `core/civ/ColosseumDoor`, `Colosseum`, `ColosseumGate` | What stands in or by the city: the whole building, or the gatehouse |
 | `core/civ/rival/ColosseumSite` | The spots outside a city and how their ground is judged |
 | `neoforge/civ/rival/Colosseums` | Choosing the ground and building. Gatehouses are saved as `primordia_colosseum_gates`, whole ones from before as `primordia_colosseums` |
-| `core/contest/Championship` | One championship: who enters, how each round is drawn, who wins what nobody watches |
-| `core/contest/TrialRules`, `TrialTuning`, `Build` | The contests: which a city holds, points, pushes, yielding, odds, and when a lord accepts a challenge |
+| `core/contest/Championship` | One championship: who enters, how each round is drawn, who wins what nobody watches, and the class it is held for |
+| `core/contest/BodyClass` | The three classes, and what it costs a player to be above one |
+| `core/contest/TrialRules`, `TrialTuning`, `Build` | What a body makes of its grade, and the contests: which a city holds, points, pushes, yielding, odds, and when a lord accepts a challenge |
 | `core/contest/RaceCourse`, `RaceRules` | The gates and the ways round them, the pace of a body, what counts as through, and the order |
 | `core/contest/ColosseumRules` | When one opens, the fighters, the prize, bets and practice |
 | `neoforge/contest/ColosseumFights` | The keeper, the crowd and the fights. A fight is only in memory |

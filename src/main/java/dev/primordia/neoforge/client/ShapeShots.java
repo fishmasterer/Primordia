@@ -127,7 +127,7 @@ final class ShapeShots {
             var lord = new ContestRules.Guest("Redcrag", g.id(), "Kerrak");
             var soldier = new ContestRules.Guest("Mossback", g.id(), "Ooli");
             Championship c = ColosseumRules.open(new java.util.UUID(1, 1), 3, List.of(lord, soldier, lord), List.of("Karrek", "Oolin", "Dessa"), List.of(soldier), java.util.Set.of(), WeaponBook.EMPTY.known(), 11)
-                    .with(List.of(new Fighter("Ash", "Home", g.id(), 4)));
+                    .with(List.of(new Fighter("Ash", "Home", g.id(), 4))).in(dev.primordia.core.contest.BodyClass.LIGHT);
             List<Integer> in = Championship.everybody();
             for (int r = 0; r < m % 3; r++) { // the player's side goes on each time
                 List<Integer> on = new java.util.ArrayList<>();
@@ -139,7 +139,7 @@ final class ShapeShots {
                 in = on.stream().sorted().toList();
             }
             boolean quiet = m % 3 == 2;
-            mc.setScreen(new ColosseumScreen(new ColosseumPayload(c.city(), "Redcrag", quiet ? Optional.empty() : Optional.of(c), new ColosseumPayload.Standing(quiet ? 0 : m % 3, in, m % 3 == 1, 0, m % 3 * 200, 640, false),
+            mc.setScreen(new ColosseumScreen(new ColosseumPayload(c.city(), "Redcrag", quiet ? Optional.empty() : Optional.of(c), new ColosseumPayload.Standing(quiet ? 0 : m % 3, in, m % 3 == 1, 0, m % 3 * 200, 640, false, quiet ? 0 : 1),
                     List.of(Championship.FIGHTERS - 1), java.util.Map.of(g.id(), g), quiet ? List.of("Mossback holds a championship, 840 blocks to the north. The prize: Fine Long Hook.") : List.of(), m % 3 == 0)));
         }
         if (m >= 0 && at == STEP - 2) DevShots.shot(mc, "colosseum-" + SIZES[m / 3][0] + "-" + (m % 3 + 1));

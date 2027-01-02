@@ -127,7 +127,7 @@ A player who belongs to a town can challenge a lord met on the road at their peo
 - A pack, a herd, a tank, a wing and a school have their own contest. Hidden hunters and burrowers fight. Scroungers can't be challenged.
 - **The page says before you ask** whether they will. They always do for a champion of their people. Otherwise they do if their city doesn't think ill of the town, or if they are Martial. A lord who was challenged by anybody in the last 5 days says no to all.
 - Not one who is with an army, at a siege, beaten and on the way home, in hiding or held. Not within 64 blocks of a place under siege, nor by a player in an assault. A challenge settles a meeting on the road and nothing else.
-- It is one against one, in a colosseum of its own, by the contest's rules. The lord is of grade 5, as in a championship. It counts toward the fights a server holds at once. If there is no room, the challenge isn't used up.
+- It is one against one, in a colosseum of its own, by the contest's rules. The lord is of grade 5, as their body shapes it, as in a championship. There are no classes. It counts toward the fights a server holds at once. If there is no room, the challenge isn't used up.
 - **If you win**, the meeting is over. Their party leaves you and your town's parties alone for 3 days, unless your town attacks it. Their city thinks 5 better of the town. The town's first win over each lord gives 8 Influence with their city. They are easier to win over too ([winning-a-lord-over.md](winning-a-lord-over.md)).
 - **If you lose**, or leave, their city thinks 3 worse of the town. You are back before them with no more health than you came with, and the meeting goes on as it was.
 - Nobody dies, nobody is taken captive and there is no loot.

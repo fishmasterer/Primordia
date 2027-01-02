@@ -38,8 +38,9 @@ public record ColosseumPayload(UUID city, String name, Optional<Championship> co
      * @param staked   what their bets so far pay if they win it all
      * @param money    what they have on them
      * @param paidDay  whether they were paid for a practice fight today
+     * @param above    how many classes their body is above the one it is held for
      */
-    public record Standing(int round, List<Integer> in, boolean entered, int won, int staked, int money, boolean paidDay) {
+    public record Standing(int round, List<Integer> in, boolean entered, int won, int staked, int money, boolean paidDay, int above) {
         static final StreamCodec<ByteBuf, Standing> STREAM_CODEC = StreamCodec.of((b, s) -> {
             ByteBufCodecs.VAR_INT.encode(b, s.round);
             NUMBERS.encode(b, s.in);
@@ -48,8 +49,9 @@ public record ColosseumPayload(UUID city, String name, Optional<Championship> co
             ByteBufCodecs.VAR_INT.encode(b, s.staked);
             ByteBufCodecs.VAR_INT.encode(b, s.money);
             ByteBufCodecs.BOOL.encode(b, s.paidDay);
+            ByteBufCodecs.VAR_INT.encode(b, s.above);
         }, b -> new Standing(ByteBufCodecs.VAR_INT.decode(b), NUMBERS.decode(b), ByteBufCodecs.BOOL.decode(b), ByteBufCodecs.VAR_INT.decode(b),
-                ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.BOOL.decode(b)));
+                ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.BOOL.decode(b), ByteBufCodecs.VAR_INT.decode(b)));
     }
 
     private static final StreamCodec<ByteBuf, List<Integer>> NUMBERS = ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(Championship.FIGHTERS));

@@ -153,7 +153,7 @@ public final class TownSheetGameTests {
             helper.assertTrue(seen.getString("Kind").equals("rival") && !seen.getBoolean("Known"), "It is a rival it has only seen: " + seen);
             helper.assertTrue(SheetTags.rows(seen).size() == 4 && SheetTags.rows(seen).stream().allMatch(r -> !r.word().isEmpty() && r.row().value() == 0 && r.row().causes().isEmpty()), "And no number is sent: " + seen);
             CompoundTag folk = seen.getCompound("Folk");
-            helper.assertTrue(!folk.getString("Way").isEmpty() && !folk.getString("Contest").isEmpty() && !folk.getString("Waking").isEmpty() && !folk.contains("Likes") && !folk.contains("Dislikes") && !folk.contains("Food"), "How its people live, and not what they like: " + seen);
+            helper.assertTrue(!folk.getString("Way").isEmpty() && !folk.getString("Contest").isEmpty() && !folk.getString("Waking").isEmpty() && !folk.getString("Class").isEmpty() && !folk.contains("Likes") && !folk.contains("Dislikes") && !folk.contains("Food"), "How its people live, and not what they like: " + seen);
             var atlas = dev.primordia.neoforge.civ.rival.Atlas.view(p).orElseThrow().cities().stream().filter(x -> x.name().equals("Farholm")).findFirst().orElseThrow();
             helper.assertTrue(atlas.people().equals(folk), "The Atlas says the same: " + atlas.people());
             data.put(met.withLoyalty(60).withHeld(Optional.of(new CityStanding.Held(HeldKind.KINDRED, 0, false, true))));

@@ -3,6 +3,7 @@ package dev.primordia.neoforge.contest;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.core.contest.BodyClass;
 import dev.primordia.core.contest.Championship;
 import dev.primordia.core.people.Contest;
 import dev.primordia.core.weapon.CarvingRules.Prize;
@@ -65,7 +66,8 @@ public final class ChampionshipsData extends WorldStore<ChampionshipsData.Kept> 
             WorldCodecs.field(Codec.INT, "Lords", 0).forGetter(Championship::lords),
             Codec.list(ContestsData.FIGHTER).fieldOf("Rivals").forGetter(Championship::rivals),
             WorldCodecs.field(Codec.LONG, "Seed", 0L).forGetter(Championship::seed),
-            WorldCodecs.unless(WorldCodecs.byId(Contest::byId, Contest::id, "contest"), "Contest", Contest.FIGHT).forGetter(Championship::contest)
+            WorldCodecs.unless(WorldCodecs.byId(Contest::byId, Contest::id, "contest"), "Contest", Contest.FIGHT).forGetter(Championship::contest),
+            WorldCodecs.optional(WorldCodecs.byId(BodyClass::byId, BodyClass::id, "class"), "Class").forGetter(Championship::held)
     ).apply(i, Championship::new)).validate(c -> c.whole() ? DataResult.success(c) : DataResult.error(() -> "a championship of " + c.rivals().size()));
 
     static final Codec<Kept> CODEC = RecordCodecBuilder.create(i -> i.group(
