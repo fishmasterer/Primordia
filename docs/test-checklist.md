@@ -1133,6 +1133,8 @@ The boss at the end of the Creature stage.
 
 - [ ] Look at it.
   - **Should happen:** It has a health bar and a stagger bar, and you see how you and your pack compare.
+- [ ] Keep looking at it for five seconds, look away and back, then hold Shift.
+  - **Should happen:** How you compare fades out and stays gone. Shift brings it back.
 - [ ] Dodge a big move, then hit it while it pants.
   - **Should happen:** Its hide stops most of a hit, but not while it pants with its head down.
 - [ ] Fight on until it roars.

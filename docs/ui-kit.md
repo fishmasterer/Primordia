@@ -303,7 +303,8 @@ pack compare with a boss, what wins a rival over. Shift (sneak on a controller) 
 once (`lookMoreKnown` in the client config). The name is teal for your own, warm red for an alpha, apex, giant or an enemy, gold for a tribe's or a city's.
 Mod blocks get their name, and a Nest its level, residents and food (`network/LookNest`). `core/anim/LabelSpot` keeps it whole on the screen and off the
 crosshair, and `core/anim/LookFocus` fades it. A creature with a label shows no name tag, and the label
-gives way to the picture of a befriending. `./gradlew runClient -Pshots=hud` takes pictures.
+gives way to the picture of a befriending. Over an apex whose bar is up it shows for 4 seconds of looking, once, and after that only with Shift
+(`core/anim/FirstLook`): the bar has its name and health, and nobody needs to be told at every look that they are outmatched. `./gradlew runClient -Pshots=hud` takes pictures.
 
 ## Tooltips
 

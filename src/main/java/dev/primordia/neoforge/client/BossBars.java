@@ -54,6 +54,14 @@ final class BossBars {
         return false;
     }
 
+    /** Whether the bar that is up is this one's: it has its name and its health already. */
+    static boolean of(dev.primordia.neoforge.entity.CreatureEntity c) {
+        if (!c.isApex()) return false; // nobody else has one of their own
+        String name = c.getName().getString();
+        for (LerpingBossEvent b : Minecraft.getInstance().gui.getBossOverlay().events.values()) if (b.getName().getString().equals(name)) return true;
+        return false;
+    }
+
     private static String mark(BossEvent b) { return b.getName().getStyle().getInsertion(); }
 
     private static int bar(GuiGraphics g, BossBarLook look, String body, LerpingBossEvent bar, LerpingBossEvent stagger, int y) {
