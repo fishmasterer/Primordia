@@ -61,7 +61,7 @@ public record PartyGoodsPayload(int menu, boolean first, List<Row> rows, List<In
         Party x = PartyGoods.party(p).orElse(null);
         List<PartyGoods.Line> lines = x == null ? List.of() : PartyGoods.lines(p, x);
         long load = PartyGoods.load(p), capacity = lines.stream().mapToLong(PartyGoods.Line::carries).sum();
-        double pace = x == null ? 1 : CarryRules.pace(load, capacity, PartySkills.gift(p.server, x, Boon.LIGHT)) * CarryRules.herd(PartyGoods.of(p).beasts().size(), Armies.number(p.server, x));
+        double pace = x == null ? 1 : CarryRules.pace(load, capacity) * CarryRules.herd(PartyGoods.of(p).beasts().size(), Armies.number(p.server, x));
         return new Head(where, load, capacity, x == null ? 0 : x.food(), (int) Math.round(1000 * pace), lines, where.puts() ? PartyGoods.near(p).size() : 0);
     }
 

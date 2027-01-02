@@ -28,6 +28,8 @@ final class CombatState {
     /** A player parried the running move: its recovery lasts this much longer. */
     private int parried;
     private Phase phase = Phase.NONE;
+    /** A shot has already met the running move as it was wound up. */
+    private boolean met;
     private int left;
     /** How long the phase it is in lasts in all. */
     private int length;
@@ -112,6 +114,12 @@ final class CombatState {
         if (phase == Phase.TELL && Shot.spoiledBy(kind, damage) && !c.staggers()) set(Phase.RECOVERY, MoveRules.Weight.LIGHT.recovery);
     }
 
+    /** Whether a shot that hurts it now meets a move it is winding up ({@code Talent.SPOIL}): one shot a move, and not each of a burst. */
+    boolean meets() { return phase == Phase.TELL && !met && (met = true); }
+
+    /** What it winds up comes to nothing, and its recharge runs on, as a heavy shot's does. */
+    void spoil() { if (phase == Phase.TELL) spend(MoveRules.Weight.LIGHT.recovery); }
+
     /** Players and pack creatures are the ones a wild crowd takes turns on. */
     static boolean takesSlots(LivingEntity target) {
         return target instanceof Player || (target instanceof CreatureEntity ce && ce.isTame());
@@ -127,6 +135,8 @@ final class CombatState {
         if (pinLeft <= 0) pinYaw = c.getYRot();
         pinLeft = Math.max(pinLeft, ticks);
     }
+
+    void unpin() { pinLeft = 0; }
 
     boolean pinned() { return pinLeft > 0; }
 
@@ -144,6 +154,7 @@ final class CombatState {
         this.at = at == c.getTarget() ? null : at;
         ally = false;
         parried = 0;
+        met = false;
         aimedAt = aim();
         kind = k;
         strike = onStrike;

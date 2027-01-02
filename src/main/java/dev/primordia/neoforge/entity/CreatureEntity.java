@@ -2389,7 +2389,7 @@ public class CreatureEntity extends TamableAnimal {
         boolean ram = champion.meetsRam(fx, fz);
         if (!ram && t != null && t.isAlive() && distanceTo(t) < getBbWidth() / 2 + 1.5) {
             float dmg = (float) (getAttributeValue(Attributes.ATTACK_DAMAGE) * dev.primordia.core.progress.StageGoals.CHARGE_DAMAGE);
-            t.hurt(damageSources().mobAttack(this), dmg);
+            t.hurt(Stuns.creatureBlow(this, dev.primordia.core.companion.MoveRules.Kind.CHARGE), dmg);
             if (isTame()) allyMoves.chargeHit(t);
             else if (t instanceof ServerPlayer sp) BondFights.cover(sp, this); // a Trusted ally steps in
             t.knockback(dev.primordia.core.progress.StageGoals.CHARGE_KNOCKBACK, -fx, -fz);
@@ -2658,7 +2658,7 @@ public class CreatureEntity extends TamableAnimal {
         if (t != null && t.isAlive() && pounceBite && distanceTo(t) < getBbWidth() / 2 + t.getBbWidth() / 2 + 0.6) {
             pounceBite = false;
             float dmg = (float) (getAttributeValue(Attributes.ATTACK_DAMAGE) * dev.primordia.core.companion.MoveRules.POUNCE_DAMAGE);
-            if (t.hurt(damageSources().mobAttack(this), dmg)) {
+            if (t.hurt(Stuns.creatureBlow(this, dev.primordia.core.companion.MoveRules.Kind.POUNCE), dmg)) {
                 setLastHurtMob(t);
                 playSound(PrimordiaSounds.HIT_HEAVY.get(), 1.0f, 0.9f);
                 dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.BITE);
@@ -2716,6 +2716,24 @@ public class CreatureEntity extends TamableAnimal {
         return true;
     }
 
+    /** Whether it has a shot of its own. */
+    public boolean shoots() { return dev.primordia.core.companion.Shot.isRanged(abilities()); }
+
+    /** It shoots at {@code t} with its player, whatever its wait, or as soon as it can. */
+    public void shootNow(LivingEntity t) { moves.shootNow(t); }
+
+    /** It can't shoot for so many ticks. */
+    public void holdFire(int ticks) { moves.holdFire(ticks); }
+
+    /** Whether it has its shot ready (server). */
+    public boolean shotReady() { return moves.shotReady(); }
+
+    /** Whether the shot that hurts it now is the first to meet the move it is winding up. */
+    public boolean meetsWindUp() { return combat.meets(); }
+
+    /** The move it is winding up comes to nothing. */
+    public void spoilMove() { combat.spoil(); }
+
     /** Test hook: roars at once. */
     public void roarForTest() { moves.roar(); }
 
@@ -2749,11 +2767,16 @@ public class CreatureEntity extends TamableAnimal {
         if (!passesThrough(other)) super.doPush(other);
     }
 
-    private boolean passesThrough(Entity e) { return isKnockedOut() || e instanceof CreatureEntity c && c.isKnockedOut()
+    private boolean passesThrough(Entity e) { return !level().isClientSide && dev.primordia.neoforge.skill.RunTechniques.makesWay(this, e) || isKnockedOut() || e instanceof CreatureEntity c && c.isKnockedOut()
             || e instanceof Player p && isTame() && !isVehicle() && p.getUUID().equals(getOwnerUUID()); }
 
     /** Held by an ally's pincers: it can't turn or walk (server). */
     public boolean isPinned() { return combat.pinned(); }
+
+    /** Holds it so, or lets it go again (server). */
+    public void pin(int ticks) { combat.pin(ticks); }
+
+    public void unpin() { combat.unpin(); }
 
     /** A pack creature's signature move, from its body. */
     public dev.primordia.core.companion.SignatureMoves.Signature signature() { return allyMoves.signature(); }

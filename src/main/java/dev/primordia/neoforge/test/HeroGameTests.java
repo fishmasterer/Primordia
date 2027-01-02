@@ -166,14 +166,14 @@ public final class HeroGameTests {
         helper.assertTrue(Heroes.get(p.server, id).orElseThrow().sheet().growth().focus(Skill.HEALING) == g.focus(Skill.HEALING) + 1, "The player placed it");
         helper.assertTrue(!Heroes.choose(p, id, Talent.MORE_TENTS), "Nothing to choose yet");
         int alone = Armies.most(p.server, t.id());
-        Heroes.forTestsPut(p.server, Heroes.get(p.server, id).orElseThrow().withSkill(Skill.LEADING, 150).withSkill(Skill.CLAWS, 150));
+        Heroes.forTestsPut(p.server, Heroes.get(p.server, id).orElseThrow().withSkill(Skill.LEADING, 150).withSkill(Skill.HEALING, 300));
         helper.assertTrue(!Heroes.choose(TestPlayers.mock(helper), id, Talent.MORE_TENTS), "Not a stranger's to choose");
         c.moveTo(p.position());
         helper.assertTrue(Armies.most(p, t.id()) == alone + 37, "Leading 150 is a troop more for each 4 points: " + Armies.most(p, t.id()));
         helper.assertTrue(Heroes.choose(p, id, Talent.MORE_TENTS) && !Heroes.choose(p, id, Talent.FIRST_IN_LINE), "One of the two");
         helper.assertTrue(Armies.most(p, t.id()) == alone + 45, "and eight for the talent: " + Armies.most(p, t.id()));
         float was = c.getMaxHealth();
-        helper.assertTrue(Heroes.choose(p, id, Talent.THICK_HIDE) && Math.abs(c.getMaxHealth() / was - 1.10) < 0.02, "A tougher body: " + was + " to " + c.getMaxHealth());
+        helper.assertTrue(Heroes.choose(p, id, Talent.GOOD_HEALTH) && Math.abs(c.getMaxHealth() / was - 1 - Talent.GOOD_HEALTH.amount) < 0.02, "A tougher body: " + was + " to " + c.getMaxHealth());
         c.moveTo(p.position().add(200, 0, 0));
         helper.assertTrue(Armies.most(p, t.id()) == alone, "Nothing from one who is far off");
         // The player's own talents count as a hero's do, and a town that nobody was given is its leader's to govern.
@@ -384,8 +384,8 @@ public final class HeroGameTests {
         CreatureEntity c = companion(helper, p);
         float plain = c.getMaxHealth();
         helper.assertTrue(Heroes.name(p, c), "A hero");
-        Heroes.forTestsPut(p.server, Heroes.of(c).orElseThrow().withSkill(Skill.CLAWS, 150));
-        helper.assertTrue(Heroes.choose(p, c.getUUID(), Talent.THICK_HIDE) && c.getMaxHealth() > plain, "Tougher");
+        Heroes.forTestsPut(p.server, Heroes.of(c).orElseThrow().withSkill(Skill.HEALING, 300));
+        helper.assertTrue(Heroes.choose(p, c.getUUID(), Talent.GOOD_HEALTH) && c.getMaxHealth() > plain, "Tougher");
         var away = new net.minecraft.nbt.CompoundTag();
         c.saveWithoutId(away);
         c.discard();

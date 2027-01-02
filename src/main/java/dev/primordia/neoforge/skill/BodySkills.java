@@ -5,6 +5,7 @@ import dev.primordia.core.ownership.Owner;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.core.skill.SkillParts;
 import dev.primordia.core.skill.SkillRules;
+import dev.primordia.core.skill.Talent;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.rival.RivalCities;
@@ -12,6 +13,7 @@ import dev.primordia.neoforge.civ.war.PlayerSieges;
 import dev.primordia.neoforge.civ.war.TownWars;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.contest.Championships;
+import dev.primordia.neoforge.entity.BossWeakness;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.Stuns;
 import dev.primordia.neoforge.form.Forms;
@@ -78,9 +80,9 @@ public final class BodySkills {
         return Forms.strikesWithBody(p) || p.getMainHandItem().getAttributeModifiers().modifiers().stream().noneMatch(m -> m.attribute().is(Attributes.ATTACK_DAMAGE));
     }
 
-    /** The way of fighting a hit was struck with, or empty for one that is no skill of the body's: an arrow, a power. */
-    private static Optional<Skill> way(DamageSource s) {
-        if (!(s.getEntity() instanceof ServerPlayer p) || s instanceof WeaponBlows.ByOtherMeans || s.is(DamageTypes.THORNS)) return Optional.empty();
+    /** The way of fighting a hit was struck with, or empty for one that is no skill of the body's: an arrow, a power, a ship's weapon. */
+    static Optional<Skill> way(DamageSource s) {
+        if (!(s.getEntity() instanceof ServerPlayer p) || s instanceof WeaponBlows.ByOtherMeans || s instanceof BossWeakness.Ranged || s.is(DamageTypes.THORNS)) return Optional.empty();
         if (s.getDirectEntity() instanceof SpitGlob) return Optional.of(Skill.SHOOTING);
         if (s.getDirectEntity() != p) return Optional.empty();
         if (s instanceof Stuns.Slam) return Optional.of(Skill.TAIL);
@@ -104,9 +106,12 @@ public final class BodySkills {
         return RivalCities.townOf(server, a).flatMap(x -> RivalCities.townOf(server, b).map(y -> holds.test(x.id(), y.id()))).orElse(false);
     }
 
-    /** What a player's skill adds to a hit on this one, held back against other players and theirs. */
+    /**
+     * What a player's skill adds to a hit on this one, held back against other players and theirs. While the skill is closed it adds nothing, not even
+     * what every practised body has: the Tide Pool's bites are as they were set.
+     */
     private static double more(ServerPlayer p, Skill s, LivingEntity struck) {
-        double all = Math.min(Boon.DAMAGE.most, SkillRules.damage(s, value(p, s)) + Talents.blows(p, s)) + Talents.edge(p, struck);
+        double all = (Learning.open(p, s) ? Math.min(Boon.DAMAGE.most, SkillRules.damage(s, value(p, s))) : 0) + Talents.edge(p);
         return player(struck).map(o -> Math.min(all, towns(p.server, p.getUUID(), o, (a, b) -> TownWars.between(p.server, a, b).isPresent())
                 ? SkillRules.MOST_AT_WAR : SkillRules.MOST_AT_PLAYERS)).orElse(all);
     }
@@ -154,8 +159,11 @@ public final class BodySkills {
     /** So many blocks in the last second. Also called by tests, whose mock players don't move by themselves. */
     public static void ran(ServerPlayer p, double blocks) {
         if (blocks < 1 || blocks > FASTEST || p.isPassenger() || p.getAbilities().flying || !(p.isSprinting() || p.isSwimming() || p.onClimbable() || p.isFallFlying())) return;
-        if (p.isSprinting()) p.causeFoodExhaustion((float) (-SPRINTED * blocks * Talents.own(p, Boon.TIRELESS)));
-        boolean chased = !p.level().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(CHASED), m -> m.getTarget() == p && teaches(p, m)).isEmpty();
+        var after = p.level().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(CHASED), m -> m.getTarget() == p);
+        boolean chased = after.stream().anyMatch(m -> teaches(p, m));
+        // Never below nothing: what a run in leaps cost less than this is no food.
+        if (after.isEmpty() && p.isSprinting() && !p.isInWater() && Techniques.has(p, Talent.SECOND_WIND_RUN))
+            p.getFoodData().setExhaustion((float) Math.max(0, p.getFoodData().getExhaustionLevel() - SPRINTED * blocks));
         Learning.teach(p, Skill.RUNNING, SkillRules.ran(blocks, chased), !chased);
     }
 

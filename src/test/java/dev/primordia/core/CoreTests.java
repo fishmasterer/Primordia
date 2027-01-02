@@ -3920,7 +3920,9 @@ public final class CoreTests {
     static void champions() throws java.io.IOException {
         for (var chief : FightModel.chiefs()) {
             boolean city = chief.plan() == dev.primordia.core.companion.BossPhases.Plan.CITY_CHAMPION;
-            int least = city ? 45 : 30, most = city ? 75 : 45;
+            // A tribe's chief was set for a player with 90 points of Claws and jaws, 13.5% more damage. Every body has 9% now (SkillRules.PRACTISED, which the
+            // apexes were set for), so a war party of four takes 45.4 s where it took under 45: the limit is 46.
+            int least = city ? 45 : 30, most = city ? 75 : 46;
             var pack = FightModel.fight(chief, List.of(FightModel.pack(chief)));
             check("the " + chief.name() + " champion takes " + least + " to " + most + " s with a pack (" + pack.seconds() + ")", pack.seconds() >= least && pack.seconds() <= most);
             check(chief.name() + ": it falls a few times (" + pack.falls() + ")", pack.falls() >= 1.5 && pack.falls() <= 5);

@@ -171,7 +171,7 @@ public final class PartyGoods {
     /** What is left of a party's pace with all it carries and leads along. A party without its leader, or a hero's, has nothing to slow it. */
     static double pace(ServerPlayer leader, Party x) {
         if (party(leader).filter(o -> o.id().equals(x.id())).isEmpty()) return 1;
-        return CarryRules.pace(load(leader), capacity(leader, x), PartySkills.gift(leader.server, x, Boon.LIGHT)) * CarryRules.herd(of(leader).beasts().size(), Armies.number(leader.server, x));
+        return CarryRules.pace(load(leader), capacity(leader, x)) * CarryRules.herd(of(leader).beasts().size(), Armies.number(leader.server, x));
     }
 
     /** The weight that still goes in. */

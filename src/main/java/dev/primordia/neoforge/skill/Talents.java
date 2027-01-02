@@ -79,11 +79,6 @@ public final class Talents {
                 && (b.reach != Boon.Reach.BODY || SkillParts.has(t.skill, Forms.fight(p)))).toList(), b);
     }
 
-    /** What the talents of one way of fighting add to all of its blows. */
-    static double blows(ServerPlayer p, Skill way) {
-        return TalentRules.gives(Skills.of(p.server, p.getUUID()).talents().stream().filter(t -> t.skill == way).toList(), Boon.DAMAGE);
-    }
-
     /** What a player, whether they are on or not, chose of something. */
     public static double of(MinecraftServer server, UUID player, Boon b) {
         return TalentRules.gives(Skills.of(server, player).talents(), b);
@@ -95,13 +90,11 @@ public final class Talents {
         return e instanceof CreatureEntity c ? Heroes.own(c, b) : 0;
     }
 
-    /** What their own blow at this one gains from how things stand: their troops beside them, and either of the two nearly beaten. */
-    public static double edge(LivingEntity by, LivingEntity struck) {
+    /** What their own blow gains while their troops are beside them. */
+    public static double edge(LivingEntity by) {
         double n = own(by, Boon.EDGE);
-        return (n > 0 && led(by) ? n : 0) + (half(struck) ? own(by, Boon.FINISH) : 0) + (half(by) ? own(by, Boon.CORNERED) : 0);
+        return n > 0 && led(by) ? n : 0;
     }
-
-    private static boolean half(LivingEntity e) { return e.getHealth() < e.getMaxHealth() / 2; }
 
     /** The player who leads this creature as one of their own, if they are near it. Troops of a town's are none of these. */
     @Nullable
@@ -115,12 +108,9 @@ public final class Talents {
         if (e.getEntity().level().isClientSide || e.getSource().getEntity() == null) return;
         double n = own(e.getEntity(), Boon.GUARD);
         double off = n > 0 && led(e.getEntity()) ? n : 0;
-        if (e.getSource().getDirectEntity() != e.getSource().getEntity()) off += own(e.getEntity(), Boon.SHELL);
-        ServerPlayer covers = leads(e.getEntity()), sends = e.getSource().getEntity() instanceof LivingEntity by ? leads(by) : null;
+        ServerPlayer covers = leads(e.getEntity());
         if (covers != null) off += PartySkills.gift(covers, Boon.COVER);
-        // Never against a player or what is theirs, whatever their own talents say.
-        double more = sends != null && BodySkills.player(e.getEntity()).isEmpty() ? PartySkills.gift(sends, Boon.PACK) : 0;
-        if (off > 0 || more > 0) e.setAmount((float) (e.getAmount() * (1 - off) * (1 + more)));
+        if (off > 0) e.setAmount((float) (e.getAmount() * (1 - off)));
     }
 
     /** Whether a player, or the one a hero follows, has troops beside them: on a battlefield, or on the road with a party that has caught up. */

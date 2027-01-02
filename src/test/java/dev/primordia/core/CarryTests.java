@@ -26,9 +26,9 @@ final class CarryTests {
         check("a stack weighs a stack, whatever its size",
                 CarryRules.weight(64, 64) == s && CarryRules.weight(16, 16) == s && CarryRules.weight(1, 1) == s && CarryRules.weight(99, 99) == s);
         check("an odd size of stack never makes anything free", CarryRules.weight(1, 7) * 7 >= s && CarryRules.weight(1, 1_000_000) > 0);
-        check("a full load takes 2 in 100", about(CarryRules.pace(cap, cap, 0), 0.98) && about(CarryRules.pace(0, cap, 0), 1));
-        check("twice of it takes 40 more, and 32 with the talent", about(CarryRules.pace(2 * cap, cap, 0), 0.58) && about(CarryRules.pace(2 * cap, cap, 0.2), 0.66));
-        check("whoever lost their troops still moves", CarryRules.pace(cap, s, 0) == CarryRules.SLOWEST && CarryRules.pace(s, 0, 0) == CarryRules.SLOWEST);
+        check("a full load takes 2 in 100", about(CarryRules.pace(cap, cap), 0.98) && about(CarryRules.pace(0, cap), 1));
+        check("twice of it takes 40 more", about(CarryRules.pace(2 * cap, cap), 0.58));
+        check("whoever lost their troops still moves", CarryRules.pace(cap, s) == CarryRules.SLOWEST && CarryRules.pace(s, 0) == CarryRules.SLOWEST);
         check("nothing more fits at twice the load", CarryRules.room(2 * cap, cap, 64) == 0 && CarryRules.room(3 * cap, cap, 64) == 0);
         check("up to there it does", CarryRules.room(cap, cap, 64) == 55 * 64 && CarryRules.room(2 * cap - s, cap, 1) == 1 && CarryRules.room(2 * cap - s + 1, cap, 1) == 0);
         check("an animal for each troop costs nothing, twice as many 30 in 100", CarryRules.herd(10, 10) == 1 && about(CarryRules.herd(20, 10), 0.7));

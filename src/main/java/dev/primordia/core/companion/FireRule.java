@@ -13,7 +13,7 @@ package dev.primordia.core.companion;
  * @param shots how many in a row overheat it ({@link Strain})
  * @param coolTicks from full heat to cold, at the first level of a part
  * @param reach how far it flies, blocks
- * @param speed how fast, blocks per tick; under 3.9, the most the game tells a client
+ * @param speed how fast, blocks per tick; at most {@link #FASTEST}
  * @param spread how far off it may go when fired without aiming, degrees
  */
 public record FireRule(Mode mode, int every, int charge, double damage, double pool, int shots, int coolTicks, double reach, double speed, double spread) {
@@ -61,6 +61,14 @@ public record FireRule(Mode mode, int every, int charge, double damage, double p
     public static final double HELP_RANGE = 32;
     /** Ticks a shot flies at the most. */
     public static final int LIFE_TICKS = 60;
+
+    /** The most the game tells a client of how fast something flies is 3.9 blocks a tick: nothing may be faster. */
+    public static final double FASTEST = 3.89;
+
+    /** The same, flying so many times as fast and as far, as far as the game can show it. What it does on the way is the first rule's to say. */
+    public FireRule further(double times) {
+        return new FireRule(mode, every, charge, damage, pool, shots, coolTicks, reach * times, Math.max(speed, Math.min(FASTEST, speed * times)), spread);
+    }
 
     /** What one projectile does. A weak body's shot has the same floor as a creature's, scaled down with it. */
     public double hit(Shot s, double attack) { return s.hit(attack) * damage / s.damage; }

@@ -40,6 +40,13 @@ Gliding, and skidding on water at the end of one, has its own page (`gliding.md`
   without legs, that steers only a little and never leaves an edge. Jump out of it, or out of a crouch held a third of a second with forward down, pounces five or six blocks along
   the ground; four legs go furthest and heavy bodies least far. It hurts nobody and dodges nothing, and a crouch with a block in hand stays a crouch. `pounce` in
   `primordia-client.toml` turns both off. Others see a slide from a crouched body going faster than any can sneak, so nothing is sent.
+  Two techniques of Running ([skills](skills.md), "Techniques") change them: with Long slide at 50 a slide goes half again as far, and with Slide spring at 250 a pounce out of a slide goes 1.3 times as far. One out of a crouch stays as it is.
+- **Running leap** (`core/companion/RunningLeap`, `client/LeapFeel`): a technique of Running at 100. A jump after a second of sprinting gets a push along of 0.25 blocks a tick, once, in the first tick off the ground. Not with a pounce,
+  in water, on a ladder, riding, gliding or flying. Your own game does it and nothing is sent.
+- **Wall catch** (`core/companion/WallCatch`, `client/WallFeel`): a technique of Claws and jaws at 150 ([skills](skills.md), "Techniques"). In the air and on its way down, a body that presses against a wall solid from its feet to its head stops and hangs there, for three
+  seconds at most. Jump leaps off, half a block a tick away and a little more up, and Sneak lets go. Once in the air, and again after each leap. It can't catch one in a long fall, falling faster than 0.9 blocks a tick. While it hangs, Jump is neither the wings' nor a
+  jump pack's. `wallCatch` in `primordia-client.toml` turns it off. Your game tells the server once (`CaughtWallPayload`), which forgets the fall, once a second at most. Minecraft's kick for flying never comes of it: that asks for air all round the body, and for four seconds of it.
+  There is no pose for it yet.
 - **The numbers** of momentum, the slide and the pounce are in `data/primordia/movement_tuning.json` (`core/companion/MoveTuning` says what each is), read on
   `/reload` and sent to every player.
 - **Jump** (`core/companion/JumpGrace`): pressed up to 4 ticks after walking off an edge or before landing, it still jumps. With wings or a Jump Pack only the

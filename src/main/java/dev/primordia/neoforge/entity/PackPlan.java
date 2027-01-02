@@ -233,6 +233,20 @@ public final class PackPlan {
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_FLUTE.get(), SoundSource.PLAYERS, 0.8f, pitch);
     }
 
+    /**
+     * Whether one of a player's own may be sent at {@code at} by something other than the whistle: it follows them and fights, and neither its order nor a
+     * command given in this fight says otherwise. Not one of a battle's troops, who have a commander.
+     */
+    public static boolean sends(CreatureEntity c, ServerPlayer p, LivingEntity at) {
+        if (c.isDowned() || c.isBaby() || c.isPassenger() || c.isOrderedToSit() || c.isBattling() || c.packFight().fallingBack() || !c.canAttack(at)) return false;
+        if (c.groupOwner().isPresent() ? Party.leader(c) != p : c.order() == dev.primordia.core.companion.Order.STAY || !c.order().inPack() || PackStalk.waits(c)) return false;
+        return switch (command(c)) {
+            case FOCUS -> false; // on whom they were told to
+            case FALL_BACK -> defends(c, at);
+            default -> true;
+        };
+    }
+
     /** Told to fall back, it fights only what hunts its owner or pack and has come right up to the owner. */
     static boolean defends(CreatureEntity c, LivingEntity from) {
         LivingEntity owner = c.packFight().leader();

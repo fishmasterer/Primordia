@@ -143,12 +143,12 @@ public final class HeroScreen extends Screen implements CampView.Shown {
     /** How much more room the cards of techniques need than those of talents: what they do takes more words, and each says its kind. */
     private int more() {
         if (choosing == null) return 0;
-        return Talent.offers(choosing, choosingAt).stream().filter(Talent::technique).mapToInt(t -> font.split(Component.literal(does(t)), 112).size() * 10 - 20).filter(n -> n > 0).max().orElse(0);
+        return Talent.offers(choosing, choosingAt, true).stream().filter(Talent::technique).mapToInt(t -> font.split(Component.literal(does(t)), 112).size() * 10 - 20).filter(n -> n > 0).max().orElse(0);
     }
 
     private Tidepool.Rect talent(int i) {
         Tidepool.Rect p = popup();
-        return new Tidepool.Rect(Talent.offers(choosing, choosingAt).size() == 1 ? p.cx() - 62 : p.x() + 8 + i * 128, p.y() + 22, 124, 52 + more());
+        return new Tidepool.Rect(Talent.offers(choosing, choosingAt, true).size() == 1 ? p.cx() - 62 : p.x() + 8 + i * 128, p.y() + 22, 124, 52 + more());
     }
 
     // ---- widgets -----------------------------------------------------------------------------------------------------
@@ -168,7 +168,7 @@ public final class HeroScreen extends Screen implements CampView.Shown {
     }
 
     /** The levels at which a skill has talents. */
-    private static List<Integer> levels(Skill s) { return Talent.LEVELS.stream().filter(at -> !Talent.offers(s, at).isEmpty()).toList(); }
+    private static List<Integer> levels(Skill s) { return Talent.LEVELS.stream().filter(at -> !Talent.offers(s, at, true).isEmpty()).toList(); }
 
     /** The lowest level at which a skill offers a talent that isn't chosen yet, or 0. */
     private int open(Skill s) {
@@ -181,7 +181,7 @@ public final class HeroScreen extends Screen implements CampView.Shown {
         this.font = Tidepool.font();
         PlaceScreen.behind(under);
         if (choosing != null) {
-            List<Talent> two = Talent.offers(choosing, choosingAt);
+            List<Talent> two = Talent.offers(choosing, choosingAt, true);
             for (int i = 0; i < two.size(); i++) {
                 Talent k = two.get(i);
                 addRenderableWidget(new FocusCard(talent(i), Component.literal(name(k)), () -> decide(Action.PERK, k.id())));
@@ -410,8 +410,8 @@ public final class HeroScreen extends Screen implements CampView.Shown {
     private void choose(GuiGraphics g, int mx, int my) {
         Tidepool.Rect p = popup();
         T.panel(g, p);
-        Tidepool.centred(g, font, Tidepool.fit(font, Tidepool.tr(Talent.offers(choosing, choosingAt).size() > 1 ? "hero.pick" : Talent.techniques(choosing) ? "hero.pick.last.technique" : "hero.pick.last", name(choosing), choosingAt), p.w() - 16), p.cx(), p.y() + 8, T.head(), false);
-        List<Talent> two = Talent.offers(choosing, choosingAt);
+        Tidepool.centred(g, font, Tidepool.fit(font, Tidepool.tr(Talent.offers(choosing, choosingAt, true).size() > 1 ? "hero.pick" : choosingAt < Talent.LEVELS.getLast() ? "hero.pick.only" : Talent.techniques(choosing) ? "hero.pick.last.technique" : "hero.pick.last", name(choosing), choosingAt), p.w() - 16), p.cx(), p.y() + 8, T.head(), false);
+        List<Talent> two = Talent.offers(choosing, choosingAt, true);
         for (int i = 0; i < two.size(); i++) {
             Tidepool.Rect r = talent(i);
             int at = i;

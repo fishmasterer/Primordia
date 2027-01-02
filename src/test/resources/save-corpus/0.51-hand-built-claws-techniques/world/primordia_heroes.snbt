@@ -1,0 +1,36 @@
+{
+    DataVersion: 8,
+    Begun: [],
+    Heroes: [
+        {
+            Id: [I; 51554983, 990857798, -1386840350, -1850329273],
+            Kind: "COMPANION",
+            Name: "Pan",
+            Owner: [I; -455184657, 1640580700, -1692880656, 2091395009],
+            Pay: 0,
+            Sheet: {
+                Skills: {
+                    leading: 55.0d,
+                    shooting: 160.0d
+                },
+                Talents: ["bold_start", "shot_for_shot", "weak_points"]
+            },
+            Unpaid: 0
+        },
+        {
+            Id: [I; 51554984, 990857798, -1386840350, -1850329273],
+            Kind: "COMPANION",
+            Name: "Ash",
+            Owner: [I; -455184657, 1640580700, -1692880656, 2091395009],
+            Pay: 0,
+            Sheet: {
+                Skills: {
+                    claws: 110.0d
+                },
+                Talents: ["hold_on", "kin_hold"]
+            },
+            Unpaid: 0
+        }
+    ],
+    Hired: {}
+}

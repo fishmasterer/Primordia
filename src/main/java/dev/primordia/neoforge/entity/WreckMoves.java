@@ -226,7 +226,7 @@ final class WreckMoves {
             if (back.length() <= boss.getBbWidth() / 2 + ApexMoves.BARREL_BACK) {
                 if (boss.isAlive()) {
                     boss.combat().stun(ApexMoves.BARREL_STUN_TICKS); // open first, so that it can't bounce off its claw
-                    boss.hurt(b.by instanceof net.minecraft.world.entity.player.Player p ? boss.damageSources().playerAttack(p) : boss.damageSources().mobAttack(b.by),
+                    boss.hurt(b.by instanceof net.minecraft.world.entity.player.Player p ? new dev.primordia.neoforge.weapon.WeaponBlows.ByOtherMeans(boss.damageSources().playerAttack(p)) : boss.damageSources().mobAttack(b.by),
                             (float) (boss.getAttributeValue(Attributes.ATTACK_DAMAGE) * MoveRules.shape(Kind.BROADSIDE).damage()));
                 }
                 return breaks(level, b);
