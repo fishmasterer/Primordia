@@ -38,6 +38,7 @@ final class TechniqueTests {
         damage();
         shots();
         runs();
+        BearingTests.run();
     }
 
     /** What holds for every skill whose talents are techniques, however many follow. */

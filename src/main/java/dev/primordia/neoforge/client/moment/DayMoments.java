@@ -20,7 +20,7 @@ final class DayMoments {
         return new View(eye.x, eye.y, eye.z, p.getViewYRot(partial), p.getViewXRot(partial), 0, 0, 0, true, false, 0, 0, 0, 0);
     }
 
-    /** From black to the valley, with what today is written over it. The mouse turns the view from the start; the feet follow after {@link #FREE}. */
+    /** From black to the valley, with the goal of the day written over it, and nothing of what comes after it. The mouse turns the view from the start; the feet follow after {@link #FREE}. */
     static final class Waking implements Moment {
         static final double FREE = 5.2, LENGTH = 7;
         /** Where the words stand: under the star and the bones, over the dark land. */
@@ -50,8 +50,7 @@ final class DayMoments {
 
         @Override
         public void overlay(GuiGraphics g, double t) {
-            words(g, Tidepool.title(Tidepool.tr("watch.wake")), DOWN, 2, soft(2.2, 3.0, t) * (1 - soft(6, LENGTH, t)), 0xFFE9C4);
-            words(g, Component.literal(Tidepool.tr("watch.wake.goal")), DOWN + 0.085, 1, soft(3.1, 3.9, t) * (1 - soft(6, LENGTH, t)), 0xF1EBDD);
+            words(g, Tidepool.title(Tidepool.tr("watch.wake.goal")), DOWN, 2, soft(2.2, 3.0, t) * (1 - soft(6, LENGTH, t)), 0xFFE9C4);
         }
     }
 

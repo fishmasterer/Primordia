@@ -101,7 +101,7 @@ under five attributes for players and heroes alike, a lineage mark from every st
 Your past page: `core/lineage/YourPast`), one word for how anyone sees you (standing, in five bands: `docs/glossary.md`), land claims and the world clock.
 
 A player who dies leaves their old bones, which keep what they carried until they dig them up (`docs/old-bones.md`, `neoforge/remains/OldBones`, player data `old_bones`).
-A hatched player's health, hunger, armour and air are drawn as their own creature over the hotbar (`docs/body-bar.md`, `client/BodyHud`), and their death is a scene of its own
+Hearts, hunger and armour are Minecraft's own icons in our colours (`docs/hearts.md`, `client/HeartsHud`), and a hatched player's death is a scene of its own
 (`docs/death-scene.md`, `client/death`). The numbers stay Minecraft's.
 
 The Journal's Your records page has numbers of every stage (`docs/records.md`, `core/journal/LifeStats`, `neoforge/progress/PlayerStats`).

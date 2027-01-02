@@ -485,6 +485,15 @@ public final class RigAnimator {
     /** An alpha's bearing: its head and tail high and its crest up, whatever it does that isn't a fight. */
     private static final FightPose PROUD = FightPose.of(FightPose.Ch.LEAN, 0.16, FightPose.Ch.HEAD, -0.22, FightPose.Ch.TAIL, 0.35, FightPose.Ch.FLARE, 0.6);
     private boolean proud;
+    private int bearing;
+    private FightPose poise = FightPose.NONE;
+
+    /** How practised it is at each skill of the body ({@link dev.primordia.core.skill.Bearing#pack}); 0 for a body that moves as all do. */
+    public void bears(int packed) {
+        if (packed == bearing) return;
+        bearing = packed;
+        poise = Poise.of(packed);
+    }
 
     public RigAnimator proud(boolean on) {
         proud = on;
@@ -563,6 +572,8 @@ public final class RigAnimator {
         if (right > 0.01) body = body.with(FightPose.Ch.GRIP, right);
         if (left > 0.01) body = body.with(FightPose.Ch.GRIP_LEFT, left);
         if (toiling != FightPose.NONE || prevToiling != FightPose.NONE) body = body.plus(prevToiling.to(toiling, pt), 1 - body.get(FightPose.Ch.ON));
+        if (poise != FightPose.NONE) body = Poise.fights(body, poise).plus(poise, (1 - Math.min(1, body.get(FightPose.Ch.ON))) * (1 - Math.min(1, lerp(pt, prevRest, rest) + lerp(pt, prevEat, eat)))
+                * (1 - lerp(pt, prevSwim, swim)) * (1 - lerp(pt, prevGlide, glide)) * (1 - Math.max(0, Math.min(1, body.get(FightPose.Ch.OWN)))));
         return new Life(lerp(pt, prevHurt, hurt), lerp(pt, prevEat, eat), lerp(pt, prevWork, work), lerp(pt, prevCelebrate, celebrate),
                 lerp(pt, prevRest, rest), Math.max(0, shake), lerp(pt, prevHealth, health), lerp(pt, prevHappy, happy), npc && talk == BodyTalk.NONE && toil == Activity.NONE,
                 lerp(pt, prevWindup, windup), pose, lerp(pt, prevSpent, spent), lerp(pt, prevStunned, stunned),

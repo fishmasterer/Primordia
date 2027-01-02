@@ -733,6 +733,17 @@ public final class FoundationSystemsTests {
         f.update(LookFocus.NOTHING, gone + LookFocus.LINGER_MS + LookFocus.FADE_MS);
         check("gone after linger and fade", f.shown() == LookFocus.NOTHING);
 
+        // A boss whose bar is up is told of once.
+        var once = new dev.primordia.core.anim.FirstLook();
+        var boss = new java.util.UUID(1, 2);
+        long at = 0;
+        check("a boss's label shows as they meet", once.look(boss, at) == 1);
+        for (; at <= 2000; at += 20) once.look(boss, at);
+        check("it can be read, and looking away keeps the rest of it", once.look(boss, at) == 1 && once.look(boss, at + 60_000) == 1);
+        for (at += 60_000; at <= 64_200; at += 20) once.look(boss, at);
+        check("then it goes, and stays gone at the next look", once.look(boss, at) == 0 && once.look(boss, at + 600_000) == 0);
+        check("another boss is told of in its turn", once.look(new java.util.UUID(1, 3), at) == 1);
+
         // Where the label stands: over the head, whole on the screen, and never on the crosshair.
         double w = 480, h = 270, top = 3;
         LabelSpot over = LabelSpot.over(200, 100, 80, 32, w, h, top);

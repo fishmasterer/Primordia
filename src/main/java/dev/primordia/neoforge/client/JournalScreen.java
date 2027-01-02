@@ -893,8 +893,7 @@ public class JournalScreen extends Screen implements Slides, Busy {
     private void headYou(Head h, dev.primordia.core.genome.Genome self) {
         if (self == null) {
             h.name = Tidepool.tr("journal.word.you");
-            h.then(Tidepool.tr("journal.you.unhatched"));
-            h.act = new Act(Tidepool.tr("journal.goal.how"), () -> showLesson("nest"));
+            h.then(Tidepool.tr("journal.you.unhatched")); // says nothing of what a Nest does to them, and links to no lesson that would
             return;
         }
         JournalPages.YouCard card = snap.you();

@@ -9,6 +9,7 @@ import dev.primordia.core.look.Img;
 import dev.primordia.core.look.LivingSkin;
 import dev.primordia.core.look.SeaFace;
 import dev.primordia.core.look.TroopBody;
+import dev.primordia.core.look.UseMarks;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.client.ground.Grounding;
 import dev.primordia.neoforge.data.PartDataLoader;
@@ -24,7 +25,7 @@ import java.util.Map;
 /**
  * Builds each genome's {@link CreatureLook} once and keeps its atlas (and glow layer) uploaded as textures.
  * Keyed by the genome itself (a record, so equal designs share one entry) and how old a troop is drawn; the least recently drawn are
- * released past {@link #MAX}.
+ * released past {@link #MAX}. A player's body may have marks of use on top, which are part of the key.
  */
 public final class CreatureLooks {
     /** What bodies are drawn with: every part, and those only troops grow. */
@@ -41,7 +42,7 @@ public final class CreatureLooks {
         public double lift() { return look == null ? 0 : look.lift(); }
     }
 
-    private record Key(Genome genome, TroopBody troop, boolean sea) {}
+    private record Key(Genome genome, TroopBody troop, boolean sea, int marks) {}
 
     private static final Map<Key, Entry> CACHE = new LinkedHashMap<>(16, 0.75f, true);
     private static int counter;
@@ -65,7 +66,7 @@ public final class CreatureLooks {
     }
 
     public static Entry get(Genome genome, CreatureRig rig, TroopBody troop, boolean sea) {
-        Key key = new Key(genome, troop, sea);
+        Key key = new Key(genome, troop, sea, 0);
         Entry e = CACHE.get(key);
         if (e != null) {
             rig.stand(e.look().feet()); // the look was built with another rig of this creature
@@ -81,7 +82,10 @@ public final class CreatureLooks {
         }
         ResourceLocation atlas = register("creature_look/" + id, img);
         ResourceLocation glow = look.glows() ? register("creature_look/" + id + "_glow", lit) : null;
-        e = new Entry(look, atlas, glow, img.w(), img.h(), skin);
+        return keep(key, new Entry(look, atlas, glow, img.w(), img.h(), skin));
+    }
+
+    private static Entry keep(Key key, Entry e) {
         CACHE.put(key, e);
         if (CACHE.size() > MAX) {
             Iterator<Map.Entry<Key, Entry>> it = CACHE.entrySet().iterator();
@@ -89,6 +93,29 @@ public final class CreatureLooks {
             it.remove();
         }
         return e;
+    }
+
+    /** The same look on a skin with the marks of use ({@link UseMarks#of}), which is a texture of its own. */
+    public static Entry get(Genome genome, CreatureRig rig, int marks) {
+        if (marks == 0) return get(genome, rig);
+        Key key = new Key(genome, TroopBody.NONE, SeaFace.of(genome, PARTS), marks);
+        Entry e = CACHE.get(key);
+        if (e != null) {
+            rig.stand(e.look().feet());
+            return e;
+        }
+        Entry plain = get(genome, rig);
+        CreatureLook look = plain.look();
+        CreatureLook.Mesh rest = look.mesh(PARTS, rig, rig.pose(REST, CreatureRig.FLAT, look.lift()), REST, 0, FaceInput.NONE);
+        Img img = UseMarks.on(look, plain.skin() == null ? look.atlas() : plain.skin().atlas(), rest, PARTS, marks);
+        int id = counter++;
+        ResourceLocation glow = null;
+        if (look.glows()) {
+            Img lit = new Img(img.w(), img.h());
+            lit.blit(look.glow(), 0, 0);
+            glow = register("creature_look/" + id + "_glow", lit);
+        }
+        return keep(key, new Entry(look, register("creature_look/" + id, img), glow, img.w(), img.h(), plain.skin()));
     }
 
     public static ResourceLocation register(String path, Img img) {

@@ -182,6 +182,8 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Twist | A technique that changes a move the part already has, always | upgrade, modifier |
 | Link | A technique that lets one move follow another at once, on the second move's own key | combo, chain |
 | Habit | A technique that happens by itself in the right place | passive, aura |
+| Bearing | How practised a body looks at one of its own five skills: **clumsy**, **steady** from 50, **practised** from 150, **mastered** at 300. Looks only | stance, rank, skill level |
+| Marks of use | What practice leaves on a body: polish and chips on what it hits with, scars on its hide. Looks only | wear, damage, cosmetics |
 | Wrench | What Shake does: a bite that throws whoever a Lunge has just hit, or staggers a big one | yank, rip |
 | Draw off | What creatures do with a foe that is after their player: it turns on them instead, for a moment | taunt, aggro, pull |
 | Captain (hero) | A hero who leads a party of their own | lieutenant, commander |

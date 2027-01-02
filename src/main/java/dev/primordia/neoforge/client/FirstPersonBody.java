@@ -33,10 +33,11 @@ public final class FirstPersonBody {
      * @param swing  attack swing progress 0..1
      * @param equip  how far the hand is lowered while switching items, 0..1
      * @param right  draw on the right side
+     * @param marks  the marks of use on it ({@link dev.primordia.core.look.UseMarks#of})
      */
-    public static void render(Genome genome, CreatureRig rig, float swing, float equip, boolean right,
+    public static void render(Genome genome, CreatureRig rig, float swing, float equip, boolean right, int marks,
                               PoseStack poseStack, MultiBufferSource buffers, int light) {
-        var entry = CreatureLooks.get(genome, rig);
+        var entry = CreatureLooks.get(genome, rig, marks);
         CreatureLook look = entry.look();
         PartPlacement arm = FirstPersonLook.armOf(look, PARTS), mouth = arm != null ? null : FirstPersonLook.mouthOf(look, PARTS);
         List<OrientedBox> boxes = arm != null ? FirstPersonLook.arm(look, arm, swing, seconds())

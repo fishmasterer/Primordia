@@ -644,6 +644,15 @@ final class LookTests {
         }
         check("the parts of Minecraft's mobs are drawn against the body, at every tier:" + off, off.isEmpty());
         check("they breathe or sway while their owner stands:" + still, still.isEmpty());
+        var coil = RealParts.art().get("primordia:breeze_coil").orElseThrow();
+        int drawn = 0, white = 0;
+        for (int i = 0; i < coil.texture().argb().length; i++) {
+            int c = coil.texture().argb()[i], lit = coil.glow().argb()[i] >>> 24;
+            if (c >>> 24 == 0) continue;
+            drawn++;
+            if (((c >> 16) & 255) + lit >= 250 && ((c >> 8) & 255) + lit >= 250) white++; // its light is added to its colour
+        }
+        check("the breeze coil keeps the colours of wind under its own light (" + white + " of " + drawn + " white)", drawn > 60 && white < drawn * 0.4);
     }
 
     /** The head pieces sit on the head and are drawn on both sides, at every tier; and a swing leaves them as it found them. */

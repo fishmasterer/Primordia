@@ -193,7 +193,7 @@ public final class Forms {
 
     static SyncFormPayload payload(ServerPlayer p) {
         return new SyncFormPayload(p.getId(), genome(p), isDowned(p), get(p).stage(), dev.primordia.neoforge.tidepool.TidePool.data(p).step(), get(p).born().id(),
-                dev.primordia.core.weapon.Design.codes(dev.primordia.neoforge.weapon.Weapons.worn(p).stream().map(dev.primordia.core.weapon.Weapon::design).toList()));
+                dev.primordia.core.weapon.Design.codes(dev.primordia.neoforge.weapon.Weapons.worn(p).stream().map(dev.primordia.core.weapon.Weapon::design).toList()), dev.primordia.neoforge.skill.Bearings.of(p));
     }
 
     /** Hears each body and stage told to clients; for tests, whose players have no client. */
@@ -201,6 +201,7 @@ public final class Forms {
 
     public static void sync(ServerPlayer player) {
         SyncFormPayload msg = payload(player);
+        dev.primordia.neoforge.skill.Bearings.told(player, msg.bearing());
         forTestsSent.accept(msg);
         Net.send(player, msg);
         for (ServerPlayer other : player.serverLevel().getChunkSource().chunkMap.getPlayers(player.chunkPosition(), false)) {

@@ -1061,6 +1061,7 @@ public final class CreatureLook {
         double calm = (1 - life.rest()) * (1 - sit), wags = Math.max(Quirks.wag(seed ^ life.seed(), t, life.happy()), motion == null ? 0 : motion.swim());
         double glee = Math.max(Math.max(life.celebrate(), 0.7 * life.happy() * wags), hop) * calm;
         Vec3 tailEnd = joint;
+        double loose = 1 + fight.get(FightPose.Ch.LOOSE), wide = 1 + fight.get(FightPose.Ch.BITE); // how practised it is with its tail and its jaws
         // A fighting tail goes no higher than nearly upright,
         tilt = Math.max(tilt, Math.min(tilt - fight.get(FightPose.Ch.TAIL), TAIL_LOW)); // nor lower than it can swing free
         tilt = Math.min(tilt, Math.max(tilt - fight.get(FightPose.Ch.TAIL), (TAIL_UPRIGHT - Math.asin(clamp(dir.y(), -1, 1))) / 2.7));
@@ -1080,7 +1081,7 @@ public final class CreatureLook {
             boolean end3 = k == Kind.TAIL3;
             double whip = (end3 ? flow.riseTip() : flow.rise()) * 0.8 + run * (0.1 + 0.05 * flow.gallop()) * Math.sin(2 * Math.PI * (2 - flow.gallop()) * cyc - (end3 ? 2.4 : 1.3));
             Vec3 d = BodyMesher.rotate(dir, tailRight, -(tilt * (1 - 0.6 * run) * follow + whip * (1 - 0.7 * fight.get(FightPose.Ch.ON))));   // tip up
-            double round = (wag * (1 - 0.7 * fight.get(FightPose.Ch.ON)) + 0.6 * (trails == 0 ? bend : end3 ? flow.tip() : flow.mid())) * follow + 0.5 * fight.get(FightPose.Ch.CURL);
+            double round = (wag * loose * (1 - 0.7 * fight.get(FightPose.Ch.ON)) + 0.6 * (trails == 0 ? bend : end3 ? clamp(flow.tip() * loose, -1.7, 1.7) : clamp(flow.mid() * loose, -1.3, 1.3))) * follow + 0.5 * fight.get(FightPose.Ch.CURL);
             d = BodyMesher.rotate(d, Vec3.UP, round).normalize();
             tailRight = BodyMesher.rotate(tailRight, Vec3.UP, round).normalize();
             Vec3 end = joint.add(d.scale(p.d * PX));
@@ -1193,9 +1194,9 @@ public final class CreatureLook {
                     + 0.35 * life.windup(dev.primordia.core.companion.MoveRules.Pose.REAR_BACK)
                     + 0.2 * life.spent() * (0.5 + 0.5 * Math.sin(2 * Math.PI * 2.5 * t)) + 0.95 * yawn + Math.max(0, fight.get(FightPose.Ch.JAW));
             if (biteClip != null) {
-                if (threat) add(bp, biteClip.sampleFraction(attack), 1);
+                if (threat) add(bp, biteClip.sampleFraction(attack), wide);
             } else {
-                jaw = Math.max(0.7 * biteCurve(attack), jaw);
+                jaw = Math.max(0.7 * wide * biteCurve(attack), jaw);
             }
             if (grazer && attack <= 0) jaw += 0.12 * Quirks.chew(seed, t) * (1 - moving);
             add(bp, Map.of("jaw", new Vec3(-Math.toDegrees(jaw), 0, 0)), 1);
@@ -1315,9 +1316,9 @@ public final class CreatureLook {
                         + 0.95 * yawn // a big slow yawn
                         + Math.max(0, fight.get(FightPose.Ch.JAW));
                 if (biteClip != null) {
-                    if (threat) add(bp, biteClip.sampleFraction(attack), 1);
+                    if (threat) add(bp, biteClip.sampleFraction(attack), wide);
                 } else {
-                    jaw = Math.max(0.7 * biteCurve(attack), jaw);
+                    jaw = Math.max(0.7 * wide * biteCurve(attack), jaw);
                 }
                 if (idleClip != null) {
                     // The part's own idle (a jaw snap, a gulp, a beak clack) on a seeded timer while standing.
@@ -1525,7 +1526,7 @@ public final class CreatureLook {
             if (leftOut(i)) { drawn.add(i); continue; }
             if (TroopParts.onMouth(p.partId())) { // on a sculpted head whose mouth is its own: at the front of it, moving with its bite
                 Vec3 nose = kit == null ? new Vec3(0, -head.h / 2.0, -head.d / 2.0) : new Vec3(0, -2, kit.reach("head")[0] + 3).scale(kit.headSize());
-                double jaw = Math.max(0.7 * (threat ? biteCurve(attack) : 0), 0.3 * cheer + 0.95 * yawn) + Math.max(0, fight.get(FightPose.Ch.JAW));
+                double jaw = Math.max(0.7 * wide * (threat ? biteCurve(attack) : 0), 0.3 * cheer + 0.95 * yawn) + Math.max(0, fight.get(FightPose.Ch.JAW));
                 int from = out.size();
                 Map<String, Vec3> bp = new HashMap<>(Map.of("jaw", new Vec3(-Math.toDegrees(jaw), 0, 0)));
                 TroopMotion.add(bp, art, "", fight, t);
