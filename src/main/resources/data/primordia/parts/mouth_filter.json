@@ -6,7 +6,7 @@
  "cost": 40, "tiers": 3,
  "reach": 0.25,
  "stats": {
-  "health": 3
+  "health": 4
  },
  "abilities": [
   "primordia:swim"

@@ -104,6 +104,7 @@ A ring in the middle of the sand, 6 blocks from its middle to its edge.
 - After 90 seconds the half of the sides with the most points goes on. Equal points go by who still stands, then by health. It ends sooner only if nothing can change any more.
 - In the ring a push is multiplied by 1.45 over the body's size, from 0.6 to 1.5. So a big body is hard to move, and a small one flies out. Size is the measure scouts see a body by.
 - A body braces by its defence: the push is also multiplied by 12 / (12 + defence), but never by less than 0.5.
+- A hale body is hard to move too: the push is multiplied by 14 over its health, from 0.6 to 1.5 (`push_health`).
 - In matches nobody watches, how well they fight and how little a push moves them decide.
 
 ### The race
@@ -150,18 +151,18 @@ Shares of 100 won by each people:
 
 | | Fight | Long bout | Stand | Air course | Sea race |
 | --- | --- | --- | --- | --- | --- |
-| Hunting pack | **53** | 54 | 53 | 36 | 49 |
-| Herd | 51 | 51 | **50** | 35 | 42 |
-| Tank | 62 | **63** | 63 | 39 | 42 |
-| Wing | 44 | 44 | 46 | **100** | 42 |
-| School | 47 | 47 | 44 | 36 | **99** |
-| Hidden hunter | 42 | 42 | 41 | 64 | 42 |
-| Burrower | 49 | 49 | 52 | 55 | 42 |
-| Scrounger | 51 | 51 | 51 | 35 | 42 |
+| Hunting pack | **53** | 53 | 52 | 36 | 49 |
+| Herd | 56 | 56 | **56** | 35 | 42 |
+| Tank | 61 | **62** | 62 | 39 | 42 |
+| Wing | 43 | 43 | 44 | **100** | 42 |
+| School | 47 | 47 | 46 | 35 | **99** |
+| Hidden hunter | 42 | 41 | 38 | 64 | 42 |
+| Burrower | 48 | 48 | 50 | 54 | 42 |
+| Scrounger | 50 | 50 | 51 | 35 | 42 |
 
-- Tanks are the best at their own contest, and packs second best at theirs, after tanks.
-- **Two aims are missed.** Packs were meant to win at least 56 of 100 fights, and herds 56 stands. Of the bodies drawn, half of the packs have less than 5 attack, 4 defence and 14 health, which is hardly above the middle of all.
-  Half of the herds have less than 3 attack and 3 defence, which is under it. No weights, bounds or bracing tried (some 600 sets) brought either to 56. That would take grazers' parts that give more of one of the three.
+- Tanks are the best at their own contest, and herds second best at theirs, after tanks. Each grazer's mouth gives 1 health more than it did and health counts against a push, which took herds from 50 stands to the 56 they were meant to win.
+- **One aim is missed.** Packs were meant to win at least 56 of 100 fights and win 53, after tanks and herds. Half of them have less than 5 attack, 4 defence and 14 health, which is hardly above the middle of all. No weights or bounds tried (some 600 sets) brought them
+  there, nor did stronger jaws or more health on hunters' mouths: most packs are of fierce bodies that eat both, with a plain mouth. More weight on attack gives the fights to burrowers.
 - The bounds on what a body does are narrow for the same reason. With 0.7 and 1.45, and half the weight on each of the three, burrowers win 65 fights and 68 stands, and herds 42 stands.
 - A few peoples have some with wings or fins too, which is why not all others win the same share of a race.
 
@@ -169,14 +170,14 @@ Within a class the shares are others, as peoples don't have their bodies alike i
 
 | | Light: fight, long bout, stand | Middle | Heavy |
 | --- | --- | --- | --- |
-| Hunting pack | 60, 61, 59 | 55, 54, 54 | 49, 49, 49 |
-| Herd | 50, 49, 50 | 56, 56, 55 | 54, 54, 53 |
-| Tank | 56, 57, 61 | 59, 60, 60 | 67, 67, 67 |
-| Wing | | | 44, 44, 45 |
-| School | 30, 29, 26 | 44, 44, 42 | 52, 53, 52 |
-| Hidden hunter | 50, 50, 50 | 36, 34, 35 | 44, 44, 43 |
-| Burrower | | 45, 45, 49 | 48, 47, 51 |
-| Scrounger | 53, 54, 55 | 55, 56, 56 | 42, 41, 40 |
+| Hunting pack | 58, 59, 58 | 55, 55, 54 | 48, 48, 44 |
+| Herd | 53, 53, 55 | 56, 55, 55 | 61, 60, 63 |
+| Tank | 56, 56, 60 | 58, 59, 59 | 62, 64, 63 |
+| Wing | | | 46, 45, 45 |
+| School | 33, 31, 28 | 44, 44, 45 | 53, 53, 55 |
+| Hidden hunter | 48, 48, 43 | 36, 34, 33 | 44, 43, 40 |
+| Burrower | | 45, 46, 47 | 47, 47, 50 |
+| Scrounger | 52, 53, 55 | 56, 56, 56 | 41, 40, 41 |
 
 ### Not yet
 

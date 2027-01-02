@@ -56,11 +56,14 @@ public final class TrialRules {
 
     public static boolean inRing(double x, double z) { return Math.hypot(x, z) <= ring(); }
 
-    /** What a push is multiplied by for a body that stands in the ring: the big hold their ground, and the armoured brace. */
-    public static double pushed(double size, double defence) {
+    /** What a push is multiplied by for a body that stands in the ring: the big and the hale hold their ground, and the armoured brace. */
+    public static double pushed(Build b) { return pushed(b.size(), b.defence(), b.health()); }
+
+    public static double pushed(double size, double defence, double health) {
         double k = TrialTuning.now(Key.BRACE);
         return RaceRules.clamp(TrialTuning.now(Key.PUSH_SIZE) / Math.max(.01, size), TrialTuning.now(Key.PUSH_LEAST), TrialTuning.now(Key.PUSH_MOST))
-                * RaceRules.clamp(1 - defence / (defence + k), TrialTuning.now(Key.BRACE_LEAST), 1);
+                * RaceRules.clamp(1 - defence / (defence + k), TrialTuning.now(Key.BRACE_LEAST), 1)
+                * RaceRules.clamp(Math.pow(TrialTuning.now(Key.USUAL_HEALTH) / Math.max(.01, health), TrialTuning.now(Key.PUSH_HEALTH)), TrialTuning.now(Key.PUSH_LEAST), TrialTuning.now(Key.PUSH_MOST));
     }
 
     /** Where a creature in a stand goes, who would go {@code go} of its own accord: into the ring, and not out of it again after a foe. */
@@ -91,7 +94,7 @@ public final class TrialRules {
     public static double might(Contest c, Build b, int grade) {
         ContestRules.Strength usual = ContestRules.strength(grade), is = shaped(b, grade);
         double fights = Math.sqrt(is.health() * is.attack() * past(usual.attack(), usual.armour()) / past(usual.attack(), is.armour()));
-        return c == Contest.STAND ? fights / pushed(b.size(), b.defence()) : fights;
+        return c == Contest.STAND ? fights / pushed(b) : fights;
     }
 
     /** What of a blow comes past this armour. */

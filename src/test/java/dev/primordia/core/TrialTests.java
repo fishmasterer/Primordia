@@ -92,7 +92,8 @@ final class TrialTests {
 
     private static void stand() {
         check(TrialRules.inRing(6, 0) && !TrialRules.inRing(4.5, 4.5), "the ring is 6 blocks wide from its middle");
-        check(TrialRules.pushed(1.45, 0) == 1 && TrialRules.pushed(.5, 0) == 1.5 && TrialRules.pushed(5, 0) == .6 && TrialRules.pushed(2, 0) < 1 && TrialRules.pushed(1.45, 1000) == .5, "the small fly, and the big and the armoured stay");
+        check(TrialRules.pushed(1.45, 0, 14) == 1 && TrialRules.pushed(.5, 0, 14) == 1.5 && TrialRules.pushed(5, 0, 14) == .6 && TrialRules.pushed(2, 0, 14) < 1 && TrialRules.pushed(1.45, 1000, 14) == .5, "the small fly, and the big and the armoured stay");
+        check(Math.abs(TrialRules.pushed(1.45, 0, 20) - .7) < 1e-9 && TrialRules.pushed(1.45, 0, 7) == 1.5 && TrialRules.pushed(1.45, 0, 200) == .6, "and so do the hale");
         check(TrialRules.settled(new int[] {9, 4}, Set.of(0), 1) && !TrialRules.settled(new int[] {4, 9}, Set.of(0), 1), "the last side up still has to have more points than those who are out");
         check(!TrialRules.settled(new int[] {9, 4}, Set.of(0, 1), 1) && TrialRules.settled(new int[] {1, 1}, Set.of(), 1) && TrialRules.settled(new int[] {9, 9, 1, 2}, Set.of(0, 1), 2), "and nothing is settled while too many stand");
         double[] in = TrialRules.holds(20, 0, new double[] {0, 1}), out = TrialRules.holds(4, 0, new double[] {1, 0}), free = TrialRules.holds(1, 0, new double[] {1, 0});
@@ -325,8 +326,8 @@ final class TrialTests {
 
     /**
      * Each contest is its people's by what their bodies give them, and by nothing else. A few points of slack are left for chance and small changes.
-     * The pack was meant to win 56 of 100 fights and the herd 56 stands. No numbers allowed here get them there: hunters' bodies are hardly above the
-     * middle and grazers' below it (docs/championships.md, "Who wins what").
+     * The pack was meant to win 56 of 100 fights, and no numbers allowed here get it there: hunters' bodies are hardly above the middle
+     * (docs/championships.md, "Who wins what").
      */
     private static void shares() {
         Map<WayOfLife, List<Somebody>> by = peoples();
@@ -341,9 +342,9 @@ final class TrialTests {
             }
             for (WayOfLife w : won.keySet()) check(won.get(w) >= .35 && won.get(w) <= .7, "nobody is lost in " + how.id() + " or sure of it: " + w.id() + " wins " + won.get(w));
             switch (how) {
-                case FIGHT -> check(won.get(WayOfLife.PACK) >= .51 && better(won, WayOfLife.PACK) <= 1, "a pack is among the best two in a fight: " + won);
+                case FIGHT -> check(won.get(WayOfLife.PACK) >= .51 && better(won, WayOfLife.PACK) <= 2, "a pack is among the best three in a fight: " + won);
                 case LONG_BOUT -> check(won.get(WayOfLife.TANK) >= .58 && won.get(WayOfLife.TANK) <= .68 && better(won, WayOfLife.TANK) == 0, "a tank is the best in a long bout: " + won);
-                default -> check(won.get(WayOfLife.HERD) >= .47 && better(won, WayOfLife.HERD) <= 4, "a herd holds its own in a stand: " + won);
+                default -> check(won.get(WayOfLife.HERD) >= .54 && better(won, WayOfLife.HERD) <= 1, "a herd is among the best two in a stand: " + won);
             }
         }
         for (BodyClass c : BodyClass.values()) {
@@ -410,7 +411,7 @@ final class TrialTests {
 
     /** No rule of a contest asks what a body eats or how its people live, only what it is made of. */
     private static void onlyBodies() {
-        for (var m : TrialRules.class.getDeclaredMethods()) if (m.getName().equals("pushed")) check(java.util.Arrays.equals(m.getParameterTypes(), new Class<?>[] {double.class, double.class}), "a push goes by size and defence: " + m);
+        for (var m : TrialRules.class.getDeclaredMethods()) if (m.getName().equals("pushed")) check(java.util.Arrays.equals(m.getParameterTypes(), m.getParameterCount() == 1 ? new Class<?>[] {Build.class} : new Class<?>[] {double.class, double.class, double.class}), "a push goes by size, defence and health: " + m);
         for (var m : List.of(TrialRules.class, Build.class, BodyClass.class, RaceRules.class)) for (var of : m.getDeclaredMethods()) for (Class<?> t : of.getParameterTypes())
             check(t != WayOfLife.class && t != Diet.class && t != People.class, m.getSimpleName() + "." + of.getName() + " doesn't ask how they live");
         for (var part : Build.class.getRecordComponents()) check(part.getType() == double.class || part.getType() == int.class, "a build is numbers of the body: " + part.getName());
