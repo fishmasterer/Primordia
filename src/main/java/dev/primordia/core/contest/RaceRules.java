@@ -78,15 +78,21 @@ public final class RaceRules {
      * @param gates  how many they have passed
      * @param time   the tick they passed the last of them
      * @param under  how many of them they passed under
+     * @param each   ticks that every gate costs them, for a body above the class of the race ({@link BodyClass#gate})
      */
-    public record Run(int racer, int gates, int time, int under) {
-        public Run passed(int now, Pass how) { return how == Pass.NO || gates >= ALL ? this : new Run(racer, gates + 1, now, under + (how == Pass.UNDER ? 1 : 0)); }
+    public record Run(int racer, int gates, int time, int under, int each) {
+        public Run(int racer, int gates, int time, int under) { this(racer, gates, time, under, 0); }
+
+        public Run passed(int now, Pass how) { return how == Pass.NO || gates >= ALL ? this : new Run(racer, gates + 1, now, under + (how == Pass.UNDER ? 1 : 0), each); }
 
         /** The gate they make for, from 0. */
         public int next() { return gates % GATES; }
 
         /** When they passed the last one, with what the others cost them. */
-        public int counts() { return time + under * penalty(); }
+        public int counts() { return time + owes(); }
+
+        /** The ticks they have to add so far. */
+        public int owes() { return under * penalty() + gates * each; }
 
         /** Whether they have passed them all, and the time they owe has gone by. */
         public boolean home(int now) { return gates >= ALL && counts() <= now; }

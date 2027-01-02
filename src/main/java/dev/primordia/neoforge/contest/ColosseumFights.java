@@ -13,6 +13,7 @@ import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.roam.Roamer;
+import dev.primordia.core.contest.BodyClass;
 import dev.primordia.core.contest.Build;
 import dev.primordia.core.contest.Championship;
 import dev.primordia.core.contest.ColosseumRules;
@@ -146,6 +147,8 @@ public final class ColosseumFights {
         State state = State.WAITING;
         int round, wait, time, mySide, staked, came, beaten, nextIn, perched;
         boolean yielded;
+        /** How many classes the player is above this championship's, which costs them. */
+        int above;
         /** The health they came to practise with, and leave with: it is no cure. */
         float health;
         final List<In> ring = new ArrayList<>();
@@ -230,7 +233,10 @@ public final class ColosseumFights {
 
     private static ChampionshipsData data(MinecraftServer server) { return ChampionshipsData.get(server); }
 
-    public static Optional<Championship> open(MinecraftServer server, UUID city) { return Optional.ofNullable(data(server).get().open().get(city)); }
+    public static Optional<Championship> open(MinecraftServer server, UUID city) { return Optional.ofNullable(data(server).get().open().get(city)).map(c -> c.held().isPresent() ? c : RivalCityData.get(server).get(city).map(x -> c.in(Trials.bodyClass(server, x))).orElse(c)); }
+
+    /** How many classes a player's body is above the one a championship is held for. */
+    private static int above(ServerPlayer p, Championship c) { return c == null ? 0 : Forms.genome(p).flatMap(g -> c.held().map(Trials.bodyClass(g)::above)).orElse(0); }
 
     private static boolean besieged(MinecraftServer server, UUID city) { return Sieges.on(server, city).isPresent() || LordSieges.on(server, city).isPresent(); }
 
@@ -289,9 +295,9 @@ public final class ColosseumFights {
         // The prize is something that whoever hears of it first could wear and learn from; to others it is worth what it sells for.
         Optional<ServerPlayer> first = hear.stream().findFirst();
         Championship made = ColosseumRules.open(c.id(), WorldClock.day(server), lords, names, List.of(soldier.get()), first.map(p -> Weapons.fits(Forms.genome(p))).orElse(Set.of()),
-                first.map(p -> Weapons.book(server, p.getUUID()).known()).orElse(WeaponBook.EMPTY.known()), server.overworld().getRandom().nextLong(), Trials.of(server, c));
+                first.map(p -> Weapons.book(server, p.getUUID()).known()).orElse(WeaponBook.EMPTY.known()), server.overworld().getRandom().nextLong(), Trials.of(server, c)).in(Trials.bodyClass(server, c));
         data(server).update(k -> k.opened(made));
-        for (ServerPlayer p : hear) Notify.event(p, "rival", "contest.city.announced", c.name(), where(p, c), Trials.name(made.contest()), Trials.tests(made.contest()), Championships.title(made.prize()));
+        for (ServerPlayer p : hear) Notify.event(p, "rival", "contest.city.announced", c.name(), where(p, c), Trials.name(made.held().orElseThrow()), Trials.name(made.contest()), Trials.tests(made.contest()), Championships.title(made.prize()));
         return Optional.of(made);
     }
 
@@ -307,10 +313,12 @@ public final class ColosseumFights {
     private static List<Component> lines(ServerPlayer p, UUID but, int most) {
         return data(p.server).get().open().values().stream().filter(c -> !c.city().equals(but)).flatMap(c -> RivalCityData.get(p.server).get(c.city()).filter(x -> hears(p, x)).stream())
                 .sorted(Comparator.comparingDouble(c -> c.distanceTo(p.getBlockX(), p.getBlockZ()))).limit(most)
-                .map(c -> {
-                    Championship held = open(p.server, c.id()).orElseThrow();
-                    return (Component) Notify.text("contest.city.news", c.name(), (int) c.distanceTo(p.getBlockX(), p.getBlockZ()), where(p, c), Trials.name(held.contest()), Championships.title(held.prize()));
-                }).toList();
+                .map(c -> line(p, c)).toList();
+    }
+
+    private static Component line(ServerPlayer p, RivalCity c) {
+        Championship is = open(p.server, c.id()).orElseThrow();
+        return Notify.text("contest.city.news", c.name(), (int) c.distanceTo(p.getBlockX(), p.getBlockZ()), where(p, c), Trials.name(is.contest()), Trials.name(is.held().orElse(BodyClass.HEAVY)), Championships.title(is.prize()));
     }
 
     /** A line of a chief's news about the nearest one that is open. */
@@ -436,7 +444,7 @@ public final class ColosseumFights {
         var kept = data(p.server).get();
         int won = kept.won().getOrDefault(p.getUUID(), 0);
         boolean paid = kept.practised().getOrDefault(p.getUUID(), -1L) >= WorldClock.day(p.server);
-        var standing = new ColosseumPayload.Standing(as == null ? 0 : as.round, as == null ? List.of() : as.in, s != null, won, as == null ? 0 : as.staked, Money.balance(p), paid);
+        var standing = new ColosseumPayload.Standing(as == null ? 0 : as.round, as == null ? List.of() : as.in, s != null, won, as == null ? 0 : as.staked, Money.balance(p), paid, above(p, as == null ? null : as.contest));
         Net.send(p, new ColosseumPayload(c.id(), c.name(), Optional.ofNullable(as).map(x -> x.contest), standing, as == null ? List.of() : List.copyOf(as.heroes), as == null ? Map.of() : as.bodies,
                 lines(p, c.id(), 2).stream().map(Component::getString).toList(), s == null && !Scenes.at(c.id()).isEmpty()));
     }
@@ -586,6 +594,7 @@ public final class ColosseumFights {
         s.match = s.duel != null ? new Championship.Match(List.of(List.of(Championship.YOU), List.of(1))) : s.contest.round(round, s.in).stream().filter(m -> m.side(Championship.YOU) >= 0).findFirst().orElseThrow();
         s.mySide = s.match.side(Championship.YOU);
         s.points = new int[s.match.sides().size()];
+        s.above = above(p, s.contest);
         if (TrialRules.race(how)) s.race = new RaceRun(s.scene, RaceRules.medium(how, s.scene.plan().drowned()), s.city.getLeastSignificantBits() + (s.contest == null ? 0 : s.contest.seed()));
         else open(p, s);
         for (int side = 0; side < s.match.sides().size(); side++) {
@@ -594,7 +603,7 @@ public final class ColosseumFights {
                 double[] at = s.race != null ? s.race.start(side, s.match.sides().size()) : s.scene.plan().start(side, s.match.sides().size(), i, on.size());
                 if (on.get(i) == Championship.YOU) {
                     stand(p, s, at);
-                    if (s.race != null) s.race.add(p, Championship.YOU, at);
+                    if (s.race != null) s.race.add(p, Championship.YOU, at, BodyClass.gate(s.above));
                 } else add(s, s.at(on.get(i)), on.get(i), side, at);
             }
         }
@@ -972,7 +981,8 @@ public final class ColosseumFights {
         if (v.level().isClientSide) return;
         Session s = isFighter(v) ? of(v) : v instanceof ServerPlayer p ? SESSIONS.get().get(p.getUUID()) : null;
         if (s == null || s.state != State.FIGHT || s.race != null) return;
-        if (s.fight != null) e.setNewDamage((float) (e.getNewDamage() * s.fight.harmed(v)));
+        if (s.above > 0 && v instanceof ServerPlayer) e.setNewDamage((float) (e.getNewDamage() * BodyClass.takes(s.above)));
+        else if (s.above > 0 && e.getSource().getEntity() instanceof ServerPlayer) e.setNewDamage((float) (e.getNewDamage() * BodyClass.deals(s.above)));
         if (!TrialRules.yields(s.how(), v.getHealth(), e.getNewDamage(), v.getMaxHealth())) return;
         In i = in(s, v);
         if (i == null && e.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
@@ -1033,6 +1043,23 @@ public final class ColosseumFights {
 
     /** The gates that the others have passed, together. */
     public static int forTestsPassed(ServerPlayer p) { return SESSIONS.get().get(p.getUUID()).race.runs().stream().filter(r -> r.racer() != Championship.YOU).mapToInt(RaceRules.Run::gates).sum(); }
+
+    /** The championship as it is in the save: one from before there were classes has none. */
+    public static Optional<BodyClass> forTestsKept(MinecraftServer server, UUID city) { return data(server).get().open().get(city).held(); }
+
+    /** Has what is open in a city be held for another class, or be from before there were any. */
+    public static void forTestsKept(MinecraftServer server, UUID city, Optional<BodyClass> held) {
+        Championship c = data(server).get().open().get(city);
+        data(server).update(k -> k.opened(new Championship(c.city(), c.day(), c.prize(), c.lords(), c.rivals(), c.seed(), c.contest(), held)));
+    }
+
+    /** What a player who hears of a city's championship is told. */
+    public static String forTestsLine(ServerPlayer p, RivalCity c) { return line(p, c).getString(); }
+
+    /** How many classes above the championship's a player counts as, and the same for what follows. */
+    public static int forTestsAbove(ServerPlayer p) { return SESSIONS.get().get(p.getUUID()).above; }
+
+    public static void forTestsAbove(ServerPlayer p, int above) { SESSIONS.get().get(p.getUUID()).above = above; }
 
     public static void forTestsHurry(ServerPlayer p) { Optional.ofNullable(SESSIONS.get().get(p.getUUID())).ifPresent(s -> s.wait = Math.min(s.wait, LOOK)); }
 

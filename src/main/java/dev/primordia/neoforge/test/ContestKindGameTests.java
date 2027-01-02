@@ -7,6 +7,7 @@ import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.roam.Roamer;
+import dev.primordia.core.contest.BodyClass;
 import dev.primordia.core.contest.Championship;
 import dev.primordia.core.contest.TrialRules;
 import dev.primordia.core.contest.TrialRules.Answer;
@@ -320,6 +321,122 @@ public final class ContestKindGameTests {
                 TownGameTests.cleanUp(helper, tribe);
             }
         }).thenSucceed();
+    }
+
+    /** A body of the heavy class. */
+    private static Genome heavy() {
+        String[] more = {"back_ridge", "spikes_back", "body_shell", "horns_ram", "horn_single", "brow_ridges"};
+        for (int n = 1; n <= 6; n++) {
+            Genome g = body("mouth_gape", java.util.stream.Stream.generate(() -> more).limit(n).flatMap(java.util.Arrays::stream).toArray(String[]::new));
+            if (Trials.bodyClass(g) == BodyClass.HEAVY) return g;
+        }
+        throw new net.minecraft.gametest.framework.GameTestAssertException("No body is heavy");
+    }
+
+    /** What a blow takes of somebody's health, who is whole again after it. */
+    private static float takes(net.minecraft.world.entity.LivingEntity e, Runnable blow) {
+        e.setHealth(e.getMaxHealth());
+        blow.run();
+        float took = e.getMaxHealth() - e.getHealth();
+        e.setHealth(e.getMaxHealth());
+        return took;
+    }
+
+    private static boolean near(float a, double b) { return Math.abs(a - b) < .02; }
+
+    /** A championship is held for the class of its host's people, which is saved with it and told. A player above it pays for that, and one below it doesn't. */
+    @GameTest(template = "floor", batch = "contest_kind_class", timeoutTicks = 6000)
+    public static void aHeavierBodyPaysInALighterChampionship(GameTestHelper helper) {
+        ServerPlayer p = survivor(helper);
+        var server = p.server;
+        Held h = held(helper, p, 99_000, WayOfLife.PACK);
+        BodyClass own = Trials.bodyClass(server, h.city);
+        helper.assertTrue(own == BodyClass.LIGHT && ColosseumFights.forTestsKept(server, h.city.id()).equals(Optional.of(own)), "Settled when it opens: " + own + " " + ColosseumFights.forTestsKept(server, h.city.id()));
+        ColosseumFights.forTestsKept(server, h.city.id(), Optional.empty());
+        helper.assertTrue(ColosseumFights.forTestsReadsBack(server) && ColosseumFights.forTestsKept(server, h.city.id()).isEmpty() && h.open().held().equals(Optional.of(own)), "One from before there were classes has its host's");
+        ColosseumFights.forTestsKept(server, h.city.id(), Optional.of(BodyClass.HEAVY));
+        helper.assertTrue(ColosseumFights.forTestsReadsBack(server) && h.open().held().equals(Optional.of(BodyClass.HEAVY)), "It is kept as it was settled, whoever lives there later");
+        helper.assertTrue(ColosseumFights.forTestsLine(p, h.city).contains(Trials.name(BodyClass.HEAVY).getString()), "And told: " + ColosseumFights.forTestsLine(p, h.city));
+        helper.assertTrue(ColosseumFights.fight(p, h.city.id(), 0), "A light body may enter a heavy class");
+        int[] at = {0};
+        helper.startSequence().thenWaitUntil(() -> {
+            if (there(p)) ColosseumFights.forTestsHurry(p);
+            helper.assertTrue(ColosseumFights.there(p) && !ColosseumFights.foes(p).isEmpty(), "It begins");
+        }).thenExecute(() -> {
+            helper.assertTrue(ColosseumFights.forTestsAbove(p) == 0, "and pays nothing for it");
+            ColosseumFights.forTestsCrash(p);
+            Scenes.leaves(p);
+            ColosseumFights.forTestsKept(server, h.city.id(), Optional.of(BodyClass.LIGHT));
+            Forms.set(p, Optional.of(heavy()));
+        }).thenWaitUntil(() -> {
+            if (at[0] == 0 && home(p) && ColosseumFights.fight(p, h.city.id(), 0)) at[0] = 1;
+            helper.assertTrue(at[0] == 1 && there(p), "A heavy body may enter a light one");
+            ColosseumFights.forTestsHurry(p);
+            helper.assertTrue(!ColosseumFights.foes(p).isEmpty(), "It begins again");
+        }).thenExecute(() -> {
+            helper.assertTrue(ColosseumFights.forTestsAbove(p) == 2, "Two classes above: " + ColosseumFights.forTestsAbove(p));
+            CreatureEntity foe = ColosseumFights.foes(p).getFirst();
+            float[] deals = new float[3], takes = new float[3];
+            for (int above = 0; above <= 2; above++) {
+                ColosseumFights.forTestsAbove(p, above);
+                deals[above] = takes(foe, () -> blow(p, foe, 6));
+                takes[above] = takes(p, () -> blow(foe, p, 4));
+            }
+            helper.assertTrue(deals[0] > 1 && near(deals[1], deals[0] * .85) && near(deals[2], deals[0] * .7), "Their blows do 15% less for each: " + java.util.Arrays.toString(deals));
+            helper.assertTrue(takes[0] > 1 && near(takes[1], takes[0] * 1.15) && near(takes[2], takes[0] * 1.3), "And they take 15% more: " + java.util.Arrays.toString(takes));
+            Scenes.leaves(p);
+            helper.assertTrue(home(p), "Home");
+            h.gone();
+        }).thenSucceed();
+    }
+
+    /** Two of one grade have what their bodies give them: one of a pack strikes harder than one of a herd. And a herd that stands in the ring is hurt like anybody else. */
+    @GameTest(template = "floor", batch = "contest_kind_body", timeoutTicks = 6000)
+    public static void aFightersBodyShapesItsGradeInAContest(GameTestHelper helper) {
+        ServerPlayer p = survivor(helper);
+        Held h = held(helper, p, 102_000, WayOfLife.PACK);
+        double[] attack = new double[2];
+        int[] on = {0, 0}; // which of the two, and whether they were asked
+        WayOfLife[] ways = {WayOfLife.PACK, WayOfLife.HERD};
+        boolean[] done = {false};
+        helper.onEachTick(() -> {
+            if (done[0]) return;
+            if (on[1] == 0) {
+                if (!home(p)) return;
+                var foe = new dev.primordia.core.contest.Fighter("Foe", "Nowhere", UUID.randomUUID(), TrialRules.LORD);
+                String no = ColosseumFights.duel(p, new ColosseumFights.Duel(foe, of(ways[on[0]]), h.city.id(), Contest.STAND, () -> { }, how -> { }));
+                helper.assertTrue(no.isEmpty(), "It comes to a fight: " + no);
+                on[1] = 1;
+                return;
+            }
+            if (!there(p)) return;
+            ColosseumFights.forTestsHurry(p);
+            List<CreatureEntity> foes = ColosseumFights.foes(p);
+            if (foes.isEmpty()) return;
+            CreatureEntity c = foes.getFirst();
+            var is = TrialRules.shaped(Trials.build(of(ways[on[0]])), TrialRules.LORD);
+            attack[on[0]] = c.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+            helper.assertTrue(near((float) attack[on[0]], is.attack()) && near(c.getMaxHealth(), is.health()) && near(c.getArmorValue(), Math.floor(is.armour())), "As the rules shape it: " + c.getMaxHealth() + " " + attack[on[0]] + " " + c.getArmorValue() + " and " + is);
+            Scene s = Scenes.of(p);
+            to(p, s.at(-10, s.plan().floor(-10, 0), 0.5));
+            var in = s.at(0.5, s.plan().floor(0, 0), 0.5);
+            var out = s.at(12.5, s.plan().floor(12, 0), 0.5);
+            c.teleportTo(in.x, in.y, in.z);
+            float inside = takes(c, () -> blow(p, c, 10));
+            c.teleportTo(out.x, out.y, out.z);
+            float outside = takes(c, () -> blow(p, c, 10));
+            helper.assertTrue(inside > 1 && near(inside, outside), "The ring spares nobody, whatever they eat: " + inside + " " + outside);
+            ColosseumFights.forTestsCrash(p);
+            if (!home(p)) Scenes.leaves(p);
+            on[0]++;
+            on[1] = 0;
+            done[0] = on[0] == 2;
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(done[0], "Both seen");
+            helper.assertTrue(attack[0] > attack[1] * 1.1, "A pack's strikes harder: " + attack[0] + " " + attack[1]);
+            h.gone();
+        });
     }
 
     /** What each people holds: those whose own contest can't be held yet fight, and Scroungers hold their nearest neighbours'. */

@@ -36,6 +36,19 @@ public final class TrialRules {
         return health - blow <= max * (c == Contest.LONG_BOUT ? TrialTuning.now(Key.BOUT_YIELD) : ContestRules.YIELD);
     }
 
+    // ---- how strong a fighter is ---------------------------------------------------------------------------------------
+
+    /** What a grade's number is multiplied by for a body that has {@code is} of it, where a middling rival species has {@code usual}. */
+    public static double factor(double is, double usual, double weight) { return RaceRules.clamp(Math.pow(Math.max(0, is) / usual, weight), TrialTuning.now(Key.BODY_LEAST), TrialTuning.now(Key.BODY_MOST)); }
+
+    /** What a fighter of a grade has in this body: the grade sets the scale, and the body's own health, attack and defence shape it. */
+    public static ContestRules.Strength shaped(Build b, int grade) {
+        ContestRules.Strength is = ContestRules.strength(grade);
+        return new ContestRules.Strength(is.health() * factor(b.health(), TrialTuning.now(Key.USUAL_HEALTH), TrialTuning.now(Key.WEIGHT_HEALTH)),
+                is.attack() * factor(b.attack(), TrialTuning.now(Key.USUAL_ATTACK), TrialTuning.now(Key.WEIGHT_ATTACK)),
+                is.armour() * factor(b.defence(), TrialTuning.now(Key.USUAL_DEFENCE), TrialTuning.now(Key.WEIGHT_DEFENCE)));
+    }
+
     // ---- the stand -----------------------------------------------------------------------------------------------------
 
     /** Blocks from the middle of the sand to the edge of the ring. */
@@ -43,11 +56,12 @@ public final class TrialRules {
 
     public static boolean inRing(double x, double z) { return Math.hypot(x, z) <= ring(); }
 
-    /** What a push is multiplied by for a body that stands in the ring: the big hold their ground, and so do those who live on plants alone. */
-    public static double pushed(double size, boolean grazes) { return (grazes ? TrialTuning.now(Key.GRAZER_PUSH) : 1) * RaceRules.clamp(TrialTuning.now(Key.PUSH_SIZE) / Math.max(.01, size), TrialTuning.now(Key.PUSH_LEAST), TrialTuning.now(Key.PUSH_MOST)); }
-
-    /** What the harm of a blow is multiplied by for a body that stands in the ring. Without it a herd would win no more stands than anybody else. */
-    public static double harmed(boolean grazes) { return grazes ? TrialTuning.now(Key.GRAZER_HARM) : 1; }
+    /** What a push is multiplied by for a body that stands in the ring: the big hold their ground, and the armoured brace. */
+    public static double pushed(double size, double defence) {
+        double k = TrialTuning.now(Key.BRACE);
+        return RaceRules.clamp(TrialTuning.now(Key.PUSH_SIZE) / Math.max(.01, size), TrialTuning.now(Key.PUSH_LEAST), TrialTuning.now(Key.PUSH_MOST))
+                * RaceRules.clamp(1 - defence / (defence + k), TrialTuning.now(Key.BRACE_LEAST), 1);
+    }
 
     /** Where a creature in a stand goes, who would go {@code go} of its own accord: into the ring, and not out of it again after a foe. */
     public static double[] holds(double x, double z, double[] go) {
@@ -73,10 +87,15 @@ public final class TrialRules {
 
     // ---- what nobody watches ---------------------------------------------------------------------------------------------
 
-    /** What a fighter of a grade is worth in a contest that nobody watches: in a stand size and defence count, else how well they fight. A race is run by its times ({@link Championship#settle}). */
+    /** What a fighter of a grade is worth in a contest that nobody watches, by the same numbers they would fight with. In a stand it also counts how little a push moves them. A race is run by its times ({@link Championship#settle}). */
     public static double might(Contest c, Build b, int grade) {
-        return c == Contest.STAND ? b.size() * (1 + b.defence() + ContestRules.strength(grade).armour()) : ContestRules.might(grade);
+        ContestRules.Strength usual = ContestRules.strength(grade), is = shaped(b, grade);
+        double fights = Math.sqrt(is.health() * is.attack() * past(usual.attack(), usual.armour()) / past(usual.attack(), is.armour()));
+        return c == Contest.STAND ? fights / pushed(b.size(), b.defence()) : fights;
     }
+
+    /** What of a blow comes past this armour. */
+    private static double past(double blow, double armour) { return dev.primordia.core.progress.StageGoals.afterArmour(blow, armour, 0) / blow; }
 
     // ---- a lord on the road ----------------------------------------------------------------------------------------------
 

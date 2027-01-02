@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.client;
 
+import dev.primordia.core.contest.BodyClass;
 import dev.primordia.core.contest.Championship;
 import dev.primordia.core.contest.ColosseumRules;
 import dev.primordia.core.contest.RingSide;
@@ -137,7 +138,10 @@ public final class ColosseumScreen extends Screen {
         int round = is.standing().round();
         var match = contest.round(round, is.standing().in()).stream().filter(m -> m.side(Championship.YOU) >= 0).findFirst().orElse(null);
         g.drawString(font, Tidepool.fit(font, round == Championship.ROUNDS - 1 ? tr("last") : tr("round", round + 1, Championship.ROUNDS), w), x, y, Hide.GOLD, true);
-        y = lines(g, tr("contest", Trials.name(contest.contest()), Trials.tests(contest.contest())), x, y + 11, w, Hide.CREAM) - 10;
+        BodyClass held = contest.held().orElse(BodyClass.HEAVY);
+        y = lines(g, tr("contest", Trials.name(contest.contest()), Trials.name(held), Trials.tests(contest.contest())), x, y + 11, w, Hide.CREAM);
+        if (is.standing().above() > 0) y = lines(g, Trials.above(contest.contest(), held, is.standing().above()).getString(), x, y, w, Hide.GOLD);
+        y -= 10;
         if (match == null) return;
         List<List<Integer>> sides = new java.util.ArrayList<>(match.sides());
         sides.add(0, sides.remove(match.side(Championship.YOU)));

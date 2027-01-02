@@ -42,7 +42,7 @@ public final class ContestRules {
 
     public static Strength strength(int grade) { return STRENGTH[Math.max(1, Math.min(GRADES, grade)) - 1]; }
 
-    static double might(int grade) { return Math.sqrt(strength(grade).health * strength(grade).attack); }
+    public static double might(int grade) { return Math.sqrt(strength(grade).health * strength(grade).attack); }
 
     /** A blow that leaves this much or less ends the bout. */
     public static boolean yields(double health, double blow, double max) { return health - blow <= max * YIELD; }

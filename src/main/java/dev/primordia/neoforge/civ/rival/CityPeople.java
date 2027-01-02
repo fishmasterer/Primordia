@@ -140,6 +140,7 @@ public final class CityPeople {
         of(server, c).ifPresent(p -> {
             tag.putString("Way", p.way().id());
             tag.putString("Contest", p.way().contest.id());
+            tag.putString("Class", dev.primordia.neoforge.contest.Trials.bodyClass(server, c).id());
             tag.putString("Waking", p.waking().id());
             if (!known) return;
             ListTag likes = new ListTag();

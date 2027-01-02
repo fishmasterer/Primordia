@@ -10,6 +10,7 @@ import dev.primordia.core.weapon.Quality;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.UUID;
@@ -67,7 +68,7 @@ public final class ColosseumRules {
             taken.add(name);
             in.add(new Fighter(name, g.from(), g.species(), SOLDIERS[i]));
         }
-        return new Championship(city, day, prize(fits, n >= GRAND_LORDS ? CarvingRules.CITY_WON_TIER : CarvingRules.TOWN_TIER, known, random), n, in, seed, contest);
+        return new Championship(city, day, prize(fits, n >= GRAND_LORDS ? CarvingRules.CITY_WON_TIER : CarvingRules.TOWN_TIER, known, random), n, in, seed, contest, Optional.empty());
     }
 
     /** One that is a fight. */

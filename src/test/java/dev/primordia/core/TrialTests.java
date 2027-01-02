@@ -9,8 +9,8 @@ import dev.primordia.core.battle.Arms;
 import dev.primordia.core.battle.Battle;
 import dev.primordia.core.battle.BoutSim;
 import dev.primordia.core.battle.Fighter;
-import dev.primordia.core.companion.CombatRules;
 import dev.primordia.core.companion.WingRules;
+import dev.primordia.core.contest.BodyClass;
 import dev.primordia.core.contest.Build;
 import dev.primordia.core.contest.Championship;
 import dev.primordia.core.contest.ColosseumRules;
@@ -23,11 +23,15 @@ import dev.primordia.core.contest.RaceRules.Run;
 import dev.primordia.core.contest.TrialRules;
 import dev.primordia.core.contest.TrialRules.Answer;
 import dev.primordia.core.contest.TrialTuning;
+import dev.primordia.core.contest.TrialTuning.Key;
 import dev.primordia.core.dwell.Dwelling;
 import dev.primordia.core.genome.Genome;
+import dev.primordia.core.look.WeaponLook;
+import dev.primordia.core.part.StatCalculator;
 import dev.primordia.core.people.Contest;
 import dev.primordia.core.people.People;
 import dev.primordia.core.people.WayOfLife;
+import dev.primordia.core.progress.Diet;
 import dev.primordia.core.progress.StageGoals;
 import dev.primordia.core.progress.UnlockRule;
 import dev.primordia.core.wild.BodyPlan;
@@ -35,6 +39,8 @@ import dev.primordia.core.wild.Climate;
 import dev.primordia.core.wild.Land;
 import dev.primordia.core.wild.WildDesigns;
 import dev.primordia.core.wild.WildPool;
+import dev.primordia.core.weapon.CarvingRules;
+import dev.primordia.core.weapon.Piece;
 import dev.primordia.core.weapon.WeaponBook;
 
 import java.util.ArrayList;
@@ -46,6 +52,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.ToDoubleFunction;
 
 /** The contest of each people ({@link TrialRules}, {@link RaceRules}, docs/championships.md). Run with {@code ./gradlew contestTests}. */
 final class TrialTests {
@@ -62,6 +69,9 @@ final class TrialTests {
         unwatched();
         lords();
         tuning();
+        bodies();
+        classes();
+        onlyBodies();
         shares();
     }
 
@@ -82,8 +92,7 @@ final class TrialTests {
 
     private static void stand() {
         check(TrialRules.inRing(6, 0) && !TrialRules.inRing(4.5, 4.5), "the ring is 6 blocks wide from its middle");
-        check(TrialRules.pushed(1.45, false) == 1 && TrialRules.pushed(.5, false) == 1.5 && TrialRules.pushed(5, false) == .6 && TrialRules.pushed(2, false) < 1 && TrialRules.pushed(1.45, true) == .5, "the small fly, and the big and the grazers stay");
-        check(TrialRules.harmed(false) == 1 && TrialRules.harmed(true) == .7, "a grazer stands more, too");
+        check(TrialRules.pushed(1.45, 0) == 1 && TrialRules.pushed(.5, 0) == 1.5 && TrialRules.pushed(5, 0) == .6 && TrialRules.pushed(2, 0) < 1 && TrialRules.pushed(1.45, 1000) == .5, "the small fly, and the big and the armoured stay");
         check(TrialRules.settled(new int[] {9, 4}, Set.of(0), 1) && !TrialRules.settled(new int[] {4, 9}, Set.of(0), 1), "the last side up still has to have more points than those who are out");
         check(!TrialRules.settled(new int[] {9, 4}, Set.of(0, 1), 1) && TrialRules.settled(new int[] {1, 1}, Set.of(), 1) && TrialRules.settled(new int[] {9, 9, 1, 2}, Set.of(0, 1), 2), "and nothing is settled while too many stand");
         double[] in = TrialRules.holds(20, 0, new double[] {0, 1}), out = TrialRules.holds(4, 0, new double[] {1, 0}), free = TrialRules.holds(1, 0, new double[] {1, 0});
@@ -157,7 +166,7 @@ final class TrialTests {
         return ColosseumRules.open(CITY, 40, List.of(), List.of(), List.of(new ContestRules.Guest("Redcrag", new UUID(1, 1), "Kerrak")), Set.of(), WeaponBook.EMPTY.known(), seed, how);
     }
 
-    private static Build build(double size, double defence, double ground) { return new Build(20, 4, defence, size, ground, 0, .2, false); }
+    private static Build build(double size, double defence, double ground) { return new Build(20, 4, defence, size, ground, 0, .2, 0); }
 
     private static void unwatched() {
         for (Contest how : List.of(Contest.AIR_COURSE, Contest.SEA_RACE, Contest.STAND, Contest.LONG_BOUT)) {
@@ -181,7 +190,7 @@ final class TrialTests {
                 n++;
             }
             check(TrialRules.race(how) ? quick == n : how != Contest.STAND || quick > n * .8, how + ": " + quick + " of " + n + " went to the quick and big");
-            if (how == Contest.LONG_BOUT) check(quick > n * .3 && quick < n * .8, "which count for nothing in a fight: " + quick);
+            if (how == Contest.LONG_BOUT) check(quick > n * .3 && quick < n * .8, "which count for little in a fight: " + quick);
         }
     }
 
@@ -213,19 +222,24 @@ final class TrialTests {
 
     // ---- who wins what ----------------------------------------------------------------------------------------------------
 
-    /** Somebody of a people, in a body of its species. */
-    private record Somebody(WayOfLife way, Genome body, Build build, Battle.Body fights, FightStyle.Kit kit) {
+    /** Somebody of a people, in a body of its species, with what a soldier of grade {@link #GRADE} has to fight with. */
+    private record Somebody(WayOfLife way, Genome body, Build build, double walk, double wide, double deep, FightStyle.Kit kit) {
         static Somebody of(Genome g, Dwelling home) {
             Build b = Build.of(g, RealParts.PARTS);
-            CreatureRig rig = new CreatureRig(g, RealParts.PARTS);
-            double[] stands = BodyFit.stands(g, rig);
-            double k = BodyFit.of(g, rig).scale(), wide = Math.clamp(stands[0] * k, .6, 2);
-            // As FightBodies has a player's body and a creature's alike: health within 8 and 60, and a walk within 0.09 and 0.17.
-            double walk = Math.clamp(.13 * b.ground() / .33, .09, .17);
-            return new Somebody(People.of(g, RealParts.PARTS, home).way(), g, b, new Battle.Body(Math.clamp(b.health(), 8, 60), 1 + CombatRules.playerBodyAttack(b.attack() - 1), walk, Math.max(1.4, wide / 2 + .9), wide, Math.clamp(stands[1] * k, wide, 3.5)),
-                    FightStyle.of(g, 3, null));
+            double[] stands = BodyFit.stands(g, new CreatureRig(g, RealParts.PARTS));
+            double wide = Math.clamp(stands[0], .6, 2), speed = StatCalculator.profile(g, RealParts.PARTS).stats().speed();
+            // A weapon of a kind its body can wear, as Championships.fighter gives it. What the body itself has is used only by one that can wear none.
+            List<Piece.Family> fits = java.util.Arrays.stream(Piece.Family.values()).filter(f -> WeaponLook.place(g, f, RealParts.PARTS) >= 0).toList();
+            Random random = new Random(g.id().getLeastSignificantBits());
+            Piece.Family made = fits.isEmpty() ? null : CarvingRules.prize(fits.get(random.nextInt(fits.size())), 2, Set.of(), random).family();
+            // The walk and the room it takes are as FightBodies has them.
+            return new Somebody(People.of(g, RealParts.PARTS, home).way(), g, b, Math.clamp(.98 / (1 - .546) * speed * speed, .09, .17), wide, Math.clamp(stands[1], wide, 3.5), FightStyle.of(g, GRADE, made));
         }
+
+        Battle.Body fights(ContestRules.Strength is) { return new Battle.Body(is.health(), is.attack(), walk, Math.max(1.4, wide / 2 + .9), wide, deep); }
     }
+
+    private static final int GRADE = 3;
 
     /** A people of the sea, drawn from an ocean's own parts as WildSpawns.designForCity does. */
     private static Genome ofTheSea(long world, int i) {
@@ -245,9 +259,9 @@ final class TrialTests {
         if (how == Contest.STAND) sim.stand = new HashMap<>();
         List<Fighter> in = new ArrayList<>();
         for (Somebody s : List.of(a, b)) {
-            Fighter f = sim.add(in.size(), 3, s.fights, s.kit.kinds(), Arms.of(s.kit), in.isEmpty() ? 25 : -25, 0);
-            double armour = s.build.defence();
-            sim.armour.put(f, d -> StageGoals.afterArmour(d, armour, 0));
+            ContestRules.Strength is = TrialRules.shaped(s.build, GRADE);
+            Fighter f = sim.add(in.size(), GRADE, s.fights(is), s.kit.kinds(), Arms.of(s.kit), in.isEmpty() ? 25 : -25, 0);
+            sim.armour.put(f, d -> StageGoals.afterArmour(d, is.armour(), 0));
             if (sim.stand != null) sim.stand.put(f, s.build);
             in.add(f);
         }
@@ -266,8 +280,8 @@ final class TrialTests {
         return x.health / x.whole > y.health / y.whole;
     }
 
-    /** One against one between two ways of life, each in a body its cities could have, with that body's own numbers. */
-    private static void shares() {
+    /** Bodies that the cities of each people could have. */
+    private static Map<WayOfLife, List<Somebody>> peoples() {
         Map<WayOfLife, List<Somebody>> by = new EnumMap<>(WayOfLife.class);
         for (long world = 1; world <= 40; world++) for (int row = 0; row < WildSheet.BIOMES.length; row++) for (int i = 0; i < 4; i++) {
             Somebody s = Somebody.of(PeopleTests.people(world, row, i, WildPool.THIRD), Dwelling.LAND);
@@ -277,27 +291,130 @@ final class TrialTests {
             Somebody s = Somebody.of(ofTheSea(world, i), Dwelling.WATER);
             if (s.way == WayOfLife.SCHOOL) by.computeIfAbsent(s.way, k -> new ArrayList<>()).add(s);
         }
-        List<WayOfLife> ways = List.copyOf(by.keySet());
-        int draws = 2000;
+        return by;
+    }
+
+    /** The share of its matches that each people wins, one against one against a random other people, both of one grade. Peoples with hardly any bodies are left out. */
+    private static Map<WayOfLife, Double> won(Map<WayOfLife, List<Somebody>> by, Contest how, int draws) {
+        List<WayOfLife> ways = by.keySet().stream().filter(w -> by.get(w).size() >= 10).toList();
+        int[][] won = new int[WayOfLife.values().length][2];
+        java.util.stream.IntStream.range(0, draws).parallel().forEach(i -> {
+            Random r = new Random(i * 7919L + 13);
+            r.nextInt();
+            int x = r.nextInt(ways.size()), y = (x + 1 + r.nextInt(ways.size() - 1)) % ways.size();
+            List<Somebody> a = by.get(ways.get(x)), b = by.get(ways.get(y));
+            boolean first = wins(a.get(r.nextInt(a.size())), b.get(r.nextInt(b.size())), how, r.nextLong());
+            synchronized (won) {
+                won[ways.get(x).ordinal()][first ? 0 : 1]++;
+                won[ways.get(y).ordinal()][first ? 1 : 0]++;
+            }
+        });
+        Map<WayOfLife, Double> out = new EnumMap<>(WayOfLife.class);
+        for (WayOfLife w : ways) out.put(w, won[w.ordinal()][0] / (double) (won[w.ordinal()][0] + won[w.ordinal()][1]));
+        return out;
+    }
+
+    private static void print(String what, Map<WayOfLife, Double> won) {
+        StringBuilder line = new StringBuilder("  " + what + ":");
+        won.forEach((w, share) -> line.append(String.format(Locale.ROOT, " %s %.0f%%", w.id(), 100 * share)));
+        System.out.println(line);
+    }
+
+    /** How many win more than this one. */
+    private static long better(Map<WayOfLife, Double> won, WayOfLife w) { return won.values().stream().filter(s -> s > won.get(w)).count(); }
+
+    /**
+     * Each contest is its people's by what their bodies give them, and by nothing else. A few points of slack are left for chance and small changes.
+     * The pack was meant to win 56 of 100 fights and the herd 56 stands. No numbers allowed here get them there: hunters' bodies are hardly above the
+     * middle and grazers' below it (docs/championships.md, "Who wins what").
+     */
+    private static void shares() {
+        Map<WayOfLife, List<Somebody>> by = peoples();
+        int draws = 40_000;
         System.out.println("Who wins what, one against one, of " + draws + " draws each:");
         for (Contest how : List.of(Contest.FIGHT, Contest.LONG_BOUT, Contest.STAND, Contest.AIR_COURSE, Contest.SEA_RACE)) {
-            Map<WayOfLife, int[]> won = new EnumMap<>(WayOfLife.class);
-            Random r = new Random(11);
-            for (int i = 0; i < draws; i++) {
-                WayOfLife a = ways.get(r.nextInt(ways.size())), b = ways.get(r.nextInt(ways.size()));
-                while (b == a) b = ways.get(r.nextInt(ways.size()));
-                boolean first = wins(by.get(a).get(r.nextInt(by.get(a).size())), by.get(b).get(r.nextInt(by.get(b).size())), how, r.nextLong());
-                won.computeIfAbsent(a, k -> new int[2])[first ? 0 : 1]++;
-                won.computeIfAbsent(b, k -> new int[2])[first ? 1 : 0]++;
+            Map<WayOfLife, Double> won = won(by, how, draws);
+            print(how.id(), won);
+            if (TrialRules.race(how)) {
+                for (WayOfLife w : won.keySet()) check(w.contest == how ? won.get(w) >= .55 : won.get(w) <= .7, how.id() + " is for whom it fits: " + w.id() + " wins " + won.get(w));
+                continue;
             }
-            StringBuilder line = new StringBuilder("  " + how.id() + ":");
-            for (WayOfLife w : ways) {
-                double share = won.get(w)[0] / (double) (won.get(w)[0] + won.get(w)[1]);
-                line.append(String.format(Locale.ROOT, " %s %.0f%%", w.id(), 100 * share));
-                // The fight is what it always was, and a pack is no better at it with a player's numbers: a player's blows are evened out (CombatRules.playerBodyAttack).
-                check(w.contest == how ? share >= (how == Contest.FIGHT ? .4 : .55) : share <= .7, how.id() + " is for whom it fits: " + w.id() + " wins " + share);
+            for (WayOfLife w : won.keySet()) check(won.get(w) >= .35 && won.get(w) <= .7, "nobody is lost in " + how.id() + " or sure of it: " + w.id() + " wins " + won.get(w));
+            switch (how) {
+                case FIGHT -> check(won.get(WayOfLife.PACK) >= .51 && better(won, WayOfLife.PACK) <= 1, "a pack is among the best two in a fight: " + won);
+                case LONG_BOUT -> check(won.get(WayOfLife.TANK) >= .58 && won.get(WayOfLife.TANK) <= .68 && better(won, WayOfLife.TANK) == 0, "a tank is the best in a long bout: " + won);
+                default -> check(won.get(WayOfLife.HERD) >= .47 && better(won, WayOfLife.HERD) <= 4, "a herd holds its own in a stand: " + won);
             }
-            System.out.println(line);
         }
+        for (BodyClass c : BodyClass.values()) {
+            Map<WayOfLife, List<Somebody>> in = new EnumMap<>(WayOfLife.class);
+            by.forEach((w, all) -> in.put(w, all.stream().filter(s -> BodyClass.of(s.build.complexity()) == c).toList()));
+            for (Contest how : List.of(Contest.FIGHT, Contest.LONG_BOUT, Contest.STAND)) print(c.id() + " class, " + how.id(), won(in, how, draws / 5));
+        }
+    }
+
+    // ---- what a body is worth ---------------------------------------------------------------------------------------------
+
+    /** The bodies of rival species as the game draws them: 5,200 peoples of land cities, as PeopleTests counts them. */
+    private static List<Build> drawn() {
+        List<Build> out = new ArrayList<>();
+        for (long world = 1; world <= 100; world++) for (int row = 0; row < WildSheet.BIOMES.length; row++) for (int i = 0; i < 4; i++) out.add(Build.of(PeopleTests.people(world, row, i, WildPool.THIRD), RealParts.PARTS));
+        return out;
+    }
+
+    private static double at(List<Build> all, ToDoubleFunction<Build> what, double share) {
+        double[] is = all.stream().mapToDouble(what).sorted().toArray();
+        return is[(int) (share * (is.length - 1))];
+    }
+
+    private static double now(Key k) { return TrialTuning.now().of(k); }
+
+    private static void bodies() {
+        double least = now(Key.BODY_LEAST), most = now(Key.BODY_MOST);
+        check(TrialRules.factor(14, 14, .8) == 1 && Math.abs(TrialRules.factor(13, 14, .8) - Math.pow(13 / 14.0, .8)) < 1e-9 && TrialRules.factor(13, 14, 0) == 1, "a middling body is as its grade, and others by their share of it");
+        check(TrialRules.factor(0, 5, .5) == least && TrialRules.factor(1, 14, .8) == least && TrialRules.factor(200, 14, .8) == most && least < 1 && most > 1, "within bounds");
+        for (int g = 1; g <= ContestRules.GRADES; g++) {
+            ContestRules.Strength is = ContestRules.strength(g), plain = TrialRules.shaped(Build.PLAIN, g), strong = TrialRules.shaped(new Build(200, 40, 20, 1, .3, 0, .2, 0), g);
+            check(plain.equals(is) && Math.abs(strong.health() - is.health() * most) < 1e-9 && Math.abs(strong.attack() - is.attack() * most) < 1e-9 && Math.abs(strong.armour() - is.armour() * most) < 1e-9, "the grade sets the scale: " + strong);
+            check(TrialRules.might(Contest.FIGHT, Build.PLAIN, g) == ContestRules.might(g) && TrialRules.might(Contest.FIGHT, new Build(200, 40, 20, 1, .3, 0, .2, 0), g) > ContestRules.might(g), "and so where nobody watches");
+        }
+        List<Build> all = drawn();
+        record Stat(String id, ToDoubleFunction<Build> of, Key usual, Key weight) {}
+        for (Stat s : List.of(new Stat("health", Build::health, Key.USUAL_HEALTH, Key.WEIGHT_HEALTH), new Stat("attack", Build::attack, Key.USUAL_ATTACK, Key.WEIGHT_ATTACK), new Stat("defence", Build::defence, Key.USUAL_DEFENCE, Key.WEIGHT_DEFENCE))) {
+            double middle = at(all, s.of, .5), mean = all.stream().mapToDouble(b -> TrialRules.factor(s.of.applyAsDouble(b), now(s.usual), now(s.weight))).average().orElse(0);
+            System.out.printf(Locale.ROOT, "Of %d bodies drawn half have less than %.1f %s, and a grade's is multiplied by %.3f on average%n", all.size(), middle, s.id, mean);
+            check(Math.abs(now(s.usual) / middle - 1) <= .1, "the usual " + s.id + " is still what half have: " + middle);
+            check(mean >= .95 && mean <= 1.05, "the grades are as hard as they were: " + s.id + " by " + mean);
+        }
+        double low = at(all, Build::complexity, 1 / 3.0), high = at(all, Build::complexity, 2 / 3.0);
+        int[] in = new int[3];
+        for (Build b : all) in[BodyClass.of(b.complexity()).ordinal()]++;
+        System.out.printf(Locale.ROOT, "Their complexity: a third under %.0f and a third over %.0f. Light %d, middle %d, heavy %d%n", low, high, in[0], in[1], in[2]);
+        check(Math.abs(now(Key.CLASS_MIDDLE) / low - 1) <= .1 && Math.abs(now(Key.CLASS_HEAVY) / high - 1) <= .1, "the classes are still thirds: " + low + " " + high);
+        for (int n : in) check(n > all.size() * .28 && n < all.size() * .39, "about a third in each: " + java.util.Arrays.toString(in));
+    }
+
+    private static void classes() {
+        int middle = (int) now(Key.CLASS_MIDDLE), heavy = (int) now(Key.CLASS_HEAVY);
+        check(BodyClass.of(0) == BodyClass.LIGHT && BodyClass.of(middle - 1) == BodyClass.LIGHT && BodyClass.of(middle) == BodyClass.MIDDLE && BodyClass.of(heavy - 1) == BodyClass.MIDDLE && BodyClass.of(heavy) == BodyClass.HEAVY, "by complexity");
+        check(BodyClass.HEAVY.above(BodyClass.LIGHT) == 2 && BodyClass.HEAVY.above(BodyClass.MIDDLE) == 1 && BodyClass.LIGHT.above(BodyClass.HEAVY) == 0 && BodyClass.MIDDLE.above(BodyClass.MIDDLE) == 0, "only the heavier are above");
+        check(BodyClass.deals(0) == 1 && BodyClass.takes(0) == 1 && BodyClass.gate(0) == 0, "who fights up pays nothing");
+        check(Math.abs(BodyClass.deals(1) - .85) < 1e-9 && Math.abs(BodyClass.takes(1) - 1.15) < 1e-9 && BodyClass.gate(1) == 10 && Math.abs(BodyClass.deals(2) - .7) < 1e-9 && Math.abs(BodyClass.takes(2) - 1.3) < 1e-9 && BodyClass.gate(2) == 20, "15% and half a second for each class");
+        Run slow = new Run(1, 0, 0, 0, BodyClass.gate(1));
+        for (int i = 0; i < RaceRules.ALL; i++) slow = slow.passed(10 * i, Pass.THROUGH);
+        check(slow.owes() == 24 * 10 && slow.counts() == 230 + 240 && !slow.home(469) && slow.home(470), "every gate costs them");
+        Championship c = open(Contest.STAND, 1);
+        check(c.held().isEmpty() && c.in(BodyClass.MIDDLE).held().orElseThrow() == BodyClass.MIDDLE && c.in(BodyClass.MIDDLE).with(List.of()).held().orElseThrow() == BodyClass.MIDDLE, "a championship keeps its class");
+        for (BodyClass b : BodyClass.values()) check(BodyClass.byId(b.id()).orElseThrow() == b && ContestTests.lang().contains("\"primordia.msg.contest.class." + b.id() + "\""), "there are words for " + b);
+    }
+
+    /** No rule of a contest asks what a body eats or how its people live, only what it is made of. */
+    private static void onlyBodies() {
+        for (var m : TrialRules.class.getDeclaredMethods()) if (m.getName().equals("pushed")) check(java.util.Arrays.equals(m.getParameterTypes(), new Class<?>[] {double.class, double.class}), "a push goes by size and defence: " + m);
+        for (var m : List.of(TrialRules.class, Build.class, BodyClass.class, RaceRules.class)) for (var of : m.getDeclaredMethods()) for (Class<?> t : of.getParameterTypes())
+            check(t != WayOfLife.class && t != Diet.class && t != People.class, m.getSimpleName() + "." + of.getName() + " doesn't ask how they live");
+        for (var part : Build.class.getRecordComponents()) check(part.getType() == double.class || part.getType() == int.class, "a build is numbers of the body: " + part.getName());
+        Genome g = PeopleTests.people(7, 0, 3, WildPool.THIRD);
+        check(Build.of(g, RealParts.PARTS).complexity() == StatCalculator.profile(g, RealParts.PARTS).complexity(), "complexity is the editor's");
     }
 }

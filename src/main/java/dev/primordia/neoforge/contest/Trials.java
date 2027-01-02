@@ -1,16 +1,19 @@
 package dev.primordia.neoforge.contest;
 
+import dev.primordia.core.contest.BodyClass;
 import dev.primordia.core.contest.Build;
 import dev.primordia.core.contest.TrialRules;
 import dev.primordia.core.contest.TrialTuning;
 import dev.primordia.core.contest.TrialTuning.Key;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.genome.Genome;
+import dev.primordia.core.part.StatCalculator;
 import dev.primordia.core.people.Contest;
 import dev.primordia.core.people.People;
 import dev.primordia.neoforge.civ.rival.CityPeople;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.data.PartDataLoader;
+import dev.primordia.neoforge.species.SpeciesRegistry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 
@@ -30,6 +33,20 @@ public final class Trials {
     public static Contest own(MinecraftServer server, RivalCity c) { return CityPeople.of(server, c).map(People::way).map(w -> w.contest).orElse(Contest.FIGHT); }
 
     public static Build build(Genome g) { return Build.of(g, PartDataLoader.INSTANCE); }
+
+    /** The class of a city's people, which its championship is held for. */
+    public static BodyClass bodyClass(MinecraftServer server, RivalCity c) { return SpeciesRegistry.get(server).find(c.species()).map(s -> bodyClass(s.body())).orElse(BodyClass.HEAVY); }
+
+    public static BodyClass bodyClass(Genome g) { return BodyClass.of(StatCalculator.profile(g, PartDataLoader.INSTANCE).complexity()); }
+
+    public static Component name(BodyClass c) { return Component.translatable("primordia.msg.contest.class." + c.id()); }
+
+    /** What it costs a player to enter a championship so many classes below their body's. */
+    public static Component above(Contest how, BodyClass held, int above) {
+        Component own = name(BodyClass.values()[Math.min(BodyClass.values().length - 1, held.ordinal() + above)]);
+        return TrialRules.race(how) ? Component.translatable("primordia.msg.contest.class.above_race", own, String.format(java.util.Locale.ROOT, "%.1f", BodyClass.gate(above) / 20.0))
+                : Component.translatable("primordia.msg.contest.class.above", own, Math.round((1 - BodyClass.deals(above)) * 100), Math.round((BodyClass.takes(above) - 1) * 100));
+    }
 
     public static Component name(Contest c) { return Component.translatable("primordia.msg.contest.trial." + c.id()); }
 
