@@ -5,9 +5,11 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.contest.BodyClass;
 import dev.primordia.core.contest.Championship;
+import dev.primordia.core.contest.GuestRules.Guest;
 import dev.primordia.core.people.Contest;
 import dev.primordia.core.weapon.CarvingRules.Prize;
 import dev.primordia.core.weapon.Quality;
+import dev.primordia.neoforge.data.GenomeCodecs;
 import dev.primordia.neoforge.save.SaveBackups;
 import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.WorldCodecs;
@@ -15,6 +17,7 @@ import dev.primordia.neoforge.save.WorldStore;
 import dev.primordia.neoforge.weapon.WeaponsData;
 import net.minecraft.server.MinecraftServer;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -59,6 +62,15 @@ public final class ChampionshipsData extends WorldStore<ChampionshipsData.Kept> 
             WorldCodecs.field(WorldCodecs.byId(Quality::byId, Quality::id, "quality"), "Quality", Quality.PLAIN).forGetter(Prize::quality)
     ).apply(i, Prize::new));
 
+    private static final Codec<Guest> GUEST = RecordCodecBuilder.create(i -> i.group(
+            WorldCodecs.UUID.fieldOf("Owner").forGetter(Guest::owner),
+            WorldCodecs.flag("Told").forGetter(Guest::told),
+            WorldCodecs.UUID.fieldOf("Id").forGetter(Guest::id),
+            Codec.STRING.fieldOf("Name").forGetter(Guest::name),
+            WorldCodecs.field(Codec.STRING, "From", "").forGetter(Guest::from),
+            GenomeCodecs.GENOME.fieldOf("Body").forGetter(Guest::body)
+    ).apply(i, Guest::new));
+
     public static final Codec<Championship> CHAMPIONSHIP = RecordCodecBuilder.<Championship>create(i -> i.group(
             WorldCodecs.UUID.fieldOf("City").forGetter(Championship::city),
             WorldCodecs.field(Codec.LONG, "Day", 0L).forGetter(Championship::day),
@@ -67,7 +79,8 @@ public final class ChampionshipsData extends WorldStore<ChampionshipsData.Kept> 
             Codec.list(ContestsData.FIGHTER).fieldOf("Rivals").forGetter(Championship::rivals),
             WorldCodecs.field(Codec.LONG, "Seed", 0L).forGetter(Championship::seed),
             WorldCodecs.unless(WorldCodecs.byId(Contest::byId, Contest::id, "contest"), "Contest", Contest.FIGHT).forGetter(Championship::contest),
-            WorldCodecs.optional(WorldCodecs.byId(BodyClass::byId, BodyClass::id, "class"), "Class").forGetter(Championship::held)
+            WorldCodecs.optional(WorldCodecs.byId(BodyClass::byId, BodyClass::id, "class"), "Class").forGetter(Championship::held),
+            WorldCodecs.unless(WorldCodecs.list(GUEST), "Guests", List.of()).forGetter(Championship::guests)
     ).apply(i, Championship::new)).validate(c -> c.whole() ? DataResult.success(c) : DataResult.error(() -> "a championship of " + c.rivals().size()));
 
     static final Codec<Kept> CODEC = RecordCodecBuilder.create(i -> i.group(

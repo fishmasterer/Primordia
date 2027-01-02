@@ -44,5 +44,6 @@ A list of designs for the whole server. Nothing is on it until its maker presses
 - Its maker or an operator can take it down (an operator's is logged).
   `/primordia shelf clear <player>` takes down everything a player shared.
 - The server option `sharedShelf` turns it off: nothing can be shared and nothing is sent. What was on it is kept.
+- Where no other player's creature can come to a city's championship, creatures from the shelf are its guests ([championships.md](championships.md#guests)).
 
 `-Pshots=catalogue` takes a picture of one card of each kind from the title screen; the release scene has it too.

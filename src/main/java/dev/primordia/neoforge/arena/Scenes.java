@@ -78,12 +78,21 @@ public final class Scenes {
 
     /** Brings somebody to a seat at a fight. False if it is over or every seat is taken. */
     public static boolean watch(ServerPlayer p, Scene s) {
-        if (of(p) != null || s.closing >= 0 || s.watchers.size() >= ColosseumRules.WATCHERS || !fit(p)) return false;
+        if (of(p) != null || s.closing >= 0 || s.watchers.size() - (s.watchers.containsKey(s.fighter) ? 1 : 0) >= ColosseumRules.WATCHERS || !fit(p)) return false;
         int seat = 0;
         while (s.watchers.containsValue(seat)) seat++;
         s.watchers.put(p.getUUID(), seat);
         return true;
     }
+
+    /** Takes the player whose fight it is to a seat that is kept for them, where they are like whoever watches: somebody else fights for them. */
+    public static void sits(ServerPlayer p, Scene s) {
+        s.watchers.put(p.getUUID(), ColosseumRules.WATCHERS);
+        toSeat(s, p, ColosseumRules.WATCHERS);
+    }
+
+    /** They are free to leave it again. */
+    public static void rises(ServerPlayer p, Scene s) { s.watchers.remove(p.getUUID()); }
 
     /** Whether somebody can be brought to one now. */
     private static boolean fit(ServerPlayer p) {
@@ -100,7 +109,7 @@ public final class Scenes {
     /** The fights of a city that can be watched now. */
     public static List<Scene> at(UUID city) { return state.get().scenes.stream().filter(s -> s.city.equals(city) && s.open()).toList(); }
 
-    /** Whether a player is there only to watch. */
+    /** Whether a player is there only to watch, if only for this match. */
     public static boolean watches(ServerPlayer p) {
         if (!ArenaLevel.colosseum(p.level())) return false;
         Scene s = of(p);
@@ -154,7 +163,7 @@ public final class Scenes {
         if (s == null) return;
         boolean was = s.closing < 0;
         if (s.here.remove(p.getUUID())) Fields.bringBelongings(p, s.spot.level()); // what they threw goes with them, also into the save of whoever logs out
-        if (s.watchers.remove(p.getUUID()) != null) return;
+        if (s.watchers.remove(p.getUUID()) != null && !s.fighter.equals(p.getUUID())) return;
         s.finish(0);
         if (was) s.fight.left(p, fell);
     }
@@ -281,7 +290,7 @@ public final class Scenes {
     private static Vec3 seat(Scene s, int seat) {
         // Together, beside the ruler's box.
         ColosseumPlan.Seat throne = s.plan.throne();
-        List<ColosseumPlan.Seat> near = s.plan.seats().stream().filter(x -> x.y() >= throne.y()).sorted(java.util.Comparator.comparingDouble(x -> Math.hypot(x.x() - throne.x(), x.z() - throne.z()))).limit(ColosseumRules.WATCHERS * 2L).toList();
+        List<ColosseumPlan.Seat> near = s.plan.seats().stream().filter(x -> x.y() >= throne.y()).sorted(java.util.Comparator.comparingDouble(x -> Math.hypot(x.x() - throne.x(), x.z() - throne.z()))).limit((ColosseumRules.WATCHERS + 1) * 2L).toList();
         ColosseumPlan.Seat at = near.get(seat * 2 % near.size());
         return s.at(at.x() + .5, at.y(), at.z() + .5);
     }

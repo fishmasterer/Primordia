@@ -51,7 +51,7 @@ public final class Scene {
     int ticks;
     @Nullable ArenaWorld.Spot spot;
     @Nullable ColosseumPlan plan;
-    /** Those who watch or are to be brought to, with the number of their seat. */
+    /** Those who watch or are to be brought to, with the number of their seat. Its fighter is one of them while a hero fights for them. */
     final Map<UUID, Integer> watchers = new LinkedHashMap<>();
     /** Everyone who is there now. */
     final Set<UUID> here = new HashSet<>();

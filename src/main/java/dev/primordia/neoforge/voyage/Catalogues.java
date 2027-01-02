@@ -492,6 +492,26 @@ public final class Catalogues {
         return new Card(c.kind(), c.id(), name, author, "", c.day(), look, false, c.facts());
     }
 
+    /** A creature on the shelf: what it is called, who shared it and under which name. */
+    public record Design(String id, String name, UUID owner, String maker, Genome body) {}
+
+    /** The creatures that others have put on the shelf. None while it is off. */
+    public static List<Design> creatures(MinecraftServer server, UUID but) {
+        if (!shelfOn()) return List.of();
+        List<Design> out = new ArrayList<>();
+        for (Shared s : Data.get(server).get().shelf()) {
+            if (s.card().kind() != Kind.CREATURE || s.owner().equals(but.toString())) continue;
+            try {
+                UUID owner = UUID.fromString(s.owner()), id = UUID.nameUUIDFromBytes(("primordia:shelf:" + s.card().id()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                ShareCode.apply(s.card().look(), dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(owner)).ifPresent(g -> out.add(new Design(s.card().id(), s.card().name(), owner, s.card().maker(),
+                        new Genome(g.format(), id, s.card().name(), owner, g.segments(), g.spineLength(), g.parts(), g.paint(), g.generation(), 0, g.build()))));
+            } catch (IllegalArgumentException e) {
+                LOG.warn("Nobody knows who shared {}", s.card().id());
+            }
+        }
+        return out;
+    }
+
     /** Takes everything a player shared off the shelf. Returns how many. */
     static int clear(MinecraftServer server, UUID owner) {
         Data d = Data.get(server);

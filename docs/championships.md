@@ -32,7 +32,7 @@ Each fight has a colosseum of its own in another world, as an apex's challenge h
 | Sea | A drowned court of shell. Nobody who fights there runs out of air |
 | Caves | A hall in a geode |
 
-- Only the player goes. Their companions, mounts and heroes stay in the city; heroes who fight beside them do so as copies.
+- Only the player goes. Their companions, mounts and heroes stay in the city; heroes who fight beside them or in their place do so as copies.
 - 80 of the city's people watch, and up to 8 players. The keeper takes a player to a seat while a fight is on. Whoever watches can't strike, be struck, use anything or leave the seats.
 - Holding the key that leaves an apex's arena leaves here too. When it is over everybody may look round for eight seconds. All go back to the very spot they came from.
 - Nobody dies there. Whoever would, by any way but a blow, has lost and is taken home with some health. Whoever logs out has lost too, and logs in where they came from. What they threw is back in their pack.
@@ -43,7 +43,7 @@ Each fight has a colosseum of its own in another world, as an apex's challenge h
 
 - Each day each city with a colosseum, and without a siege, may open one: 15% with only its own lord in it, 10% more for each other lord there, 60% at most.
   It stays open for 15 days. Players hear of it whose town has met the city, within 3,000 blocks. A siege ends it, and whoever is fighting in it gets their bets back.
-- Sixteen enter: the player, up to 6 lords, then soldiers of the garrison. Up to 3 of the player's heroes who are beside them take the last soldiers' places.
+- Sixteen enter: the player or a hero in their place, up to 6 lords, then soldiers of the garrison. Up to 3 of the player's heroes who are beside them take the last soldiers' places, and up to 2 guests the ones before those.
 - The prize is a won weapon of tier III, or of tier IV with 3 lords or more. It suits the nearest player who heard of it. All of it is settled and saved when it opens.
 - Four rounds. Each round draws everybody who is left into matches of two or four sides, with up to four on each. Half the sides go on, whole, and the last round is one against one.
   Only the player's own match is fought. The stronger side wins the others more often.
@@ -139,7 +139,8 @@ The news of it, the colosseum's screen, the Atlas and the city's sheet name it.
 
 - A third of the rival species that the game draws are in each (`BodyClass`; `TrialTests` counts them).
 - Anybody may enter. For each class that a player's body is above it, their blows do 15% less harm, they take 15% more, and each gate of a race costs them half a second. The screen before the round says so.
-- A player of a lighter class fights as they are. So do all others, whatever their class: lords from other cities, and heroes.
+- A hero in the player's place and a guest pay the same.
+- Whoever is of a lighter class fights as they are. So do all others, whatever their class: lords from other cities, and heroes beside the player.
 - There are no classes in practice, nor when a lord is challenged on the road.
 
 ### Who wins what
@@ -179,7 +180,43 @@ Within a class the shares are others, as peoples don't have their bodies alike i
 
 ### Not yet
 
-Guests from other players' towns, a hero who stands in for you, the hunt and the dig.
+The hunt and the dig.
+
+## A hero in your place
+
+Before they enter, a player chooses on the colosseum's screen who does: "Enter yourself", or "Send" with the name of a hero beside them. It holds for all four rounds.
+
+- Up to 3 heroes are offered: the best fighters, or in a race the fastest. Each choice has a line on how that body suits the contest, and what its class costs if it is too heavy.
+
+| Contest | The line says |
+| --- | --- |
+| The fight, the long bout | Health and attack |
+| The stand | Size and defence |
+| A race | Blocks a second in that way of moving, and in the air course whether they can fly |
+
+- The hero has the player's place among the sixteen, and the lists have the hero's name there. Their other heroes may still take soldiers' places: three in all, with the one who is sent.
+- A copy of the hero fights, whole at the start of each match, with the health, attack and armour the hero had when they were sent, their own speed, weapon and skills. It fights as the game's fighters do, and learns from its blows as on a battlefield ([heroes.md](heroes.md)). In a race it goes at its body's pace, like the other racers.
+- A hero above the championship's class pays what a player does: 15% for each class, or half a second a gate.
+- The player sits in a seat kept for them during each match, and can't strike or be struck there. Between two rounds they stand on the sand by the keeper, to bet and go on.
+- If the hero wins, the player has all a champion has: the prize, the bets, the Influence, the step to a part, the Standing and the name of champion. If the hero is beaten, it is lost.
+- Nobody dies. The hero's own creature stays in the city and is as well afterwards as before.
+- It is lost too if the player leaves their seat with the key or logs out, or if the hero is dismissed, knocked out or dead meanwhile. Bets go as they always do.
+- No hero stands in for a player in practice, nor when a lord is challenged on the road: a lord accepts the one who asks.
+
+## Guests
+
+Up to 2 places that soldiers would have go to creatures of other players on the server.
+
+- A player's creature can come if it has come onto land and their town has met the host city. The nearest towns come first, and the championship's seed decides between two as near. There is one at most for each player, and never one of the player who enters.
+- They are settled when a player enters, and saved with the championship. They never take a lord's place or a hero's.
+- A guest has the Fighter body that the leader of a town has shaped for it, or else the player's own body. It is of grade 4, as its body shapes that, at its own size and speed.
+- It is called "<player>'s <species>", or "<player>'s creature" if the species has no name of its own.
+- A guest above the championship's class pays what a player does, also in the matches nobody watches.
+- When the championship is over, its owner gets one message, at once or when they next log in: the city, the contest, and the round it came to or that it won. If the player went out before, the rest is played out unseen.
+- The owner's town gets Influence with the host city: **2** for a guest who came to the last round, **5** for one who won. Half of it where a greater city is near, as for a champion. There is no weapon and no step to a part.
+- If a siege ends it, the message says so and there is no Influence.
+- Where no other player's creature can come, guests are drawn from the creatures on the Catalogue's shared shelf ([catalogue.md](catalogue.md#the-shared-shelf)), but for the player's own. They have the design's name, and nobody is told. With none there, or with `sharedShelf` off, there are no guests.
+- `championshipGuests` in the server config turns them off.
 
 ## Practice
 
@@ -199,9 +236,11 @@ Until 0.42 a tribe held them at its Totem, with eight fighters and three bouts. 
 | `core/civ/rival/ColosseumSite` | The spots outside a city and how their ground is judged |
 | `neoforge/civ/rival/Colosseums` | Choosing the ground and building. Gatehouses are saved as `primordia_colosseum_gates`, whole ones from before as `primordia_colosseums` |
 | `core/contest/Championship` | One championship: who enters, how each round is drawn, who wins what nobody watches, and the class it is held for |
-| `core/contest/BodyClass` | The three classes, and what it costs a player to be above one |
+| `core/contest/BodyClass` | The three classes, and what it costs to be above one |
 | `core/contest/TrialRules`, `TrialTuning`, `Build` | What a body makes of its grade, and the contests: which a city holds, points, pushes, yielding, odds, and when a lord accepts a challenge |
 | `core/contest/RaceCourse`, `RaceRules` | The gates and the ways round them, the pace of a body, what counts as through, and the order |
+| `core/contest/StandIns` | Which heroes can be sent, which fight beside the player, and how a body suits a contest |
+| `core/contest/GuestRules`, `neoforge/contest/Guests` | Who comes as a guest, their places, and what their owners hear and get |
 | `core/contest/ColosseumRules` | When one opens, the fighters, the prize, bets and practice |
 | `neoforge/contest/ColosseumFights` | The keeper, the crowd and the fights. A fight is only in memory |
 | `neoforge/contest/RaceRun`, `Trials`, `Champions` | A race by real bodies; a city's contest in words; what a champion has, kept among the progress of their town with the city |
@@ -211,13 +250,13 @@ Until 0.42 a tribe held them at its Totem, with eight fighters and three bouts. 
 | `neoforge/contest/RingFight` | A fight by real bodies: walks them, deals the blows and shows them |
 | `neoforge/form/OwnHands`, `client/HandsClient`, `core/battle/Hand`, `Aim` | The player's own blows and braces by sides: what the server does, the keys and marks, and the rules |
 | `core/battle/Bout`, `Footwork` | The rules of a fight of a few: who goes for whom, when they close, circle, wait and strike |
-| `neoforge/contest/ChampionshipsData` | What is open, who has won how many, who was paid for practice. Saved as `primordia_championships` |
-| `client/ColosseumScreen` | The prize, the sides, everybody who entered and the bet |
+| `neoforge/contest/ChampionshipsData` | What is open and with which guests, who has won how many, who was paid for practice. Saved as `primordia_championships` |
+| `client/ColosseumScreen` | The prize, who enters, the sides, everybody who entered and the bet |
 | `core/contest/Contest`, `neoforge/contest/Championships` | The Totem's |
 
 `ContestTests` plays them out by the bout's own rules, with a player who swings and avoids blows as guessed. With one lord there, iron wins 27% of city championships, diamond 77% and netherite nearly all. With four lords it is 1%, 31% and 80%.
 
-Tests: `./gradlew colosseumTests contestTests`, `ColosseumGameTests`, `ContestKindGameTests`, `ChampionshipGameTests`. Pictures: the last ones of `-Pshots=shape`.
+Tests: `./gradlew colosseumTests contestTests`, `ColosseumGameTests`, `ContestKindGameTests`, `ChampionshipEntrantGameTests`, `ChampionshipGameTests`. Pictures: the last ones of `-Pshots=shape`.
 
 ## How they fight
 

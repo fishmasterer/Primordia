@@ -12,13 +12,17 @@ import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.contest.Trials;
 import dev.primordia.neoforge.network.ColosseumActionPayload;
 import dev.primordia.neoforge.network.ColosseumPayload;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
+import java.util.UUID;
 
 /**
  * A colosseum's screen (docs/championships.md), at its colosseum keeper and between the rounds: the prize on the left, the sides of the player's
@@ -33,11 +37,24 @@ public final class ColosseumScreen extends Screen {
     private final WeaponDrawing drawing = new WeaponDrawing();
     private Tidepool.Rect f;
     private int bet;
+    /** Whether the right side shows who can enter, and not the sides of the first match. */
+    private boolean who;
 
     public ColosseumScreen(ColosseumPayload is) {
         super(Component.translatable(is.contest().isPresent() ? "primordia.ui.colosseum.title" : "primordia.ui.colosseum.title.quiet", is.name()));
         this.is = is;
         this.contest = is.contest().orElse(null);
+        this.who = is.enters().choices().size() > 1;
+    }
+
+    /** Opens it, and keeps the bet and the view of one that only changed who would enter. */
+    public static void open(ColosseumPayload is) {
+        ColosseumScreen now = new ColosseumScreen(is);
+        if (Minecraft.getInstance().screen instanceof ColosseumScreen was && was.is.city().equals(is.city()) && !was.is.standing().entered() && !is.standing().entered()) {
+            now.bet = Math.min(was.bet, now.most());
+            now.who &= was.who;
+        }
+        Minecraft.getInstance().setScreen(now);
     }
 
     private static String tr(String key, Object... args) { return Tidepool.tr("colosseum." + key, args); }
@@ -48,10 +65,18 @@ public final class ColosseumScreen extends Screen {
         f = Tidepool.frame(width, height, W, H);
         int y = f.bottom() - FOOT, x = f.right() - 12 - BUTTON;
         boolean entered = is.standing().entered();
-        addRenderableWidget(Hide.plaque(tr(contest == null ? "practise" : entered ? "fight" : "enter"), () -> act(contest == null ? ColosseumActionPayload.PRACTICE : ColosseumActionPayload.FIGHT)).at(x, y + 4).wide(BUTTON).tall(22));
+        addRenderableWidget(Hide.plaque(tr(contest == null ? "practise" : entered ? "fight" : is.enters().hero().isPresent() ? "send_now" : "enter"), () -> act(contest == null ? ColosseumActionPayload.PRACTICE : ColosseumActionPayload.FIGHT)).at(x, y + 4).wide(BUTTON).tall(22));
         addRenderableWidget(Hide.button(tr(entered ? "give_up" : "not_now"), entered ? () -> act(ColosseumActionPayload.GIVE_UP) : this::onClose).at(x, y + 29).wide(BUTTON));
         if (is.watch()) addRenderableWidget(Hide.button(tr("watch"), () -> act(ColosseumActionPayload.WATCH)).at(x, f.y() + 6).wide(BUTTON));
         if (contest == null) return;
+        if (is.enters().choices().size() > 1) {
+            Hide.Press turn = Hide.button(tr(who ? "sides_tab" : "who_tab"), () -> {
+                who = !who;
+                rebuildWidgets();
+            });
+            addRenderableWidget(turn.at(f.right() - 12 - turn.getWidth(), f.y() + 22));
+        }
+        if (who) for (int i = 0; i < is.enters().choices().size(); i++) addRenderableWidget(new Entrant(is.enters().choices().get(i), right(), f.y() + TOP + i * (ROW + 3), f.right() - 12 - right()));
         var less = Hide.button("-", () -> bet(-ColosseumRules.BET_STEP)).at(f.x() + 14, y + 4).wide(20);
         var more = Hide.button("+", () -> bet(ColosseumRules.BET_STEP)).at(f.x() + 14 + 22 + BET, y + 4).wide(20);
         less.active = bet > 0;
@@ -60,7 +85,36 @@ public final class ColosseumScreen extends Screen {
         addRenderableWidget(more);
     }
 
-    private static final int BET = 74;
+    private static final int BET = 74, TOP = 50, ROW = 30;
+
+    /** Where the right side begins. */
+    private int right() { return f.x() + f.w() * 2 / 5 + 6; }
+
+    /** One who can enter: their name, how their body suits the contest, and what their class costs them. */
+    private final class Entrant extends Button {
+        private final ColosseumPayload.Choice one;
+
+        Entrant(ColosseumPayload.Choice one, int x, int y, int w) {
+            super(x, y, w, ROW, Component.literal((one.hero().isEmpty() ? tr("yourself") : tr("send", one.name())) + ". " + one.fit().getString()), b -> send(one.hero()), DEFAULT_NARRATION);
+            this.one = one;
+        }
+
+        @Override
+        protected void renderWidget(GuiGraphics g, int mx, int my, float pt) {
+            boolean on = one.hero().equals(is.enters().hero());
+            Hide.hollow(g, getX(), getY(), width, height, isHoveredOrFocused(), on);
+            BodyClass held = contest.held().orElse(BodyClass.HEAVY);
+            int y = getY() + (one.above() > 0 ? 2 : 6);
+            g.drawString(font, Tidepool.fit(font, one.hero().isEmpty() ? tr("yourself") : tr("send", one.name()), width - 12), getX() + 6, y, on ? Hide.GOLD : Hide.CREAM, false);
+            g.drawString(font, Tidepool.fit(font, one.fit().getString(), width - 12), getX() + 6, y + 9, Hide.CREAM, false);
+            if (one.above() > 0) g.drawString(font, Tidepool.fit(font, Trials.aboveShort(contest.contest(), held, one.above()).getString(), width - 12), getX() + 6, y + 18, Hide.GOLD, false);
+        }
+    }
+
+    /** Asks how it would be with this hero in the player's place, or with the player themselves. */
+    private void send(Optional<UUID> hero) {
+        if (!hero.equals(is.enters().hero())) PacketDistributor.sendToServer(new ColosseumActionPayload(is.city(), ColosseumActionPayload.SEND, 0, hero));
+    }
 
     private int most() { return Math.min(ColosseumRules.MOST_BET, is.standing().money()); }
 
@@ -70,7 +124,7 @@ public final class ColosseumScreen extends Screen {
     }
 
     private void act(int what) {
-        PacketDistributor.sendToServer(new ColosseumActionPayload(is.city(), what, bet));
+        PacketDistributor.sendToServer(new ColosseumActionPayload(is.city(), what, bet, is.enters().hero()));
         minecraft.setScreen(null);
     }
 
@@ -92,10 +146,13 @@ public final class ColosseumScreen extends Screen {
         g.drawString(font, Tidepool.title(Tidepool.fitTitle(font, getTitle().getString(), f.w() - 28 - (is.watch() ? BUTTON : 0))), f.x() + 14, f.y() + 10, Hide.CREAM, true);
         if (contest == null) quiet(g);
         else {
-            int left = f.w() * 2 / 5, x = f.x() + left + 6, right = f.right() - 12, bottom = f.bottom() - FOOT - 8;
+            int left = f.w() * 2 / 5, x = right(), right = f.right() - 12, bottom = f.bottom() - FOOT - 8;
             if (body != null) PrizeCard.draw(g, font, drawing, body, contest.prize().design(), contest.prize().quality(), f.x() + 14, f.y() + 24, left - 20, bottom);
-            sides(g, x, f.y() + 24, right - x, bottom - LIST - 6);
-            everybody(g, x, bottom - LIST, right - x);
+            if (who) who(g, x, f.y() + 24, right - x);
+            else {
+                sides(g, x, f.y() + 24, right - x, bottom - LIST - 6);
+                everybody(g, x, bottom - LIST, right - x);
+            }
             foot(g);
         }
         for (var r : renderables) r.render(g, mx, my, pt);
@@ -131,7 +188,13 @@ public final class ColosseumScreen extends Screen {
 
     private boolean ours(int fighter) { return fighter == Championship.YOU || is.heroes().contains(fighter); }
 
-    private String name(int fighter) { return fighter == Championship.YOU ? Tidepool.tr("contest.you") : contest.at(fighter).name(); }
+    private String name(int fighter) { return fighter == Championship.YOU ? is.enters().hero().isPresent() ? is.enters().name() : Tidepool.tr("contest.you") : contest.at(fighter).name(); }
+
+    /** Over the rows of those who can enter. */
+    private void who(GuiGraphics g, int x, int y, int w) {
+        g.drawString(font, tr("who"), x, y, Hide.GOLD, true);
+        g.drawString(font, Tidepool.fit(font, tr("contest_held", Trials.name(contest.contest()), Trials.name(contest.held().orElse(BodyClass.HEAVY))), w), x, y + 14, Hide.CREAM, false);
+    }
 
     /** The sides of the match the player is in next, theirs first, each in a hollow of its own. */
     private void sides(GuiGraphics g, int x, int y, int w, int bottom) {
@@ -140,7 +203,7 @@ public final class ColosseumScreen extends Screen {
         g.drawString(font, Tidepool.fit(font, round == Championship.ROUNDS - 1 ? tr("last") : tr("round", round + 1, Championship.ROUNDS), w), x, y, Hide.GOLD, true);
         BodyClass held = contest.held().orElse(BodyClass.HEAVY);
         y = lines(g, tr("contest", Trials.name(contest.contest()), Trials.name(held), Trials.tests(contest.contest())), x, y + 11, w, Hide.CREAM);
-        if (is.standing().above() > 0) y = lines(g, Trials.above(contest.contest(), held, is.standing().above()).getString(), x, y, w, Hide.GOLD);
+        if (is.standing().above() > 0) y = lines(g, (is.enters().hero().isPresent() ? Trials.aboveShort(contest.contest(), held, is.standing().above()) : Trials.above(contest.contest(), held, is.standing().above())).getString(), x, y, w, Hide.GOLD);
         y -= 10;
         if (match == null) return;
         List<List<Integer>> sides = new java.util.ArrayList<>(match.sides());
@@ -183,12 +246,17 @@ public final class ColosseumScreen extends Screen {
         Tidepool.centred(g, font, bet == 0 ? tr("no_bet") : Tidepool.money(bet), x + 21 + BET / 2, y + 9, bet > 0 ? Hide.GOLD : Hide.DIM, false);
         int tx = x + BET + 50, all = s.staked() + ColosseumRules.pays(bet, s.round(), s.won());
         String odds = String.format(Locale.ROOT, "%.1f", ColosseumRules.odds(s.round(), s.won()));
-        g.drawString(font, Tidepool.fit(font, all > 0 ? tr("pays", Tidepool.money(all)) : tr("odds", odds), x + w - tx), tx, y + 9, all > 0 ? Hide.GOLD : Hide.DIM, false);
+        g.drawString(font, Tidepool.fit(font, line(all, odds), x + w - tx), tx, y + 9, all > 0 ? Hide.GOLD : Hide.DIM, false);
         int at = y + 27;
-        for (var line : font.split(Component.literal(tr("rules")), w)) {
+        for (var line : font.split(Component.literal(tr(who ? "who_hint" : "rules")), w)) {
             if (at > f.bottom() - 12) break;
             g.drawString(font, line, x, at, Hide.DIM, false);
             at += 10;
         }
+    }
+
+    private String line(int all, String odds) {
+        if (is.enters().hero().isEmpty()) return all > 0 ? tr("pays", Tidepool.money(all)) : tr("odds", odds);
+        return all > 0 ? tr("pays_hero", Tidepool.money(all), is.enters().name()) : tr("odds_hero", is.enters().name(), odds);
     }
 }

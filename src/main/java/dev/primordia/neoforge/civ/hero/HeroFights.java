@@ -72,6 +72,21 @@ public final class HeroFights {
         return c;
     }
 
+    /** A hero's creature as it stands now, from which copies of them can be made; empty if they aren't beside the player. */
+    public static Optional<FieldForce.Lead> lead(ServerPlayer p, Hero h, int tier) {
+        if (!(p.serverLevel().getEntity(h.id()) instanceof CreatureEntity c) || !Heroes.near(p, c)) return Optional.empty();
+        CompoundTag tag = new CompoundTag();
+        c.saveWithoutId(tag);
+        return Optional.of(new FieldForce.Lead(h.id(), h.owner(), tag, tier, Set.of()));
+    }
+
+    /** Whether somebody still is this player's hero, and is neither knocked out nor hurt wherever they are. */
+    public static boolean able(ServerPlayer p, UUID hero) {
+        if (Heroes.get(p.server, hero).filter(h -> h.owner().equals(p.getUUID())).isEmpty() || Fainting.recovers(p.server, p.getUUID(), hero)) return false;
+        for (ServerLevel l : p.server.getAllLevels()) if (l.getEntity(hero) instanceof CreatureEntity c && (!c.isAlive() || c.isDowned())) return false;
+        return true;
+    }
+
     /** A hero was knocked out on a battlefield. */
     public static void fell(MinecraftServer server, UUID hero) {
         FELL.get().add(hero);
