@@ -78,7 +78,7 @@ public final class ChampionshipGameTests {
             CreatureEntity foe = Championships.rival(p);
             if (foe == null || !foe.isAlive()) return;
             var strength = ContestRules.strength(c.opponent(beaten[0]).grade());
-            helper.assertTrue(Math.abs(foe.getMaxHealth() - strength.health()) < .01 && foe.getName().getString().equals(c.opponent(beaten[0]).name()), "As strong as their grade: " + foe.getMaxHealth());
+            helper.assertTrue(foe.getMaxHealth() >= strength.health() * .75 - .01 && foe.getMaxHealth() <= strength.health() * 1.1 + .01 && foe.getName().getString().equals(c.opponent(beaten[0]).name()), "As strong as their grade, shaped by their body: " + foe.getMaxHealth());
             strike(p, foe, 10_000);
             helper.assertTrue(foe.isAlive() && foe.getHealth() == foe.getMaxHealth(), "They yield and come to no harm");
             beaten[0]++;
