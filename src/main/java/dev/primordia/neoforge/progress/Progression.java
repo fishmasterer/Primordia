@@ -200,11 +200,11 @@ public final class Progression {
         return true;
     }
 
-    /** "primordia:mouth_crusher" → "Mouth crusher". */
+    /** A part's name as the editor has it, such as "Grasping arms", with its tier from the second on. One without a name goes by its id: "primordia:mouth_crusher" is "Mouth crusher". */
     public static String prettyPart(String id) {
         String base = dev.primordia.core.part.PartTiers.baseOf(id);
         String s = base.contains(":") ? base.substring(base.indexOf(':') + 1) : base;
-        s = s.replace('_', ' ');
+        s = net.minecraft.locale.Language.getInstance().getOrDefault("part." + base.replace(':', '.'), s.replace('_', ' '));
         if (s.isEmpty()) return id;
         int tier = dev.primordia.core.part.PartTiers.tierOf(id);
         return Character.toUpperCase(s.charAt(0)) + s.substring(1) + (tier > 1 ? " " + dev.primordia.core.part.PartTiers.numeral(tier) : "");

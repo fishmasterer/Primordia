@@ -204,7 +204,7 @@ public final class DevShots {
 
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post e) {
-        if (!ENABLED || dev.primordia.neoforge.client.moment.FilmShots.ON || GrantShots.ON) return;
+        if (!ENABLED || dev.primordia.neoforge.client.moment.FilmShots.ON || GrantShots.ON || LiveShots.ON) return;
         Minecraft mc = Minecraft.getInstance();
         if (TITLE) {
             title(mc);

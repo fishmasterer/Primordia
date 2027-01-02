@@ -7,6 +7,7 @@ import dev.primordia.core.skill.SkillRules;
 import dev.primordia.core.skill.TalentRules;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.client.ui.Tidepool;
+import dev.primordia.neoforge.client.ui.Toasts;
 import dev.primordia.neoforge.skill.MinecraftActs;
 import net.minecraft.Util;
 import net.minecraft.client.DeltaTracker;
@@ -70,7 +71,9 @@ public final class ClientSkills {
         GAINS.removeIf(x -> now - x.at > SHOWN);
         if (GAINS.isEmpty() || Minecraft.getInstance().options.hideGui) return;
         Font font = Tidepool.font();
-        int y = g.guiHeight() * 2 / 3 - 4;
+        int y = g.guiHeight() * 2 / 3 - 4, most = Math.min(MOST, GAINS.size()), high = most * 11;
+        for (Gain x : GAINS.subList(GAINS.size() - most, GAINS.size())) if (sheet.level(x.skill) == 1) high += 11;
+        y = Math.min(Math.max(y, Toasts.sideBottom() + 2 + high), Math.max(y, g.guiHeight() - 40)); // under the pop-ups on that side
         for (int i = GAINS.size() - 1; i >= Math.max(0, GAINS.size() - MOST); i--) {
             Gain x = GAINS.get(i);
             y -= 11;

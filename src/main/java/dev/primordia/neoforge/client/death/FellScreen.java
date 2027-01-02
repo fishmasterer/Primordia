@@ -179,7 +179,7 @@ public final class FellScreen extends DeathScreen {
         List<String[]> all = new ArrayList<>();
         int minutes = l.ticks() / 1200, days = l.ticks() / 24000;
         all.add(new String[]{"lantern", days > 0 ? tr(days == 1 ? "lived_day" : "lived_days", Tidepool.number(days)) : tr(minutes == 1 ? "lived_minute" : "lived_minutes", minutes)});
-        if (l.walked() > 0) all.add(new String[]{"speed", tr("walked", Tidepool.number(l.walked()))});
+        if (l.walked() > 0) all.add(new String[]{"speed", tr(l.walked() == 1 ? "walked_one" : "walked", Tidepool.number(l.walked()))});
         if (l.hunted() > 0) all.add(new String[]{"order_hunt", tr("hunted", Tidepool.number(l.hunted()))});
         if (l.befriended() > 0) all.add(new String[]{"heart_social", tr("befriended", Tidepool.number(l.befriended()))});
         var font = Tidepool.font();

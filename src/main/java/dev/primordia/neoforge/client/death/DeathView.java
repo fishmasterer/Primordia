@@ -212,12 +212,12 @@ public final class DeathView {
         Vec3 body = middle(form, partial);
         if (from == null) {
             from = camera.getPosition();
-            far = LastScene.far(length(form));
+            far = LastScene.far(Math.max(length(form), 1.1 * form.rig().bodyHeight() * form.drawScale(who)));
             way = open(level, body);
         }
         if (nothing()) return eye = from;
         double t = seconds(), k = Ease.soft(0, cut.moves(), t);
-        var o = LastScene.orbit(t, way, far);
+        var o = LastScene.orbit(t, way, far * (1.4 - 0.4 * cut.left(t))); // a whole body is taller than its bones
         eye = from.lerp(clear(level, body, body.add(o.x(), o.y(), o.z())), k);
         return eye;
     }
@@ -277,7 +277,7 @@ public final class DeathView {
         if (nothing()) return;
         var form = ClientForms.self().orElse(null);
         if (form == null) return;
-        Vec3 at = middle(form, (float) e.getPartialTick()).add(0, -LastScene.UNDER * far, 0);
+        Vec3 at = middle(form, (float) e.getPartialTick()).add(0, -LastScene.UNDER * far * (1.4 - 0.4 * cut.left(seconds())), 0);
         double[] to = LastScene.look(new dev.primordia.core.anim.Vec3(eye.x, eye.y, eye.z), new dev.primordia.core.anim.Vec3(at.x, at.y, at.z));
         double k = Ease.soft(0, cut.moves() * 0.8, seconds());
         e.setYaw((float) LastScene.turn(fromYaw, to[0], k));
@@ -327,7 +327,7 @@ public final class DeathView {
 
     // ---- over the picture -------------------------------------------------------------------------------------------
 
-    private static final Set<ResourceLocation> STAYS = Set.of(VanillaGuiLayers.CHAT, VanillaGuiLayers.TAB_LIST, VanillaGuiLayers.DEBUG_OVERLAY, VanillaGuiLayers.SUBTITLE_OVERLAY);
+    private static final Set<ResourceLocation> STAYS = Set.of(VanillaGuiLayers.TAB_LIST, VanillaGuiLayers.DEBUG_OVERLAY, VanillaGuiLayers.SUBTITLE_OVERLAY);
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void bare(RenderGuiLayerEvent.Pre e) {

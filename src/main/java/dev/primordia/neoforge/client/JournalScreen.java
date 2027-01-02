@@ -2280,9 +2280,25 @@ public class JournalScreen extends Screen implements Slides, Busy {
         g.fill(x, y, x + f, y + Math.max(1, h / 4), 0x59FFFFFF);
     }
 
+    /** Lines that stand two by two stand one under another in a group where one of them would be cut short. */
+    private void singly(JournalGroup q, int w) {
+        int half = (w - 8) / 2;
+        if (q.lines.stream().noneMatch(l -> l.beside != null && (font.width(l.text) > room(l, w, false) || font.width(l.beside.text) > room(l.beside, half, false)))) return;
+        List<JournalGroup.Line> all = new ArrayList<>();
+        for (JournalGroup.Line l : q.lines) {
+            all.add(l);
+            if (l.beside != null) all.add(l.beside);
+            l.beside = null;
+        }
+        q.brief += all.size() - q.lines.size();
+        q.lines.clear();
+        q.lines.addAll(all);
+    }
+
     /** One column: its groups with their first few lines, or the one that is open with all of it. */
     private void drawColumn(GuiGraphics g, List<JournalGroup> groups, int side, int x, int y, int w, int bottom) {
         if (groups.isEmpty()) return;
+        for (JournalGroup q : groups) singly(q, w);
         JournalGroup open = groups.stream().filter(q -> q.id.equals(opened)).findFirst().orElse(null);
         if (open != null || groups.size() == 1 && groups.get(0).go == null) {
             JournalGroup q = open != null ? open : groups.get(0);
@@ -2308,6 +2324,7 @@ public class JournalScreen extends Screen implements Slides, Busy {
     /** In a small window: the groups' names in rows of words, and the chosen one under them. */
     private void drawOne(GuiGraphics g, List<JournalGroup> groups, int x, int y, int w, int bottom) {
         if (groups.isEmpty()) return;
+        for (JournalGroup q : groups) singly(q, w);
         JournalGroup open = groups.stream().filter(q -> q.id.equals(opened)).findFirst().orElse(groups.get(0));
         int wx = x;
         if (groups.size() > 1) {

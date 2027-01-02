@@ -55,6 +55,8 @@ public final class Toasts {
     /** How far down the screen the ones on the side may reach together. One that has no room waits until another has gone. */
     private static final double SIDE = 0.6;
     private static int dangerBottom, dangerLeft, sideBottom, sideLeft;
+    /** Where the danger at the top ends on the right, in {@link Fine} pixels. */
+    private static double dangerRight;
     /** Where each on the side is now, on its way to where it belongs. */
     private static final java.util.Map<PopUps.Item<NotifyToastPayload>, double[]> PLACE = new java.util.WeakHashMap<>();
 
@@ -129,12 +131,13 @@ public final class Toasts {
             if (danger != null && !scene) {
                 double from = over ? 0 : Hud.packRight(f); // beside your companions where the screen is too narrow for its middle
                 PopUp l = popUp(danger, (int) Math.min(220, f.w - Math.max(60, from + 40)), over);
-                double y = over ? 2 : Math.max(2, Hud.bossBottom() / f.unit + 2);
+                double y = Math.max(2, Hud.bossBottom() / f.unit + 2);
                 double left = Math.max((f.w - l.wide()) / 2, from + 8);
                 l.draw(f, danger, left, y);
                 if (danger.stays()) {
                     dangerBottom = (int) Math.ceil((y + l.high()) * f.unit);
                     dangerLeft = (int) (left * f.unit);
+                    dangerRight = left + l.wide();
                 }
             }
             if (!held) {
@@ -154,8 +157,9 @@ public final class Toasts {
     }
 
     private static void side(Fine f, GuiGraphics g, long gone) {
-        double y = dev.primordia.neoforge.client.FriendPopUp.draw(f, g, Math.max(Hud.popUpTop() / f.unit, TidePoolHud.tilesBottom(f)) + 3, gone), floor = TidePoolHud.choosing() ? TidePoolHud.cardTop(f) - 4 : f.h - 34; // a Spawnling's card of parts keeps its place
         int room = (int) Math.clamp(f.w * 0.36, 90, 160);
+        double under = dangerRight > f.w - 10 - room ? dangerBottom / f.unit : 0; // under a danger so wide that it reaches these
+        double y = dev.primordia.neoforge.client.FriendPopUp.draw(f, g, Math.max(under, Math.max(Hud.popUpTop() / f.unit, TidePoolHud.tilesBottom(f))) + 3, gone), floor = TidePoolHud.choosing() ? TidePoolHud.cardTop(f) - 4 : f.h - 34; // a Spawnling's card of parts keeps its place
         UPS.room((int) Math.max(1, (floor - y) / 34));
         double step = 1 - Math.exp(-gone / 90.0), end = Math.min(f.h * SIDE, Hud.chatRows().top((f.w - room) * f.unit, f.h * f.unit) / f.unit), left = f.w;
         boolean any = false, full = false;
