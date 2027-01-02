@@ -247,7 +247,7 @@ public final class ColosseumScreen extends Screen {
         int tx = x + BET + 50, all = s.staked() + ColosseumRules.pays(bet, s.round(), s.won());
         String odds = String.format(Locale.ROOT, "%.1f", ColosseumRules.odds(s.round(), s.won()));
         g.drawString(font, Tidepool.fit(font, line(all, odds), x + w - tx), tx, y + 9, all > 0 ? Hide.GOLD : Hide.DIM, false);
-        int at = y + 27;
+        int at = y + 24;
         for (var line : font.split(Component.literal(tr(who ? "who_hint" : "rules")), w)) {
             if (at > f.bottom() - 12) break;
             g.drawString(font, line, x, at, Hide.DIM, false);

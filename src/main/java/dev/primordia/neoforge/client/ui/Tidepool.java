@@ -178,6 +178,8 @@ public final class Tidepool {
      * becomes the money's name, which stands in the lang file once.
      */
     public static String tr(String key, Object... args) {
+        // A Component among the words would be written out as code.
+        for (int i = 0; i < args.length; i++) if (args[i] instanceof Component c) (args = args.clone())[i] = c.getString();
         return named(net.minecraft.client.resources.language.I18n.get("primordia.ui." + key, args));
     }
 

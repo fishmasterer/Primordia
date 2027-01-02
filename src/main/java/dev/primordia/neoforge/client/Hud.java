@@ -56,6 +56,8 @@ public final class Hud {
 
     /** Bottom of the vanilla boss bars this frame, so what hangs from the top sits under them. */
     private static int bossBottom;
+    /** Where the widest of the boss bars and their names begins this frame. */
+    private static int bossLeft = Integer.MAX_VALUE;
 
     /** Where the boss bars end this frame, so cards at the top of the screen sit under them. */
     public static int bossBottom() { return bossBottom; }
@@ -74,6 +76,7 @@ public final class Hud {
         @SubscribeEvent
         public static void frameStart(RenderGuiEvent.Pre e) {
             bossBottom = goalsBottom = 0;
+            bossLeft = Integer.MAX_VALUE;
             lineTop = Integer.MAX_VALUE;
             packShown = false;
         }
@@ -97,6 +100,15 @@ public final class Hud {
         public static void bossBar(CustomizeGuiOverlayEvent.BossEventProgress e) {
             int own = BossBars.draw(e);
             bossBottom = Math.max(bossBottom, own >= 0 ? own : e.getY() + e.getIncrement());
+            bossLeft = Math.min(bossLeft, e.getGuiGraphics().guiWidth() / 2 - Math.max(91, Minecraft.getInstance().font.width(e.getBossEvent().getName()) / 2));
+        }
+
+        /** The chat's last line starts over the hearts and the armour where the window is so narrow that it reaches them. Open, it stays where its links are clicked. */
+        @SubscribeEvent
+        public static void chat(CustomizeGuiOverlayEvent.Chat e) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.screen == null && mc.gui.getChat().getWidth() + 8 > mc.getWindow().getGuiScaledWidth() / 2 - 91) // its lowest line ends 40 over the bottom
+                e.setPosY(e.getPosY() - Math.max(0, mc.gui.leftHeight + 2 - 40));
         }
     }
 
@@ -321,9 +333,9 @@ public final class Hud {
         packShown = true;
         try (Fine f = Fine.open(g)) {
             // A pack too tall for a small window stands closer, over its own bars but never over each other's faces.
-            double step = Math.min(PACK_STEP, Math.max(Fine.MEDAL + 2, (f.h * 0.6 - 8) / pack.size()));
-            for (int i = 0; i < pack.size(); i++) member(f, mc, pack.get(i), 6, 7 + i * step);
-            return (int) Math.ceil((7 + pack.size() * step) * f.unit); // the tribe strip goes below
+            double step = Math.min(PACK_STEP, Math.max(Fine.MEDAL + 2, (f.h * 0.6 - 8) / pack.size())), top = packRight(f) * f.unit + 4 > bossLeft ? bossBottom / f.unit + 3 : 7; // under a boss's name that is too long to stand beside
+            for (int i = 0; i < pack.size(); i++) member(f, mc, pack.get(i), 6, top + i * step);
+            return (int) Math.ceil((top + pack.size() * step) * f.unit); // the tribe strip goes below
         }
     }
 

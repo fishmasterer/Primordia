@@ -286,7 +286,7 @@ public final class BattleHud {
 
     @SubscribeEvent
     public static void putAway(RenderGuiLayerEvent.Pre e) {
-        if (AWAY.contains(e.getName()) && on() || (e.getName().equals(VanillaGuiLayers.CHAT) || e.getName().equals(VanillaGuiLayers.OVERLAY_MESSAGE)) && Minecraft.getInstance().screen instanceof BattleWheelScreen) e.setCanceled(true);
+        if (AWAY.contains(e.getName()) && on() || (e.getName().equals(VanillaGuiLayers.CHAT) || e.getName().equals(VanillaGuiLayers.OVERLAY_MESSAGE) || e.getName().equals(VanillaGuiLayers.HOTBAR)) && Minecraft.getInstance().screen instanceof BattleWheelScreen) e.setCanceled(true);
     }
 
     private static void draw(GuiGraphics g, DeltaTracker dt) {
@@ -340,6 +340,7 @@ public final class BattleHud {
         if (told.waits() > 0) f.say(Component.literal(Tidepool.tr("battle.waits", told.waits())), left - 9 - Tidepool.font().width(Tidepool.title(String.valueOf(told.ours()))), y - 1, QUIET, 1);
         if (told.horn() > 0) {
             f.say(Component.literal(Tidepool.tr("battle.news.horn", told.horn())), c, y + 11, Fine.NEWS, 0.5);
+            if (Minecraft.getInstance().screen instanceof BattleWheelScreen) return; // it has that place, and the horn with it
             if (told.says()) keys(f, c, y + 21, Tidepool.tr("battle.horn.how"), false, Tidepool.tr("battle.key.b"));
             else f.say(Component.literal(Tidepool.tr("battle.horn.friend")), c, y + 22, QUIET, 0.5);
             return;
