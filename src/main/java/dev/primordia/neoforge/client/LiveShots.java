@@ -52,6 +52,7 @@ import java.util.stream.StreamSupport;
  * click x y [button]                         the open screen, in parts of its size (0 to 1)
  * press words                                the button or spot of the open screen that has these words
  * hover x y, esc, gui on|off, info           the mouse, no screen, the HUD, where things stand
+ * fov degrees, own words                     how wide it sees    the class Own in /tmp/live/own, loaded afresh
  * </pre>
  * Words and places go to the log, which makes it possible to tell a thing that failed from one that is not drawn.
  */
