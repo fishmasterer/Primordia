@@ -14,6 +14,7 @@ import dev.primordia.neoforge.entity.NestBlockEntity;
 import dev.primordia.neoforge.tribe.TotemBlock;
 import dev.primordia.neoforge.tribe.TotemBlockEntity;
 import dev.primordia.neoforge.tribe.TribeSavedData;
+import dev.primordia.neoforge.vanilla.PillagerPeople;
 import dev.primordia.neoforge.vanilla.VillagerPeople;
 import java.util.Optional;
 import java.util.UUID;
@@ -22,7 +23,9 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.raid.Raider;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.EntityAccessor;
 import snownee.jade.api.IBlockComponentProvider;
@@ -37,7 +40,7 @@ import snownee.jade.api.config.IPluginConfig;
 
 /**
  * Optional Jade support: looking at a Nest, a Totem or a Town Hall shows whose it is and how it stands, in Jade's
- * tooltip, and looking at one of Minecraft's villagers shows your standing with them. Jade finds this class by its {@link WailaPlugin} annotation; nothing else in Primordia refers to this
+ * tooltip, and looking at one of Minecraft's villagers or pillagers shows your standing with them. Jade finds this class by its {@link WailaPlugin} annotation; nothing else in Primordia refers to this
  * package, so without Jade it is never loaded (as {@code compat.controlify} is for Controlify).
  * <p>
  * The server works out the lines' facts and sends them as a small tag; the client only lays them out. Each block can
@@ -45,7 +48,7 @@ import snownee.jade.api.config.IPluginConfig;
  */
 @WailaPlugin
 public final class PrimordiaJade implements IWailaPlugin {
-    static final ResourceLocation NEST = id("nest"), TOTEM = id("totem"), TOWN_HALL = id("town_hall"), VILLAGER = id("villager");
+    static final ResourceLocation NEST = id("nest"), TOTEM = id("totem"), TOWN_HALL = id("town_hall"), VILLAGER = id("villager"), PILLAGER = id("pillager");
 
     private static ResourceLocation id(String path) {
         return ResourceLocation.fromNamespaceAndPath(Primordia.MODID, path);
@@ -57,6 +60,7 @@ public final class PrimordiaJade implements IWailaPlugin {
         r.registerBlockDataProvider(Totem.INSTANCE, TotemBlockEntity.class);
         r.registerBlockDataProvider(Hall.INSTANCE, TownHallBlockEntity.class);
         r.registerEntityDataProvider(Standing.INSTANCE, Villager.class);
+        r.registerEntityDataProvider(PillagerStanding.INSTANCE, Raider.class);
     }
 
     @Override
@@ -65,6 +69,7 @@ public final class PrimordiaJade implements IWailaPlugin {
         r.registerBlockComponent(Totem.INSTANCE, TotemBlock.class);
         r.registerBlockComponent(Hall.INSTANCE, TownHallBlock.class);
         r.registerEntityComponent(Standing.INSTANCE, Villager.class);
+        r.registerEntityComponent(PillagerStanding.INSTANCE, Raider.class);
     }
 
     static Component line(String key, Object... args) {
@@ -205,6 +210,29 @@ public final class PrimordiaJade implements IWailaPlugin {
         @Override
         public ResourceLocation getUid() {
             return VILLAGER;
+        }
+    }
+
+    // ---- a pillager -------------------------------------------------------------------------------------------
+
+    /** Of a patrol or an outpost, with the witches and beasts in their company. Raiders have no standing to show. */
+    enum PillagerStanding implements IEntityComponentProvider, IServerDataProvider<EntityAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag t, EntityAccessor a) {
+            if (a.getPlayer() instanceof ServerPlayer p && PillagerPeople.isOne(a.getEntity()) && PillagerPeople.reads(p)) t.putInt("Band", PillagerPeople.band(p).ordinal());
+        }
+
+        @Override
+        public void appendTooltip(ITooltip tip, EntityAccessor a, IPluginConfig config) {
+            CompoundTag t = a.getServerData();
+            if (t.contains("Band")) tip.add(line("pillager.standing", VillagerPeople.name(Band.values()[t.getInt("Band")])));
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return PILLAGER;
         }
     }
 }

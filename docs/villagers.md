@@ -4,7 +4,7 @@ Players are creatures they designed, and Minecraft's villagers see that. They ar
 day, who respect whoever stands their ground. Rules and numbers: `core/people/Villagers.java`, and who is prey to whom in `core/people/Chain.java`.
 In the world: `neoforge/vanilla/VillagerPeople.java`. Villagers, their trades and how they remember a player stay Minecraft's. Nothing applies to a
 player without a creature body, a Spawnling, a downed player, in Creative or as a spectator. The server setting `villagersReadBodies` (on) turned off
-leaves Minecraft's own behaviour.
+leaves Minecraft's own behaviour. The hunting side of their kind are the pillagers ([pillagers.md](pillagers.md)), who don't trust a friend of theirs.
 
 ## Standing
 
@@ -39,6 +39,7 @@ A line says the band when you come within 32 blocks of villagers you have been a
   gives. Not while it trades or sleeps. Any other food, and any click without sneaking, is Minecraft's.
 - **A night watched over.** Stay within 48 blocks of at least 3 villagers from dusk (13000) to dawn (23000) without a break. If no monster killed
   one there, each gives you 5 minor positive gossip.
+- **What they ask.** A few of them ask for what hands alone can't do. See below.
 - **What they teach.** With at least 3 villagers and their average Allied, you learn the Grasping arms if you lack them, as mending a golem teaches the Golem fists
   (`MobParts.allied`, `Progression.allied`).
 
@@ -49,6 +50,46 @@ A line says the band when you come within 32 blocks of villagers you have been a
 | Snow, taiga and windswept hills | Potato |
 | Swamp and jungle | Carrot |
 
+## What they ask
+
+Villagers are the people of hands: no claws, no gills, no night eyes, no speed. They ask for what that keeps them from. What can't be reached and that
+they lose each other is worked out by the same rules as for a city's people (`CityNeeds`, for `VillagerNeeds.FOLK`), and gathering, scents, guarding and
+carrying are the very same code (`GapAsks`, shared with [city-missions.md](city-missions.md)). Rules: `core/people/VillagerNeeds.java`. In the world:
+`neoforge/vanilla/VillagerAsks.java`.
+
+| Ask | Why | Done when | Time | Good word | Emeralds | Suits |
+| --- | --- | --- | --- | --- | --- | --- |
+| Watch | They sleep, and see nothing at night | You stayed within 48 blocks of their bell from dusk to dawn, and no monster (nor you) hurt one of them | 2 days | 15 | 4 | night eyes, ears, a feel for heat |
+| Fetch | They can't go deep or into the dark | 8 of it, gathered 150 to 400 blocks away, are handed over at their bell | 2 days | 10 | 3 | fins, gills; or night eyes, echo, a glow, digging claws |
+| Parcel | They are slow | It is handed over at the bell of the next villagers, 96 to 1,200 blocks away | Until dusk | 10, at both ends | 3 | fast legs, wings |
+| Find | They have no nose | The lost villager is within 10 blocks of their bell, or was guarded for 5 minutes where it was | 2 days | 15, guarded 10 | 5, guarded 3 | a nose, ears, a feel for heat |
+
+**Who asks.** At least 3 villagers within 48 blocks of a bell, who are Neutral to you or better. Wary and Hostile ones never do. A bell is where the
+place is, so villagers without one ask for nothing. Several bells close to each other count as one.
+
+**What is asked** is drawn from the bell's place and a window of 2 played days, so everybody hears the same, and a restart changes little. 3 windows in 4
+have an ask, each kind as often as the next. If the land has no place for one, it is another. A parcel is only asked about if somebody has been to other
+villagers since the world was opened: looking for villages in land nobody has loaded is slow, and would give away what is unexplored.
+
+**At the bell.** When you come near, the line that says how they stand also says that they have something to ask. Use the bell with an empty hand: they say what,
+whom it suits, what it pays and by when. Use it again within a minute to take it on. Neither rings it. Use it once more to be told where to go, or to hand over what
+you bring. Sneaking, or where nobody has anything to say, the bell rings as ever. Trading, and every click on a villager, is untouched.
+
+- Each player does an ask for themselves, one at a time, and can't take the same one twice. Two players who take on the same each have their own.
+- The goal on the screen says what to do, how far it is and which way. Nothing of it is on the Atlas: who has no town has none.
+- **Watch** is the same night as "A night watched over", with one day to spare. Leave, sleep or die, and it begins anew at the next dusk. A single blow by a
+  monster, or by you, ends it. A body it suits makes out monsters within 48 blocks that are within 24 of a villager, every 5 seconds. The night they asked for pays its own
+  15, never the usual 5 on top. If it fails by a blow and nobody dies, the usual 5 still come.
+- **Fetch** and **Find** go as a city's do: 24 seconds of gathering, 6 with a body it suits, 12 beside a creature of yours that it suits. Digging claws count here and not
+  for a city. The lost villager walks after you, or is carried by a body 1.5 times its size. Nothing hurts it until it is found, and no player after that. Brought home it stays,
+  a villager like any other.
+- **Parcel** is a named piece of paper. Asked for late in the day or at night it has until the next dusk, if this one leaves less than 2.5 blocks a second. Lose it, and it can't be delivered.
+- **Time** runs only while you are in the world, by its own clock, so sleeping uses it up. A parcel's may therefore end after dusk if you were away.
+- **Failing** costs 10 minor negative gossip with each villager there, never so much that one becomes Hostile. If they aren't loaded, they hear of it (good or bad) when you are
+  back. If the bell is gone, or too few are left to watch over, it ends at no cost.
+- **What they teach.** The first time you do each kind, for any villagers, you get a step to the Grasping arms, as an adventure gives one (`Adventures.stepTo`). Two steps are the whole part.
+- No villager becomes part of a city: nothing here has troops, counts as a city or goes to war.
+
 ## Balance guards
 
 | Guard | Why |
@@ -56,6 +97,8 @@ A line says the band when you come within 32 blocks of villagers you have been a
 | Trades open for every body, and fear raises prices only as a blow does | Emeralds work for everybody |
 | Fear is -25, and -100 makes a golem strike | No golem attacks because of a body |
 | Kindnesses are all minor positive gossip, which Minecraft stops at 25 and lets fade | They help a stranger and never replace trading |
+| An ask is worth 10 or 15, between a night by itself (5) and standing your ground (25), and is minor gossip too | Nobody gets Allied by asks alone |
+| Any body can do every ask | A body that fits is only quicker |
 | Only 50 is won by standing your ground, and major negative gossip stays | A killing isn't settled by it |
 | One that knows no bed doesn't run | Minecraft's own bell leaves such a villager standing in its hiding for good |
 
@@ -63,11 +106,15 @@ A line says the band when you come within 32 blocks of villagers you have been a
 
 - Being away, alarms, contests and nights are kept in memory only: a restart forgets them. What a villager saved itself (`primordia_villagers` in its data: whom it
   sized up, and the day's gifts) goes with it.
+- Asks are kept in memory only as well: a restart forgets one you have taken on, at no cost, and that you have done one in these days. The parcel stays in your pocket as paper, and the lost
+  villager is gone. Which kinds have taught you something is a tally in your journal (`villager_ask:watch` and so on), which needed no new format. `primordia_missions` wasn't used: it
+  keeps asks by town, and who helps villagers may have none.
 - `Chain.prey` takes the size of the pack, so that other peoples can ask it too. Villagers ask it for one.
 - In words players read, a village is a small city. Minecraft's place has no name there: "these villagers" ([glossary](glossary.md)).
-- The Journal page is How villagers see you. To try it: the same name in the Test menu, or `/primordia test villagers`.
+- The Journal pages are How villagers see you and What villagers ask. To try them: the same names in the Test menu, or `/primordia test villagers` and
+  `/primordia test villagers ask <watch, fetch, parcel or find>`.
 - Tests: `./gradlew villagersTests`, and `VillagerPeopleGameTests` in the game.
 
 ## Not built
 
-Quests, a mark on the Atlas, troops, a village that joins a town, trades of their own, pillagers as a people, and a scene at the first meeting.
+A mark on the Atlas, troops, a village that joins a town, trades of their own, and a scene at the first meeting.

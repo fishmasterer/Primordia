@@ -4,7 +4,8 @@ Spore's cities send missions, and an unhappy city opens one by itself. Here a ri
 a town's own citizens ask when they are unhappy. Players read "Hear its ask" and "Asked of you", never "mission".
 
 Rules: `core/civ/rival/CityMissions` and, for what a people can't do itself, `CityNeeds` (pure). World side:
-`neoforge/civ/rival/CityAsks`, `TraderEscort` for the trader on the road, and `GapAsks` for the thing, the lost one and the hunter. Saved in world data `primordia_missions`. Server setting `cityMissions`. Numbers: the `missions` section of
+`neoforge/civ/rival/CityAsks`, `TraderEscort` for the trader on the road, and `GapAsks` for the thing, the lost one and the hunter.
+What Minecraft's villagers ask goes by the gathering, scents, guarding and carrying in `GapAsks` too ([villagers.md](villagers.md), "What they ask"). Saved in world data `primordia_missions`. Server setting `cityMissions`. Numbers: the `missions` section of
 `data/primordia/civ_tuning.json`, all of them ours: Spore's own pay for these was not read.
 
 ## What a governor asks

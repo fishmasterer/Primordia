@@ -961,7 +961,16 @@ public final class JournalScenes {
                     step("Villagers fear a big hunter.", "They run, and a golem steps in.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), item("minecraft:emerald", Spot.RIGHT)),
                     step("Stand your ground.", "Right-click the golem, empty hand.", you(Spot.LEFT), key("evade", Spot.ABOVE_LEFT), item("minecraft:iron_block", Spot.MID)),
                     step("Or bring their food.", "Sneak and right-click one.", you(Spot.LEFT), key("sneak", Spot.ABOVE_LEFT), item("minecraft:bread", Spot.MID), item("minecraft:emerald", Spot.RIGHT)),
-                    step("Allied, they teach you.", "You learn the Grasping arms.", you(Spot.LEFT), item("minecraft:emerald", Spot.RIGHT), bar(1, Spot.ABOVE_RIGHT)))));
+                    step("Allied, they teach you.", "You learn the Grasping arms.", you(Spot.LEFT), item("minecraft:emerald", Spot.RIGHT), bar(1, Spot.ABOVE_RIGHT)))),
+            new Scene("villager_asks", List.of(
+                    step("They ask at their bell.", "Right-click it, empty hand.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), item("minecraft:emerald", Spot.RIGHT)),
+                    step("They can't go down there.", "You gather it for them.", you(Spot.LEFT), item("minecraft:kelp", Spot.RIGHT)),
+                    step("One of them is lost.", "You lead them home.", you(Spot.LEFT), item("minecraft:lead", Spot.MID), item("minecraft:bell", Spot.RIGHT)))),
+            new Scene("pillagers", List.of(
+                    step("Pillagers hold back.", "A big body is no easy prey.", you(Spot.LEFT), bar(1, Spot.ABOVE_LEFT), item("minecraft:crossbow", Spot.RIGHT)),
+                    step("Ask the captain for a fight.", "Right-click him, empty hand.", you(Spot.LEFT), item("minecraft:white_banner", Spot.RIGHT)),
+                    step("Or bring raw meat.", "Sneak and right-click one.", you(Spot.LEFT), key("sneak", Spot.ABOVE_LEFT), item("minecraft:beef", Spot.MID), item("minecraft:crossbow", Spot.RIGHT)),
+                    step("Allied, they teach you.", "You learn the Ravager horns.", you(Spot.LEFT), item("minecraft:crossbow", Spot.RIGHT), bar(1, Spot.ABOVE_RIGHT)))));
 
     public static Optional<Scene> forPage(String pageId) {
         for (Scene s : SCENES) if (s.page().equals(pageId)) return Optional.of(s);

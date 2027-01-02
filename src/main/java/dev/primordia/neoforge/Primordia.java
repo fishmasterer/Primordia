@@ -1024,6 +1024,8 @@ public final class Primordia {
                 (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer p) dev.primordia.neoforge.form.Lookouts.hold(p, msg.held()); }));
         r.playToClient(dev.primordia.neoforge.form.Lookouts.Shown.TYPE, dev.primordia.neoforge.form.Lookouts.Shown.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.LookoutClient.told(msg)));
+        r.playToClient(dev.primordia.neoforge.vanilla.LoweredCrossbow.Shown.TYPE, dev.primordia.neoforge.vanilla.LoweredCrossbow.Shown.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.vanilla.LoweredCrossbow.told(ctx.player().level(), msg)));
         r.playToServer(dev.primordia.neoforge.network.EvadePayload.TYPE, dev.primordia.neoforge.network.EvadePayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.EvadePayload::handle);
         r.playToServer(dev.primordia.neoforge.network.HandsPayloads.Does.TYPE, dev.primordia.neoforge.network.HandsPayloads.Does.STREAM_CODEC,

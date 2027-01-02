@@ -112,6 +112,11 @@ public final class LoopGoals {
     public static List<CreatureGoals.Goal> goals(ServerPlayer p) {
         List<CreatureGoals.Goal> goals = stageGoals(p);
         if (!dev.primordia.neoforge.form.Forms.isEvolved(p)) return goals;
+        var asked = dev.primordia.neoforge.vanilla.VillagerAsks.goal(p);
+        if (asked.isPresent()) {
+            goals = new ArrayList<>(goals);
+            goals.add(0, asked.get());
+        }
         java.util.Optional<String> home = livesIn(p);
         if (home.isEmpty()) return goals;
         List<CreatureGoals.Goal> out = new ArrayList<>();
