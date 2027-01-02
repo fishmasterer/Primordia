@@ -136,16 +136,6 @@ public final class SideBody {
         return true;
     }
 
-    /** Draws boxes cut from a body, such as its head alone, with their {@code joint} at (x, y). */
-    static void cut(GuiGraphics g, List<OrientedBox> boxes, Genome genome, CreatureLooks.Entry look, Vec3 joint, double x, double y, double scale, double yaw) {
-        g.pose().pushPose();
-        stand(g.pose(), x, y, scale, yaw);
-        g.pose().scale(-1, 1, 1);
-        g.pose().translate(-joint.x(), -joint.y(), -joint.z());
-        boxes(g, boxes, genome, look);
-        g.pose().popPose();
-    }
-
     public static void clear() {
         REACH.clear();
         cut = null;

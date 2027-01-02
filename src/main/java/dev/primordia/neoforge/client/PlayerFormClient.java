@@ -266,7 +266,6 @@ public final class PlayerFormClient {
             dev.primordia.neoforge.client.CreatureMeshes.clear();
             dev.primordia.neoforge.client.ui.HudAnim.clear();
             dev.primordia.neoforge.client.ui.FaceStills.clear();
-            BodyHud.clear();
             dev.primordia.neoforge.client.ui.BodyStills.clear();
             dev.primordia.neoforge.client.ui.Toasts.clear();
             dev.primordia.neoforge.client.ui.SideBody.clear();

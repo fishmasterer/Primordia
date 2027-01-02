@@ -24,9 +24,9 @@ final class PopUp {
     private static final int FADE = 34;
     private static final int SOFT = 0xFFFFFAEA;
 
-    /** How the group of an advancement begins. Then its kind (task, goal or challenge), and its id. It shows as an entry of the Journal: pinned on a scrap of hide, with its name written as you look on. */
+    /** How the group of an advancement begins. Then its kind (task, goal or challenge), and its id. It shows as an entry of the Journal: in a frame of its own, with its name written as you look on. */
     static final String ENTRY = "advancement:";
-    private static final int SCRAP = 30;
+    private static final int FRAME = 30;
     /** Milliseconds to a letter as it is written, and when the line under it follows. */
     private static final int PEN = 32;
 
@@ -80,7 +80,7 @@ final class PopUp {
     /** Whether its headline is in the title's large letters. */
     private boolean large() { return middle() || !entry.isEmpty(); }
 
-    private int picture() { return entry.isEmpty() ? Fine.MEDAL : SCRAP; }
+    private int picture() { return entry.isEmpty() ? Fine.MEDAL : FRAME; }
 
     private int lines() { return (entry.isEmpty() ? 0 : LINE + 3) + head.size() * (large() ? HEADLINE : LINE) + (rest.size() + (counts() ? 1 : 0)) * LINE; }
 

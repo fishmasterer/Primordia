@@ -59,7 +59,7 @@ public final class BattleHud {
 
     /** What of Minecraft's own is put away; the hotbar goes in {@link BattleOrdersClient#hotbar}, whose cards take its place, once the horn has sounded. */
     private static final Set<ResourceLocation> AWAY = Set.of(VanillaGuiLayers.BOSS_OVERLAY, VanillaGuiLayers.PLAYER_HEALTH, VanillaGuiLayers.ARMOR_LEVEL,
-            VanillaGuiLayers.FOOD_LEVEL, VanillaGuiLayers.VEHICLE_HEALTH, VanillaGuiLayers.EXPERIENCE_BAR, VanillaGuiLayers.EXPERIENCE_LEVEL, BodyHud.LAYER);
+            VanillaGuiLayers.FOOD_LEVEL, VanillaGuiLayers.VEHICLE_HEALTH, VanillaGuiLayers.EXPERIENCE_BAR, VanillaGuiLayers.EXPERIENCE_LEVEL);
     /** Milliseconds a pennant takes to where its group is said to be, a little over the time between two words of it, and to come or go. */
     private static final double GLIDE = 550, FADE = 350;
     /** Blocks a pennant's foot hangs over its group's backs. */

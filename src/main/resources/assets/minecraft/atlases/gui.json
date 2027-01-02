@@ -1,0 +1,31 @@
+{
+  "sources": [
+    {
+      "type": "paletted_permutations",
+      "textures": [
+        "minecraft:gui/sprites/hud/heart/container",
+        "minecraft:gui/sprites/hud/heart/container_blinking",
+        "minecraft:gui/sprites/hud/heart/container_hardcore",
+        "minecraft:gui/sprites/hud/heart/container_hardcore_blinking",
+        "minecraft:gui/sprites/hud/heart/full",
+        "minecraft:gui/sprites/hud/heart/half",
+        "minecraft:gui/sprites/hud/heart/hardcore_full",
+        "minecraft:gui/sprites/hud/heart/hardcore_half",
+        "minecraft:gui/sprites/hud/heart/full_blinking",
+        "minecraft:gui/sprites/hud/heart/half_blinking",
+        "minecraft:gui/sprites/hud/heart/hardcore_full_blinking",
+        "minecraft:gui/sprites/hud/heart/hardcore_half_blinking",
+        "minecraft:gui/sprites/hud/heart/vehicle_container",
+        "minecraft:gui/sprites/hud/food_empty",
+        "minecraft:gui/sprites/hud/food_empty_hunger",
+        "minecraft:gui/sprites/hud/armor_empty",
+        "minecraft:gui/sprites/hud/armor_half",
+        "minecraft:gui/sprites/hud/armor_full"
+      ],
+      "palette_key": "primordia:gui/hearts/minecraft",
+      "permutations": {
+        "primordia": "primordia:gui/hearts/primordia"
+      }
+    }
+  ]
+}
