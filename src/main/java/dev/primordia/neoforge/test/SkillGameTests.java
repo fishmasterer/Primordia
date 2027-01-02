@@ -3,6 +3,7 @@ package dev.primordia.neoforge.test;
 import dev.primordia.core.companion.HeavyMoves;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.GenomeEdits;
+import dev.primordia.core.skill.Bearing;
 import dev.primordia.core.skill.Boon;
 import dev.primordia.core.skill.Growth;
 import dev.primordia.core.skill.Sheet;
@@ -18,6 +19,8 @@ import dev.primordia.neoforge.form.Evade;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.form.PlayerHeavy;
 import dev.primordia.neoforge.network.HeroActionPayload;
+import dev.primordia.neoforge.network.SyncFormPayload;
+import dev.primordia.neoforge.skill.Bearings;
 import dev.primordia.neoforge.skill.BodySkills;
 import dev.primordia.neoforge.skill.Learning;
 import dev.primordia.neoforge.skill.PartySkills;
@@ -142,6 +145,47 @@ public final class SkillGameTests {
         Skills.set(p.server, p.getUUID(), Skill.TAIL, 300);
         PlayerHeavy.resetForTest(p);
         helper.assertTrue(PlayerHeavy.use(p) && PlayerHeavy.cooldownLeft(p) == Math.round(HeavyMoves.COOLDOWN_TICKS / 1.63), "And recharges sooner: " + PlayerHeavy.cooldownLeft(p));
+        helper.succeed();
+    }
+
+    /** Practice shows: the stages follow the points, go out with the body to whoever sees it, and change nothing else. */
+    @GameTest(template = "floor", batch = "skills")
+    public static void practiceShowsToEverybody(GameTestHelper helper) {
+        ServerPlayer p = somebody(helper, "detail_tail_club");
+        List<SyncFormPayload> told = new java.util.ArrayList<>();
+        var before = Forms.forTestsSent;
+        Forms.forTestsSent = m -> { if (m.entityId() == p.getId()) told.add(m); };
+        try {
+            Bearings.tell(p);
+            told.clear();
+            for (Skill s : Bearing.SHOWN) helper.assertTrue(Bearing.in(Bearings.of(p), s).equals(s == Skill.SHOOTING ? Optional.empty() : Optional.of(Bearing.CLUMSY)),
+                    "A beginner is clumsy at all but what it has no part for: " + s);
+            Bearings.tell(p);
+            helper.assertTrue(told.isEmpty(), "Nothing new is sent while nothing changes");
+            double speed = p.getAttributeValue(Attributes.MOVEMENT_SPEED), damage = p.getAttributeValue(Attributes.ATTACK_DAMAGE);
+            var box = p.getBoundingBox();
+            Bearing[] stages = {Bearing.CLUMSY, Bearing.STEADY, Bearing.STEADY, Bearing.PRACTISED, Bearing.MASTERED};
+            int[] points = {49, 50, 149, 150, 300};
+            for (int i = 0; i < points.length; i++) {
+                int sent = told.size();
+                Skills.set(p.server, p.getUUID(), Skill.TAIL, points[i]);
+                Bearings.tell(p);
+                helper.assertTrue(Bearing.in(Bearings.of(p), Skill.TAIL).equals(Optional.of(stages[i])), points[i] + " points are " + stages[i]);
+                boolean news = i > 0 && stages[i] != stages[i - 1];
+                helper.assertTrue(told.size() - sent == (news ? 1 : 0), "Sent once for a new stage and not else: " + points[i]);
+                if (!news) continue;
+                var buf = io.netty.buffer.Unpooled.buffer();
+                SyncFormPayload.STREAM_CODEC.encode(buf, told.getLast());
+                int seen = SyncFormPayload.STREAM_CODEC.decode(buf).bearing();
+                helper.assertTrue(Bearing.in(seen, Skill.TAIL).equals(Optional.of(stages[i])) && Bearing.in(seen, Skill.CLAWS).equals(Optional.of(Bearing.CLUMSY)), "Others read the same of it: " + seen);
+            }
+            helper.assertTrue(p.getAttributeValue(Attributes.MOVEMENT_SPEED) == speed && p.getAttributeValue(Attributes.ATTACK_DAMAGE) == damage && p.getBoundingBox().equals(box), "It is no stronger, faster or bigger for it");
+            Forms.set(p, Optional.of(Presets.ALL.get("starter").apply(p.getUUID())));
+            Bearings.tell(p);
+            helper.assertTrue(Bearing.in(told.getLast().bearing(), Skill.TAIL).isEmpty() && Skills.value(p.server, p.getUUID(), Skill.TAIL) == 300, "Without its club it shows nothing of that, and forgets nothing");
+        } finally {
+            Forms.forTestsSent = before;
+        }
         helper.succeed();
     }
 

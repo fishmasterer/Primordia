@@ -237,6 +237,25 @@ creature has learnt to do with the part it has: it changes what a move does and 
   Steady breath, Step and shoot, Follow the shot, Long eye) is not offered to one, who has one technique at those levels, and none at 300 of Claws and jaws or of Shooting. They learn neither Running nor Evading.
 - **On a battlefield** troops' blows in a field battle are plain hits and no moves, so Teach the trip and a hero's Trip don't act there yet, and a troop that was tripped may still strike. Nothing that Claws and jaws teaches acts on troops in a battle either, nor do Volley and Pin down.
 
+## Practice shows
+
+Whoever watches can tell who has learnt what. Each of the five skills of the body has four stages of **bearing** (`core/skill/Bearing`): clumsy, steady from 50 (the first technique), practised from 150 (the third) and mastered at 300.
+They are looks only. They change no speed, no damage, no timing and no hitbox, and a steady body moves exactly as every body does. A skill that is closed, or that the body has no part for, shows nothing.
+
+| Skill | A beginner | Practised, then mastered |
+|---|---|---|
+| Tail and horns | Tail hangs lower, and sways and trails 25% wider | Tail held higher and ready, and it sways and trails 20%, then 40% less |
+| Claws and jaws | Head up, jaws open 15% wider in a bite | Head, front and forelimbs a little lower and readier, jaws open 10%, then 20% less |
+| Running | Steps rise and fall 12% more | 12%, then 25% less, and the body is held lower in a run |
+| Evading | A landing presses it down 15% more | 15%, then 30% less, on slightly bent legs |
+| Shooting | Shifts its weight 30% more as it stands | 35%, then 70% less |
+
+- **How it moves**: `core/anim/Poise` has the numbers, and adds them to the pose. They fade out in water, on wings, asleep, while eating and with hands at work. In a fight by sides, where a body has a way of fighting, its tail blows and bites are done wider or tighter too, never sooner or later.
+- **Marks of use** (`core/look/UseMarks`): paint on a copy of the body's skin. Horns, tail clubs and tusks grow paler and chipped with Tail and horns, all other mouths and arms with Claws and jaws, and Evading leaves one, three, then five scars on the flanks. A steady body has a few, a clumsy one none.
+  Carved weapons have no marks, and Running and Shooting leave none.
+- **Who sees it**: everybody. The stages go out with the body in one small number (`SyncFormPayload.bearing`), and again within a second of a new stage (`neoforge/skill/Bearings`). Nothing of it is saved, for it follows from the skills.
+- **Not yet**: outside a fight by sides a player's Heavy move has no motion of its own that others see, so a wide slam or a stagger after a miss doesn't show there. Heroes and other creatures look as they did. Pages that draw a body without its player, such as the editor, leave the marks out.
+
 ## With others
 
 - A sheet is one player's own and never adds to another's. Two friends side by side are two parties, and a town has only its governor's Providing and its leader's Building.

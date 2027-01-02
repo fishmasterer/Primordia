@@ -27,6 +27,11 @@ public final class ClientForms {
         public final RigAnimator animator = new RigAnimator();
         private final UsesHands uses = new UsesHands();
         private boolean does;
+        /** How practised it looks ({@link dev.primordia.core.skill.Bearing#pack}). */
+        private int bearing;
+
+        /** The marks that use has left on it ({@link dev.primordia.core.look.UseMarks#of}). */
+        int marks() { return dev.primordia.core.look.UseMarks.of(bearing); }
 
         /** How the body fights with what it wears. */
         dev.primordia.core.anim.FightStyle.Kit kit() {
@@ -87,12 +92,22 @@ public final class ClientForms {
 
     private static final Map<Integer, Form> forms = new HashMap<>();
 
+    /** A body that nobody learns with. */
     public static void set(int entityId, Optional<Genome> genome, boolean downed, String weapon) {
+        set(entityId, genome, downed, weapon, 0);
+    }
+
+    public static void set(int entityId, Optional<Genome> genome, boolean downed, String weapon, int bearing) {
         if (genome.isEmpty()) forms.remove(entityId);
         else {
             Form old = forms.get(entityId);
-            if (old != null && old.genome.equals(genome.get()) && old.downed == downed && old.weapon.equals(weapon)) return;
-            forms.put(entityId, new Form(genome.get(), downed, weapon));
+            if (old != null && old.genome.equals(genome.get()) && old.downed == downed && old.weapon.equals(weapon)) {
+                old.bearing = bearing;
+                return;
+            }
+            Form now = new Form(genome.get(), downed, weapon);
+            now.bearing = bearing;
+            forms.put(entityId, now);
         }
     }
 
@@ -232,6 +247,7 @@ public final class ClientForms {
                 f.animator.slides(slides > 0);
                 if (slides > 0) PounceFeel.dust(p);
                 if (climbs) climb(p);
+                f.animator.bears(f.bearing);
                 var kit = HandsClient.kit(p, f);
                 f.animator.fights(kit, kit != null, false, false);
                 var staged = dev.primordia.neoforge.client.moment.GrantMoment.pose(p);

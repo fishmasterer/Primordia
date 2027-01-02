@@ -560,7 +560,7 @@ public final class CreatureRig {
         double walkBob = apex ? -0.02 * Math.cos(4 * Math.PI * m.cyclePhase()) * m.moving() : 0; // any other body has one for each point of its spine, see stream
         double duty = flow.duty(plan);
         // Resting bodies breathe slower and deeper.
-        double breathe = (0.012 + 0.012 * life.rest()) * Math.sin(2 * Math.PI * (0.25 - 0.1 * life.rest()) * t) * still;
+        double breathe = (0.012 + 0.012 * life.rest()) * Math.sin(2 * Math.PI * (0.25 - 0.1 * life.rest()) * t) * still * (1 + 0.6 * fight.get(FightPose.Ch.FIDGET));
         // Asleep: a deep sigh now and then, and the body curls round to its sleeping side, head toward tail.
         breathe += SIGH * sigh(life.seed(), t) * life.rest();
         double bend = m.bend() + SLEEP_CURL * life.rest() * life.sleepSide() + fight.get(FightPose.Ch.TWIST);
@@ -714,7 +714,7 @@ public final class CreatureRig {
         // Sneaking and landing lower the body on bent legs (crawlers just flatten a little).
         // Resting lies down; a flinch ducks a little.
         // Tells: a pouncer sinks onto its haunches, a charger drops its shoulders; a spent body sags.
-        double squat = (flow.sink() + slideLow() * flow.slide() + RUN_LOW * flow.run() * (1 - Math.min(1, Math.abs(fight.get(FightPose.Ch.ON)))) + SNEAK_DROP * m.crouch() + LAND_DROP * m.land() + REST_DROP * life.rest() + HURT_DROP * life.hurt()
+        double squat = (flow.sink() * (1 + fight.get(FightPose.Ch.WEIGHT)) + slideLow() * flow.slide() + RUN_LOW * (1 + fight.get(FightPose.Ch.STOOP)) * flow.run() * (1 - Math.min(1, Math.abs(fight.get(FightPose.Ch.ON)))) + SNEAK_DROP * m.crouch() + LAND_DROP * m.land() * (1 + fight.get(FightPose.Ch.WEIGHT)) + REST_DROP * life.rest() + HURT_DROP * life.hurt()
                 + low(fight.get(FightPose.Ch.SINK)) * (1 - 1.5 * Math.max(0, clampTo(fight.get(FightPose.Ch.LEAN), 0.4))) // rearing up, it can't crouch as well
                 + TELL_CROUCH * life.windup(dev.primordia.core.companion.MoveRules.Pose.CROUCH) + 0.1 * life.windup(dev.primordia.core.companion.MoveRules.Pose.HEAD_LOW) + SPENT_DROP * life.spent()
                 + 0.1 * life.windup(dev.primordia.core.companion.MoveRules.Pose.SWIPE) + 0.08 * life.windup(dev.primordia.core.companion.MoveRules.Pose.TAIL_HIGH)
@@ -1015,7 +1015,7 @@ public final class CreatureRig {
             case TROT -> 1 - m.flow().gallop();
             default -> 1;
         };
-        return new Stream(m.flow(), m.cyclePhase(), m.moving() * calm * (1 - m.flow().slide()), duty, bodyHeight, twice, !plan.legs().isEmpty(), plan.legs().size() == 2, m.bend(), m.flow().dive() * (1 - flight(m)));
+        return new Stream(m.flow(), m.cyclePhase(), m.moving() * calm * (1 - m.flow().slide()) * (1 + m.life().fight(FightPose.Ch.BOB)), duty, bodyHeight, twice, !plan.legs().isEmpty(), plan.legs().size() == 2, m.bend(), m.flow().dive() * (1 - flight(m)));
     }
 
     record Extra(double slope, double sway, double back, double shake, double time, double fly, double glide, double flap, Stream stream) {
@@ -1091,7 +1091,7 @@ public final class CreatureRig {
                 - STRETCH_DIP * life.actHold(Personality.Act.STRETCH) + SIT_TILT * life.actHold(Personality.Act.SIT)
                 + 0.06 * life.actHold(Personality.Act.YAWN) + 0.18 * life.actHold(Personality.Act.SCRATCH)) * onGround;
         double fidget = still * (1 - life.busy());
-        double sway = WEIGHT_SHIFT * len * Math.sin(2 * Math.PI * 0.17 * t) * fidget
+        double sway = WEIGHT_SHIFT * (1 + life.fight(FightPose.Ch.FIDGET)) * len * Math.sin(2 * Math.PI * 0.17 * t) * fidget
                 + 0.05 * len * Math.sin(2 * Math.PI * 0.9 * t) * life.celebrate();
         return new Extra(slope, sway, -0.1 * len * life.hurt() - 0.1 * len * life.windup(dev.primordia.core.companion.MoveRules.Pose.REAR_BACK), 0.12 * life.shake(), t);
     }
