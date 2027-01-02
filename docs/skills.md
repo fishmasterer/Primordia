@@ -235,7 +235,12 @@ creature has learnt to do with the part it has: it changes what a move does and 
 - **Heroes** choose them as they choose talents. Their own Trip, Ground shaker and Turning charge work in their own body, and so does Prop, always, for they don't brace. With Hold on a hero's bites
   hold for 1.5 seconds as Teach the grip has them do for one, a hero's shots mark and spoil with Mark and Spoil, by the hero's own size, and with Shake a bite on somebody who is held or pinned throws or staggers them. What a hero has no use for (`Talent.NOT_FOR_HEROES`: Rake, Wall catch, Drop bite, Old hunter, Sweep and gore, Skid slam,
   Steady breath, Step and shoot, Follow the shot, Long eye) is not offered to one, who has one technique at those levels, and none at 300 of Claws and jaws or of Shooting. They learn neither Running nor Evading.
-- **On a battlefield** troops' blows in a field battle are plain hits and no moves, so Teach the trip and a hero's Trip don't act there yet, and a troop that was tripped may still strike. Nothing that Claws and jaws teaches acts on troops in a battle either, nor do Volley and Pin down.
+- **On a battlefield** the troops that came with a player, or that nobody else leads on their side, count as theirs for all of this (`FieldLessons.leader`), and heroes as ever. Troops' blows there are plain hits and none of a creature's moves, so
+  `core/battle/Lessons` says what each technique comes to. Teach the grip and a hero's Hold on hang on a quick blow or the one at the end of a run, Teach the trip and a hero's Trip on a sweep, and Pin it on any blow. The one held, pinned or tripped can neither strike nor guard.
+  Each troop can have one of these done to it once in 10 seconds, whoever does it, for there are many on each. Nobody who leads, in the air or underground is held or tripped. A player's own trips and Hold on have no such limit.
+  Join in, Point and Finish it have theirs near them go for the same foe for 6 seconds, as far from their place as their group's orders let them. Follow me in has the six nearest who don't shoot leap up to 4 blocks. With Volley those who have half of their wait behind them shoot at once.
+  Pin down keeps a troop from shooting for 2 seconds, once in 10. Cover me and Back me up turn whoever is after the player on the nearest of theirs. Firm line and Prop take their share off a shove. With a third of an army taught the grip, the trip and Pin it, it wins 71 of 120 even battles, and 59 untaught (`BattleTests.lessons`).
+  Three of what is taught do nothing there: Keep up, for ranks keep step; Scatter, for good troops step back from a sweep by themselves; and Stand over me, for a player who falls is out of the battle.
 
 ## Practice shows
 

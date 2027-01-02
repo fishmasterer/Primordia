@@ -8,6 +8,7 @@ import dev.primordia.core.skill.Skill;
 import dev.primordia.core.skill.Talent;
 import dev.primordia.core.skill.TechniqueRules;
 import dev.primordia.core.skill.TechniqueRules.Yields;
+import dev.primordia.neoforge.civ.field.FieldLessons;
 import dev.primordia.neoforge.civ.hero.Heroes;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.PackPlan;
@@ -120,6 +121,7 @@ public final class ClawTechniques {
             e.setDeltaMovement(0, Math.min(0, e.getDeltaMovement().y), 0);
             e.hurtMarked = true;
         }
+        if (falls && !down) FieldLessons.grips(e, TechniqueRules.HOLD_TICKS);
         GRIPS.get().put(p.getUUID(), new Grip(e, falls, falls && !down && Stuns.grip(e, TechniqueRules.HOLD_TICKS)));
     }
 
@@ -133,7 +135,9 @@ public final class ClawTechniques {
     /** Their jaws open: a sidestep, another leap, a wrench, or whatever else ends it before its time. */
     public static void letsGo(ServerPlayer p) {
         Grip g = GRIPS.get().remove(p.getUUID());
-        if (g != null && g.ours) Stuns.release(g.who, g.left + 1);
+        if (g == null || !g.ours) return;
+        Stuns.release(g.who, g.left + 1);
+        FieldLessons.grips(g.who, 0);
     }
 
     /** How much air there is between two bodies along the ground. */
@@ -284,6 +288,10 @@ public final class ClawTechniques {
         Map<UUID, Long> struck = STRUCK.get().computeIfAbsent(p.getUUID(), id -> new HashMap<>());
         struck.values().removeIf(at -> now - at >= PackPlays.FIGHT_OVER_TICKS);
         if (struck.put(e.getUUID(), now) != null) return;
+        if (FieldLessons.fights(p)) {
+            FieldLessons.sends(p, e, false);
+            return;
+        }
         for (CreatureEntity c : Techniques.theirs(p)) {
             LivingEntity on = c.getTarget();
             if ((on == null || !on.isAlive() || on.getHealth() >= on.getMaxHealth()) && goes(p, c, e)) c.setTarget(e);
@@ -293,6 +301,10 @@ public final class ClawTechniques {
     /** A Lunge of a player's landed, or a bite out of a fall: theirs leap at the same one. Returns false, for it takes nobody down. */
     private static boolean follow(ServerPlayer p, LivingEntity e) {
         if (!Techniques.taught(p, Talent.FOLLOW_ME_IN)) return false;
+        if (FieldLessons.fights(p)) {
+            FieldLessons.leaps(p, e);
+            return false;
+        }
         Techniques.theirs(p).stream().filter(c -> c.onGround() && !c.midMove() && goes(p, c, e)).limit(TechniqueRules.TAUGHT_MOST).forEach(c -> {
             c.setTarget(e);
             double v = Math.min(TechniqueRules.FOLLOW_LEAP, CompanionRules.pounceSpeed(Math.max(0, gap(c, e)))); // no further than it is
@@ -309,6 +321,10 @@ public final class ClawTechniques {
     /** Somebody went down by a player's own doing: theirs turn on them, whatever they were at. */
     public static void down(ServerPlayer p, LivingEntity e) {
         if (!e.isAlive() || !Techniques.taught(p, Talent.FINISH_IT)) return;
+        if (FieldLessons.fights(p)) {
+            FieldLessons.sends(p, e, true);
+            return;
+        }
         for (CreatureEntity c : Techniques.theirs(p)) if (c.getTarget() != e && goes(p, c, e)) c.setTarget(e);
     }
 }

@@ -162,7 +162,7 @@ final class Melee {
 
     /** Whether a foe can't well guard now, and this one has noticed. */
     private static boolean opening(Fighter f, Fighter e, int now) {
-        if (now < e.downUntil || e.heldBy != null && now < e.holdUntil || !Blows.front(e, f.x, f.z)) return true;
+        if (now < e.downUntil || e.held(now) || !Blows.front(e, f.x, f.z)) return true;
         int slow = 9 - 2 * Math.min(4, f.tier); // ticks to notice
         return now < e.openUntil && now >= e.openUntil - OPEN + slow || e.landsAt > now + 8 && e.foe != f;
     }
@@ -191,7 +191,7 @@ final class Melee {
 
     private double suits(BlowKind k, Fighter f, Fighter e, int now) {
         double n = whim(k);
-        int helpless = Math.max(now < e.openUntil ? e.openUntil - now : 0, Math.max(e.downUntil - now, e.heldBy != null ? e.holdUntil - now : 0));
+        int helpless = Math.max(now < e.openUntil ? e.openUntil - now : 0, Math.max(e.downUntil - now, Math.max(e.stuckUntil - now, e.heldBy != null ? e.holdUntil - now : 0)));
         return switch (k) {
             // It lands before a slow one, and is enough for one nearly down.
             case QUICK -> e.landsAt > now + k.wind && e.foe == f ? n * 6 : e.health <= f.damage * k.times ? n * 5 : n;
@@ -315,7 +315,7 @@ final class Melee {
         f.openUntil = now + (f.blow == null ? OPEN : Math.max(OPEN, f.blow.open));
     }
 
-    private static double size(Fighter f) {
+    static double size(Fighter f) {
         return f.bulk > 0 ? f.bulk : f.body * f.deep;
     }
 

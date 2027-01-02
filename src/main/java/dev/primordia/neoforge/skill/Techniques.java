@@ -8,6 +8,8 @@ import dev.primordia.core.skill.TechniqueRules;
 import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.PrimordiaConfig;
+import dev.primordia.neoforge.civ.field.FieldLessons;
+import dev.primordia.neoforge.civ.field.Fields;
 import dev.primordia.neoforge.civ.hero.Heroes;
 import dev.primordia.neoforge.tribe.Party;
 import dev.primordia.neoforge.clock.WorldClock;
@@ -44,10 +46,12 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -109,7 +113,27 @@ public final class Techniques {
 
     private static boolean near(ServerPlayer p, CreatureEntity c) { return p.distanceTo(c) <= TechniqueRules.TAUGHT_NEAR; }
 
-    private static boolean mine(ServerPlayer p, LivingEntity e) { return BodySkills.player(e).filter(p.getUUID()::equals).isPresent(); }
+    private static boolean mine(ServerPlayer p, LivingEntity e) { return owner(e).filter(p.getUUID()::equals).isPresent(); }
+
+    /** Whose somebody is. A troop on a battlefield is its side's, and only here it is also the player's who leads it. */
+    private static Optional<UUID> owner(LivingEntity e) { return BodySkills.player(e).or(() -> FieldLessons.leader(e)); }
+
+    /** What a troop on a battlefield does with its blows and shots: what it was taught, and as a hero what it knows itself. */
+    public static Set<Talent> onField(CreatureEntity c) {
+        Set<Talent> out = EnumSet.noneOf(Talent.class);
+        for (Talent t : ON_FIELD) if (teacher(c, t) != null) out.add(t);
+        if (Heroes.knows(c, Talent.TRIP)) out.add(Talent.KIN_TRIP);
+        if (Heroes.knows(c, Talent.HOLD_ON)) out.add(Talent.HOLD_ON);
+        return out;
+    }
+
+    private static final Set<Talent> ON_FIELD = EnumSet.of(Talent.KIN_TRIP, Talent.KIN_HOLD, Talent.TWO_PIN, Talent.PIN_DOWN);
+
+    /** The share of a shove on a battlefield that one stands up to. */
+    public static double stands(LivingEntity e) {
+        var a = e.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
+        return a == null ? 0 : Math.min(1, java.util.stream.Stream.of(PROP, FIRM_LINE).map(l -> a.getModifier(l.id)).filter(java.util.Objects::nonNull).mapToDouble(AttributeModifier::amount).sum());
+    }
 
     /** Those of them who can do a thing now: a few at most, on the ground and on their feet. */
     static List<CreatureEntity> ready(ServerPlayer p, boolean free) {
@@ -119,7 +143,7 @@ public final class Techniques {
     /** The player near this creature whose own it is, if they or a hero with them taught it this. */
     @Nullable
     static ServerPlayer teacher(CreatureEntity c, Talent t) {
-        ServerPlayer p = BodySkills.player(c).map(c.getServer().getPlayerList()::getPlayer).orElse(null);
+        ServerPlayer p = owner(c).map(c.getServer().getPlayerList()::getPlayer).orElse(null);
         return p != null && p.isAlive() && p.level() == c.level() && near(p, c) && taught(p, t) ? p : null;
     }
 
@@ -140,6 +164,9 @@ public final class Techniques {
             case FALLS -> {
                 if (c == null) to.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, TechniqueRules.TRIP_TICKS, 9), by);
                 else if (c.isDowned()) return false;
+                else if (FieldLessons.fights(c)) {
+                    if (!FieldLessons.trips(c, TechniqueRules.TRIP_TICKS)) return false;
+                }
                 else if (c.isTame()) c.daze(TechniqueRules.TRIP_TICKS); // a tame one is never stunned (CombatState)
                 else c.knockDown(TechniqueRules.TRIP_TICKS);
                 if (by instanceof ServerPlayer p) ClawTechniques.down(p, to);
@@ -247,6 +274,10 @@ public final class Techniques {
 
     /** Each foe that is after a player goes for the nearest of theirs that may fight it instead, for a while, and that one for the foe. */
     private static void drawOff(ServerPlayer p) {
+        if (FieldLessons.fights(p)) {
+            FieldLessons.drawsOff(p);
+            return;
+        }
         List<Mob> foes = after(p, false);
         if (foes.isEmpty()) return;
         List<CreatureEntity> own = theirs(p);
@@ -277,11 +308,14 @@ public final class Techniques {
 
     /** Whom a creature of a player's may strike in what they do together: a foe of the player, none of their own, and nobody a pack creature may never fight. */
     static boolean foe(ServerPlayer p, CreatureEntity c, LivingEntity e) {
+        if (Fields.foes(c, e).filter(foes -> !foes).isPresent()) return false; // on their own side of a battle
         return e != c && PlayerHeavy.foe(p, e) && !spares(e) && !mine(p, e) && c.canAttack(e);
     }
 
     /** Whether what is taught leaves this one alone: a player or anything of theirs, where creatures don't fight those. */
-    static boolean spares(LivingEntity e) { return !PrimordiaConfig.creaturePvp() && BodySkills.player(e).isPresent(); }
+    static boolean spares(LivingEntity e) {
+        return !PrimordiaConfig.creaturePvp() && BodySkills.player(e).isPresent() && (e instanceof Player || !FieldLessons.fights(e)); // in a battle the sides say who fights whom
+    }
 
     /** A creature's own blow with this move, {@code times} its attack. */
     private static boolean strikes(CreatureEntity c, LivingEntity e, Kind k, double times) {

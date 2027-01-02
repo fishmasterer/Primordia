@@ -255,7 +255,8 @@ final class SoldierMind {
                     if (e == want) c -= 1.5;
                     if (f.tier >= 3) c -= (Blows.front(o, f.x, f.z) ? 0 : 1.6) + 1.4 * (1 - o.health / o.whole);
                 }
-                if (o == mark) c -= MARKED + (o.foes >= CROWD && range <= 0 ? 7 : 0);
+                if (o == f.sent && battle.now() < f.sentUntil) c -= SENT;
+                else if (o == mark) c -= MARKED + (o.foes >= CROWD && range <= 0 ? 7 : 0);
                 if (o == f.foe) c -= 1.2;
                 if (c < least) {
                     least = c;
@@ -272,6 +273,8 @@ final class SoldierMind {
 
     /** How much nearer one seems whom the player who leads strikes at, for how many ticks, and from how near that player is followed. */
     private static final double MARKED = 5, FOLLOWED = 16;
+    /** And one it was sent at: it goes for no other that is as near as it may leave its place for. */
+    private static final double SENT = 24;
     private static final int MARKS = 120;
 
     /** Whom the player who leads its side has just struck, if it is one of those near them: a pack goes for what its alpha goes for. */

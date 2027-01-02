@@ -5,6 +5,7 @@ import dev.primordia.core.anim.FightStyle;
 import dev.primordia.core.civ.war.SquadTuning;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.Troop;
+import dev.primordia.core.skill.Talent;
 import dev.primordia.core.field.FieldLand;
 import dev.primordia.core.field.FieldPlan;
 import dev.primordia.core.field.FieldSide;
@@ -35,6 +36,7 @@ public final class BattleTests {
         impacts();
         kinds();
         playersOwn();
+        lessons();
         answers();
         levels();
         ranks();
@@ -898,6 +900,57 @@ public final class BattleTests {
         check("but not again so soon", !fought.roar(p) && f[0].nerve == heard);
         p.x = f[0].x + 20;
         check("and none of it from far off", !f[0].group.steadied(f[0]));
+    }
+
+    /** What a player taught their troops works in a battle, by size and once in ten seconds for each foe, and wins none by itself. */
+    private static void lessons() {
+        var all = java.util.Set.of(Talent.KIN_TRIP, Talent.KIN_HOLD, Talent.TWO_PIN);
+        Fighter[] f = duel(BlowKind.QUICK, 0.9, 0.9);
+        check("a plain blow holds nobody by itself", fought.lessons().landed(f[0], f[1], null, java.util.Set.of()) == Lessons.Came.NOTHING && !f[1].pinned(0));
+        check("one who was taught the grip holds with it", fought.lessons().landed(f[0], f[1], null, java.util.Set.of(Talent.KIN_HOLD)) == Lessons.Came.HELD && f[1].held(19) && f[1].pinned(19) && !f[1].pinned(20) && !f[0].pinned(0));
+        f[1].landsAt = 2;
+        fought.tick();
+        check("and the one held strikes nobody", f[1].landsAt < 0 && !f[1].lands);
+        check("nor is it held again so soon", fought.lessons().landed(f[0], f[1], null, all) == Lessons.Came.NOTHING);
+        for (int i = 0; i < 200; i++) fought.tick();
+        f[0].blow = BlowKind.QUICK;
+        f[1].downUntil = 0;
+        check("but again in ten seconds", fought.lessons().landed(f[0], f[1], null, java.util.Set.of(Talent.KIN_HOLD)) == Lessons.Came.HELD);
+        f = duel(BlowKind.QUICK, 0.9, 1.5);
+        check("nobody bigger than they are", fought.lessons().landed(f[0], f[1], null, all) == Lessons.Came.NOTHING);
+        f = duel(BlowKind.SWEEP, 0.9, 0.9);
+        check("a sweep trips", fought.lessons().landed(f[0], f[1], null, all) == Lessons.Came.DOWN && f[1].downUntil == 30);
+        check("and doesn't bite", fought.lessons().landed(f[0], f[2], null, java.util.Set.of(Talent.KIN_HOLD)) == Lessons.Came.NOTHING);
+        f = duel(BlowKind.HEAVY, 0.9, 0.9);
+        check("the second of two pins it, with any blow", fought.lessons().landed(f[0], f[1], f[0], all) == Lessons.Came.NOTHING && fought.lessons().landed(f[0], f[1], f[2], all) == Lessons.Came.HELD && f[1].pinned(39));
+        Fighter p = player(f[1], 0, 0);
+        check("nobody who leads", fought.lessons().landed(f[1], p, null, all) == Lessons.Came.NOTHING && !fought.lessons().trips(p, 30));
+
+        f = duel(BlowKind.QUICK, 0.9, 0.9);
+        p = player(f[1], 0, 0);
+        f[0].foe = f[1];
+        check("those who have hurt nobody yet go for whom their player strikes", fought.lessons().sends(p, f[3], x -> true, false) == 1 && f[0].foe == f[3]);
+        f[3].health--;
+        check("those who have stay at theirs", fought.lessons().sends(p, f[2], x -> true, false) == 0 && f[0].foe == f[3]);
+        check("but turn on one who is down", fought.lessons().sends(p, f[2], x -> true, true) == 1 && f[0].foe == f[2]);
+        check("and only theirs", fought.lessons().sends(p, f[1], x -> false, true) == 0 && f[0].foe == f[2]);
+        f[0].z = -4;
+        check("they leap at one, no further than it is", fought.lessons().leaps(p, f[1], x -> true).size() == 1 && f[0].foe == f[1] && f[0].thrownZ > 2 && f[0].z + f[0].thrownZ < f[1].z);
+        f[0].foe = null;
+        f[1].foe = p;
+        check("whoever is after their player turns on them", fought.lessons().drawsOff(p, x -> true) == 1 && f[1].foe == f[0] && f[0].foe == f[1]);
+
+        // As many as stand near a player: a third of an army of forty-eight.
+        int[] won = new int[2];
+        for (boolean taught : new boolean[] {false, true}) won[taught ? 1 : 0] = IntStream.range(0, 120).parallel().map(i -> {
+            BattleSim s = Fights.of(LEVEL, side(MIXES[i % 4], true), side(MIXES[i % 4], false), 700 + i);
+            Army a = s.battle.armies().get(i / 4 % 2);
+            if (taught) s.taught = x -> x.army == a && x.id % 3 == 0;
+            while (!s.battle.over()) s.tick();
+            return s.battle.won() == a ? 1 : 0;
+        }).sum();
+        System.out.println("  taught what a player can teach, a third of an army wins " + won[1] + " of 120 even battles, and untaught " + won[0]);
+        check("what is taught helps and doesn't win a battle alone", won[1] >= won[0] && won[1] <= 96);
     }
 
     /** A player on the other side of one, at a place. */
